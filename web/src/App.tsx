@@ -9,7 +9,7 @@ const BOOK_FILES = [{ name: "Libros de Excel", extensions: ["xlsx", "xlsm"] }];
 
 export default function App() {
   const [theme, toggleTheme] = useTheme();
-  const { ready, book, sheet, store, error, open, choose } = useWorkbook();
+  const { ready, book, sheet, styles, store, error, open, choose } = useWorkbook();
 
   const openFile = async () => {
     const path = await askForFile({ multiple: false, filters: BOOK_FILES });
@@ -39,7 +39,13 @@ export default function App() {
         </p>
       )}
       {sheet && store ? (
-        <SheetGrid key={sheet.index} layout={sheet.layout} store={store} theme={theme} />
+        <SheetGrid
+          key={sheet.index}
+          layout={sheet.layout}
+          styles={styles}
+          store={store}
+          theme={theme}
+        />
       ) : (
         <main className="empty">{ready ? "Abre un libro para empezar." : "Preparando…"}</main>
       )}

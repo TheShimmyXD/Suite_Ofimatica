@@ -1,8 +1,8 @@
 // Las celdas que ya llegaron de la API. Se piden por bloques, a medida que se ven.
 import type { Area, CellView } from "../../api/types";
 
-const BLOCK_ROWS = 64;
-const BLOCK_COLUMNS = 16;
+export const BLOCK_ROWS = 64;
+export const BLOCK_COLUMNS = 16;
 
 type Load = (area: Area) => Promise<CellView[]>;
 
@@ -21,10 +21,20 @@ export class CellStore {
     return this.cells.get(`${row},${column}`);
   }
 
+  /** Si un texto vecino puede extenderse sobre ella. La que no ha llegado cuenta como vacía. */
+  isEmpty(row: number, column: number): boolean {
+    const cell = this.get(row, column);
+    return cell === undefined || cell.kind === "empty";
+  }
+
   /** Pide los bloques del área que falten. Cuando llega uno, avisa para volver a pintar. */
   request(area: Area): void {
-    for (let row = blockOf(area.top, BLOCK_ROWS); row <= area.bottom; row += BLOCK_ROWS) {
-      const first = blockOf(area.left, BLOCK_COLUMNS);
+    for (
+      let row = blockOf(Math.max(area.top, 1), BLOCK_ROWS);
+      row <= area.bottom;
+      row += BLOCK_ROWS
+    ) {
+      const first = blockOf(Math.max(area.left, 1), BLOCK_COLUMNS);
       for (let column = first; column <= area.right; column += BLOCK_COLUMNS) {
         void this.loadBlock(row, column);
       }

@@ -38,6 +38,10 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     def recalculate() -> dict:
         return {"sheets": desk.recalculate()}
 
+    @router.get("/api/workbook/styles")
+    def styles() -> dict:
+        return {"styles": [asdict(style) for style in desk.styles()]}
+
     @router.get("/api/workbook/sheets/{index}")
     def layout(index: int) -> dict:
         return asdict(desk.layout(index))

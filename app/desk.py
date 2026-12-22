@@ -7,15 +7,17 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.cell_look import StyleView, style_views
 from app.workbooks import OpenWorkbook, open_workbook
-from domain.sheets.cells import CellError, Sheet, Value
+from domain.sheets.cell_text import cell_text
+from domain.sheets.cells import Cell, CellError, RowFormat, Sheet, Value
 from domain.sheets.display import (
+    column_pixels,
     default_column_pixels,
     default_row_pixels,
     height_pixels,
-    plain_text,
-    width_pixels,
 )
+from domain.sheets.fonts import FontMeasure, measure
 from domain.sheets.references import Area
 from domain.sheets.workbook import Visibility
 
@@ -55,8 +57,20 @@ class Band:
 
 
 @dataclass(frozen=True, slots=True)
+class StyleBand:
+    """Filas o columnas seguidas con el mismo estilo, para donde no hay celda guardada."""
+
+    first: int
+    last: int
+    style: int
+
+
+@dataclass(frozen=True, slots=True)
 class SheetLayout:
-    """Medidas de una hoja, en píxeles. rows y columns son la última fila y columna usadas."""
+    """
+    Medidas de una hoja, en píxeles. rows y columns son la última fila y columna usadas;
+    frozen_rows y frozen_columns, la última fija.
+    """
 
     rows: int
     columns: int
@@ -65,15 +79,25 @@ class SheetLayout:
     row_bands: list[Band]
     column_bands: list[Band]
     merged: list[Area]
+    row_styles: list[StyleBand]
+    column_styles: list[StyleBand]
+    frozen_rows: int
+    frozen_columns: int
+    shows_grid: bool
 
 
 @dataclass(frozen=True, slots=True)
 class CellView:
+    """style es la posición en la lista de estilos. color y fill son los de CellText."""
+
     row: int
     column: int
     text: str
-    # number, text, logical o error: de eso depende la alineación.
+    # number, text, logical, error o empty: de eso depende la alineación.
     kind: str
+    style: int
+    color: str | None = None
+    fill: tuple[int, str] | None = None
 
 
 class WorkbookDesk:
@@ -102,18 +126,19 @@ class WorkbookDesk:
 
     def layout(self, index: int) -> SheetLayout:
         with self._lock:
-            return _sheet_layout(self._sheet(index))
+            sheet = self._sheet(index)
+            return _sheet_layout(sheet, measure(self._open_book().info.normal_font))
+
+    def styles(self) -> list[StyleView]:
+        with self._lock:
+            return style_views(self._open_book().info)
 
     def cells(self, index: int, area: Area) -> list[CellView]:
-        """Las celdas con contenido del área."""
+        """Las celdas del área con contenido o con un estilo propio."""
         if (area.bottom - area.top + 1) * (area.right - area.left + 1) > MAX_AREA_CELLS:
             raise DeskError("El rango pedido es demasiado grande.")
         with self._lock:
-            return [
-                CellView(row, column, plain_text(cell.value), _kind(cell.value))
-                for row, column, cell in self._sheet(index).cells_in(area)
-                if cell.value is not None
-            ]
+            return _cell_views(self._open_book(), self._sheet(index), area)
 
     def recalculate(self) -> list[int]:
         """Pone al día las fórmulas. Devuelve en qué hojas cambió algún valor."""
@@ -142,16 +167,43 @@ def _book_view(book: OpenWorkbook) -> BookView:
     return BookView(book.path.name, str(book.path), tabs)
 
 
-def _sheet_layout(sheet: Sheet) -> SheetLayout:
+def _cell_views(book: OpenWorkbook, sheet: Sheet, area: Area) -> list[CellView]:
+    info = book.info
+    font = measure(info.normal_font)
+    # Lo que se ve de un número depende del ancho, y en una combinada cuentan todas sus columnas.
+    widths = {
+        column: column_pixels(sheet, column, font) for column in range(area.left, area.right + 1)
+    }
+    merged = {
+        (item.top, item.left): sum(
+            column_pixels(sheet, column, font) for column in range(item.left, item.right + 1)
+        )
+        for item in sheet.merged_in(area)
+    }
+
+    def view(row: int, column: int, cell: Cell) -> CellView:
+        width = merged.get((row, column), widths[column])
+        shown = cell_text(cell.value, info.styles[cell.style], width, info.uses_1904_dates)
+        color = info.palette.css_of_format(shown.color)
+        return CellView(row, column, shown.text, _kind(cell.value), cell.style, color, shown.fill)
+
+    return [
+        view(row, column, cell)
+        for row, column, cell in sheet.cells_in(area)
+        if cell.value is not None or cell.style
+    ]
+
+
+def _sheet_layout(sheet: Sheet, font: FontMeasure) -> SheetLayout:
     used = sheet.used_area()
-    row_size, column_size = default_row_pixels(sheet), default_column_pixels(sheet)
+    row_size, column_size = default_row_pixels(sheet, font), default_column_pixels(sheet, font)
     rows = [
-        Band(row, row, _size(item.hidden, item.height, row_size, height_pixels))
+        Band(row, row, _row_size(item, row_size))
         for row, item in sorted(sheet.row_formats.items())
         if item.hidden or item.height is not None
     ]
     columns = [
-        Band(item.first, item.last, _size(item.hidden, item.width, column_size, width_pixels))
+        Band(item.first, item.last, column_pixels(sheet, item.first, font))
         for item in sorted(sheet.column_formats, key=lambda item: item.first)
         if item.hidden or item.width is not None
     ]
@@ -163,16 +215,27 @@ def _sheet_layout(sheet: Sheet) -> SheetLayout:
         row_bands=rows,
         column_bands=columns,
         merged=list(sheet.merged),
+        row_styles=[
+            StyleBand(row, row, item.style)
+            for row, item in sorted(sheet.row_formats.items())
+            if item.style
+        ],
+        column_styles=[StyleBand(*item) for item in sheet.column_styles()],
+        frozen_rows=sheet.frozen_rows,
+        frozen_columns=sheet.frozen_columns,
+        shows_grid=sheet.shows_grid,
     )
 
 
-def _size(hidden: bool, measure: float | None, default: int, to_pixels) -> int:
-    if hidden:
+def _row_size(item: RowFormat, default: int) -> int:
+    if item.hidden:
         return 0
-    return default if measure is None else to_pixels(measure)
+    return default if item.height is None else height_pixels(item.height)
 
 
 def _kind(value: Value) -> str:
+    if value is None:
+        return "empty"
     if isinstance(value, bool):
         return "logical"
     if isinstance(value, float):

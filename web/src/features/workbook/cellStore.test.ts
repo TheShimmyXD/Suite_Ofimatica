@@ -2,7 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import type { Area, CellView } from "../../api/types";
 import { CellStore } from "./cellStore";
 
-const cell: CellView = { row: 65, column: 2, text: "uno", kind: "text" };
+const cell: CellView = {
+  row: 65,
+  column: 2,
+  text: "uno",
+  kind: "text",
+  style: 0,
+  color: null,
+  fill: null,
+};
 
 describe("CellStore", () => {
   it("pide por bloques y no repite los que ya pidió", async () => {
@@ -19,6 +27,7 @@ describe("CellStore", () => {
     ]);
     expect(store.get(65, 2)).toEqual(cell);
     expect(store.get(1, 1)).toBeUndefined();
+    expect([store.isEmpty(65, 2), store.isEmpty(65, 3)]).toEqual([false, true]);
   });
 
   it("avisa el error y vuelve a pedir el bloque que falló", async () => {

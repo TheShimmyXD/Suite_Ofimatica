@@ -1,6 +1,14 @@
 // El único lugar que habla con el Python.
 import { columnLetters } from "../shared/references";
-import type { ApiSession, Area, BookView, CellView, CurrentBook, SheetLayout } from "./types";
+import type {
+  ApiSession,
+  Area,
+  BookView,
+  CellView,
+  CurrentBook,
+  SheetLayout,
+  StyleView,
+} from "./types";
 
 /** Un error de la API, ya en español para la pantalla. */
 export class ApiError extends Error {}
@@ -50,6 +58,8 @@ export const workbookApi = {
   /** Pone al día las fórmulas; devuelve en qué hojas cambió algo. */
   recalculate: async (session: ApiSession) =>
     (await request<{ sheets: number[] }>(session, "/recalculate", {})).sheets,
+  styles: async (session: ApiSession) =>
+    (await request<{ styles: StyleView[] }>(session, "/styles")).styles,
   layout: (session: ApiSession, sheet: number) => request<SheetLayout>(session, `/sheets/${sheet}`),
   cells: async (session: ApiSession, sheet: number, area: Area) => {
     const first = `${columnLetters(area.left)}${area.top}`;

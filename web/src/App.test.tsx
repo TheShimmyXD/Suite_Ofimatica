@@ -27,11 +27,17 @@ const LAYOUT: SheetLayout = {
   row_bands: [],
   column_bands: [],
   merged: [],
+  row_styles: [],
+  column_styles: [],
+  frozen_rows: 0,
+  frozen_columns: 0,
+  shows_grid: true,
 };
 
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(workbookApi, "current").mockResolvedValue({ book: null, requested: null });
+  vi.spyOn(workbookApi, "styles").mockResolvedValue([]);
   vi.spyOn(workbookApi, "layout").mockResolvedValue(LAYOUT);
   vi.spyOn(workbookApi, "cells").mockResolvedValue([]);
   vi.spyOn(workbookApi, "recalculate").mockResolvedValue([]);

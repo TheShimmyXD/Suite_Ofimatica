@@ -48,11 +48,57 @@ export interface SheetLayout {
   row_bands: Band[];
   column_bands: Band[];
   merged: Area[];
+  row_styles: StyleBand[];
+  column_styles: StyleBand[];
+  /** Última fila y columna fijas; 0 si no hay. */
+  frozen_rows: number;
+  frozen_columns: number;
+  shows_grid: boolean;
+}
+
+/** Filas o columnas seguidas con el mismo estilo, para donde no hay celda. */
+export interface StyleBand {
+  first: number;
+  last: number;
+  style: number;
+}
+
+export interface LineView {
+  style: string;
+  color: string;
+}
+
+/** Cómo se pinta una celda: colores en #rrggbb y medidas en píxeles (app/cell_look.py). */
+export interface StyleView {
+  family: string;
+  size: number;
+  line: number;
+  bold: boolean;
+  italic: boolean;
+  strike: boolean;
+  underline: string | null;
+  color: string | null;
+  fill: string | null;
+  gradient: { degrees: number; stops: [number, string][] } | null;
+  left: LineView | null;
+  right: LineView | null;
+  top: LineView | null;
+  bottom: LineView | null;
+  horizontal: string | null;
+  vertical: string | null;
+  wrap: boolean;
+  shrink: boolean;
+  indent: number;
 }
 
 export interface CellView {
   row: number;
   column: number;
   text: string;
-  kind: "number" | "text" | "logical" | "error";
+  kind: "number" | "text" | "logical" | "error" | "empty";
+  style: number;
+  /** El que pide el formato de número; manda sobre el de la letra. */
+  color: string | null;
+  /** Dónde va el relleno del formato y con qué carácter: parte el texto en izquierda y derecha. */
+  fill: [number, string] | null;
 }

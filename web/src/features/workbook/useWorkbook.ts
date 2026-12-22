@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { workbookApi } from "../../api/client";
 import { waitForSession } from "../../api/session";
-import type { ApiSession, BookView, SheetLayout } from "../../api/types";
+import type { ApiSession, BookView, SheetLayout, StyleView } from "../../api/types";
 import { CellStore } from "./cellStore";
 
 interface OpenSheet {
@@ -16,6 +16,7 @@ export function useWorkbook() {
   const [session, setSession] = useState<ApiSession | null>(null);
   const [book, setBook] = useState<BookView | null>(null);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const [styles, setStyles] = useState<StyleView[]>([]);
   // Sube cuando un recálculo cambia valores: las celdas ya traídas dejan de servir.
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -23,8 +24,12 @@ export function useWorkbook() {
 
   const show = useCallback(async (api: ApiSession, opened: BookView) => {
     const first = opened.tabs.find((tab) => tab.has_cells);
-    const layout = first && (await workbookApi.layout(api, first.index));
+    const [layout, looks] = await Promise.all([
+      first && workbookApi.layout(api, first.index),
+      workbookApi.styles(api),
+    ]);
     setBook(opened);
+    setStyles(looks);
     setSheet(first && layout ? { index: first.index, layout } : null);
     setVersion((now) => now + 1);
     setError(null);
@@ -98,6 +103,7 @@ export function useWorkbook() {
     ready: session !== null && session.port !== null,
     book,
     sheet,
+    styles,
     store,
     error,
     open,

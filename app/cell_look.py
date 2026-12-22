@@ -1,0 +1,129 @@
+"""Los estilos del libro como los pinta la ventana: colores en #rrggbb y medidas en píxeles."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from domain.sheets.colors import Palette, mix
+from domain.sheets.fonts import DEFAULT_FAMILY, DEFAULT_SIZE, measure
+from domain.sheets.styles import CellStyle, Fill, Font, Side
+from domain.sheets.workbook import WorkbookInfo
+
+_PIXELS_PER_POINT = 96 / 72
+_BLACK, _WHITE = "#000000", "#ffffff"
+# Una sangría son 3 espacios de la fuente normal (ECMA-376, parte 1, 18.8.1).
+_SPACES_PER_INDENT = 3
+# Qué parte de la celda cubre la trama con su primer color (ECMA-376, parte 1, 18.18.55). La
+# trama se pinta como un color liso con esa mezcla.
+_COVERAGE = {
+    "solid": 1.0,
+    "darkGray": 0.75,
+    "mediumGray": 0.5,
+    "lightGray": 0.25,
+    "gray125": 0.125,
+    "gray0625": 0.0625,
+    **dict.fromkeys(
+        ("darkHorizontal", "darkVertical", "darkDown", "darkUp", "darkGrid", "darkTrellis"), 0.5
+    ),
+    **dict.fromkeys(
+        ("lightHorizontal", "lightVertical", "lightDown", "lightUp", "lightGrid", "lightTrellis"),
+        0.25,
+    ),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class LineView:
+    style: str
+    color: str
+
+
+@dataclass(frozen=True, slots=True)
+class GradientView:
+    """degrees es la dirección, como en el archivo; stops, posición de 0 a 1 y color."""
+
+    degrees: float
+    stops: list[tuple[float, str]]
+
+
+@dataclass(frozen=True, slots=True)
+class StyleView:
+    """size es el tamaño de la letra; line, su alto de línea. None: sin color propio o sin nada."""
+
+    family: str
+    size: float
+    line: int
+    bold: bool
+    italic: bool
+    strike: bool
+    underline: str | None
+    color: str | None
+    fill: str | None
+    gradient: GradientView | None
+    left: LineView | None
+    right: LineView | None
+    top: LineView | None
+    bottom: LineView | None
+    horizontal: str | None
+    vertical: str | None
+    wrap: bool
+    shrink: bool
+    indent: int
+
+
+def style_views(info: WorkbookInfo) -> list[StyleView]:
+    """Un estilo por cada formato de celda, en el orden del libro."""
+    space = measure(info.normal_font).text(" ")
+    return [_view(style, info.palette, space) for style in info.styles]
+
+
+def _view(style: CellStyle, palette: Palette, space: int) -> StyleView:
+    font, border, alignment = style.font, style.border, style.alignment
+    return StyleView(
+        family=font.name or DEFAULT_FAMILY,
+        size=_points(font) * _PIXELS_PER_POINT,
+        line=measure(font).line,
+        bold=font.bold,
+        italic=font.italic,
+        strike=font.strike,
+        underline=font.underline,
+        color=palette.css(font.color),
+        fill=_fill(style.fill, palette),
+        gradient=_gradient(style.fill, palette),
+        left=_line(border.left, palette),
+        right=_line(border.right, palette),
+        top=_line(border.top, palette),
+        bottom=_line(border.bottom, palette),
+        horizontal=alignment.horizontal,
+        vertical=alignment.vertical,
+        wrap=alignment.wrap,
+        shrink=alignment.shrink,
+        indent=alignment.indent * _SPACES_PER_INDENT * space,
+    )
+
+
+def _points(font: Font) -> float:
+    return DEFAULT_SIZE if font.size is None else font.size
+
+
+def _fill(fill: Fill, palette: Palette) -> str | None:
+    share = _COVERAGE.get(fill.pattern or "none")
+    if share is None:
+        return None
+    front = palette.css(fill.foreground) or _BLACK
+    if share == 1:
+        return front
+    return mix(front, palette.css(fill.background) or _WHITE, share)
+
+
+def _gradient(fill: Fill, palette: Palette) -> GradientView | None:
+    if fill.gradient is None or not fill.gradient.stops:
+        return None
+    stops = [(at, palette.css(color) or _WHITE) for at, color in fill.gradient.stops]
+    return GradientView(fill.gradient.degrees, stops)
+
+
+def _line(side: Side, palette: Palette) -> LineView | None:
+    if side.style in (None, "none"):
+        return None
+    return LineView(side.style, palette.css(side.color) or _BLACK)
