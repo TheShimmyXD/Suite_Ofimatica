@@ -10,6 +10,7 @@ import type {
   Edited,
   EditState,
   SheetLayout,
+  Spot,
   StyleView,
 } from "./types";
 
@@ -74,6 +75,12 @@ export const workbookApi = {
   /** Lo que muestra la barra de una celda, listo para editarlo. */
   entry: (session: ApiSession, sheet: number, row: number, column: number) =>
     request<CellEntry>(session, `/sheets/${sheet}/entry?cell=${cellName(row, column)}`),
+  /** A dónde lleva Ctrl+flecha desde una celda. */
+  edge: (session: ApiSession, sheet: number, from: Spot, down: number, right: number) => {
+    const cell = cellName(from.row, from.column);
+    const path = `/sheets/${sheet}/edge?cell=${cell}&down=${down}&right=${right}`;
+    return request<Spot>(session, path);
+  },
   edit: (session: ApiSession, sheet: number, row: number, column: number, text: string) =>
     request<Edited>(session, `/sheets/${sheet}/edit`, { row, column, text }),
   clear: (session: ApiSession, sheet: number, area: Area) =>

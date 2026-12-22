@@ -26,6 +26,12 @@ describe("actionOf", () => {
     expect(actionOf(stroke("Home", ["ctrl"]), null, 9)).toMatchObject({ do: "home", toTop: true });
   });
 
+  it("Ctrl con una flecha salta, salvo con el editor abierto", () => {
+    const jump = { do: "jump", down: 1, right: 0, extend: true };
+    expect(actionOf(stroke("ArrowDown", ["ctrl", "shift"]), null, 9)).toEqual(jump);
+    expect(actionOf(stroke("ArrowDown", ["ctrl"]), draft("12", "enter"), 9)).toBeNull();
+  });
+
   it("al escribir encima una flecha deja lo escrito; al corregir o en una fórmula, no", () => {
     const leave = { do: "advance", down: 1, right: 0 };
     expect(actionOf(stroke("ArrowDown"), draft("12", "enter"), 9)).toEqual(leave);

@@ -7,6 +7,7 @@ import { boxOf, HEAD_HEIGHT, HEAD_WIDTH, type Pane, type View } from "./panes";
 const EDGE = "#1e6b45";
 const TINT = "rgba(30, 107, 69, 0.12)";
 const EDGE_WIDTH = 2;
+const DASHES = [5, 3];
 
 export function paintSelection(
   canvas: HTMLCanvasElement,
@@ -14,6 +15,7 @@ export function paintSelection(
   panes: Pane[],
   range: Area,
   active: Area,
+  referred: Area | null,
 ): void {
   const pen = canvas.getContext("2d");
   if (pen === null) {
@@ -38,6 +40,11 @@ export function paintSelection(
       pen.strokeStyle = EDGE;
       pen.lineWidth = EDGE_WIDTH;
       pen.strokeRect(box.left, box.top, box.width - 1, box.height - 1);
+      if (referred !== null) {
+        const { left, top, width, height } = boxOf(view, pane, referred);
+        pen.setLineDash(DASHES);
+        pen.strokeRect(left, top, width - 1, height - 1);
+      }
     });
   }
   paintHeads(pen, view, panes, range);

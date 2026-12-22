@@ -27,6 +27,8 @@ export interface Drawing {
 /** Lo que va encima de la hoja: lo elegido, y el editor si está abierto. */
 export interface Overlay {
   range: Area;
+  /** Lo que señala la referencia que se acaba de meter en la fórmula. */
+  referred: Area | null;
   active: Area;
   /** Lo que se escribe; null si el editor está cerrado. */
   text: string | null;
@@ -76,7 +78,7 @@ function styleOf({ store, layout, styles }: Drawing, { top, left }: Area): Style
 export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: Overlay): void {
   const { box, paper, marks, editor } = surfaces;
   const { rows, columns, layout, styles, store, theme } = drawing;
-  const { text } = overlay;
+  const { text, referred } = overlay;
   const { top, left, bottom, right } = overlay.range;
   const { top: row, left: column, bottom: lastRow, right: lastColumn } = overlay.active;
   // Lo de encima cambia mucho más que la hoja: no la obliga a pintarse entera.
@@ -88,9 +90,10 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       range: { top, left, bottom, right },
       active: { top: row, left: column, bottom: lastRow, right: lastColumn },
       text,
+      referred,
     };
     askDraw.current();
-  }, [top, left, bottom, right, row, column, lastRow, lastColumn, text]);
+  }, [top, left, bottom, right, row, column, lastRow, lastColumn, text, referred]);
 
   useEffect(() => {
     const scroller = box.current;
@@ -117,9 +120,9 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       };
       panes = paintSheet(canvas, scene, painted);
       painted = scene;
-      const { range, active, text: written } = above.current;
+      const { range, active, text: written, referred: pointed } = above.current;
       if (marks.current !== null) {
-        paintSelection(marks.current, scene, panes, range, active);
+        paintSelection(marks.current, scene, panes, range, active, pointed);
       }
       if (editor.current !== null) {
         const style = styleOf({ rows, columns, layout, styles, store, theme }, active);

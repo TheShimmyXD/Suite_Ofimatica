@@ -67,6 +67,11 @@ def test_edit_undo_and_save_by_http(client, tmp_path):
     assert edited["state"] == {"unsaved": True, "can_undo": True, "can_redo": False}
     entry = client.get("/api/workbook/sheets/0/entry", params={"cell": "F9"}).json()
     assert entry == {"text": "=SUM(1;2)", "note": None}
+    params = {"cell": "F1", "down": 1}
+    edge = client.get("/api/workbook/sheets/0/edge", params=params).json()
+    assert edge == {"row": 9, "column": 6}
+    wrong = client.get("/api/workbook/sheets/0/edge", params={"cell": "F1"})
+    assert wrong.status_code == 400
     assert client.post("/api/workbook/save").json()["unsaved"] is False
     assert client.post("/api/workbook/undo").json()["state"]["can_redo"]
     assert client.post("/api/workbook/redo").json()["sheet"] == 0

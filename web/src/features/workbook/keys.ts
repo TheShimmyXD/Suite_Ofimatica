@@ -12,6 +12,8 @@ export interface Keystroke {
 export type Action =
   /** extend lleva el rango en vez de mover la celda activa. */
   | { do: "move"; down: number; right: number; extend: boolean }
+  /** Ctrl con una flecha: hasta el borde de los datos. */
+  | { do: "jump"; down: number; right: number; extend: boolean }
   /** Enter y Tab: mueven, y si se estaba escribiendo, dejan lo escrito. */
   | { do: "advance"; down: number; right: number }
   | { do: "home"; extend: boolean; toTop: boolean }
@@ -39,13 +41,15 @@ export function actionOf(stroke: Keystroke, draft: Draft | null, page: number): 
   if (key === "Home" && draft === null) {
     return { do: "home", extend: shiftKey, toTop: ctrlKey };
   }
+  const step = STEPS[key];
   if (ctrlKey) {
-    return null;
+    return step && draft === null
+      ? { do: "jump", down: step[0], right: step[1], extend: shiftKey }
+      : null;
   }
   if (key === "F2") {
     return { do: "edit" };
   }
-  const step = STEPS[key];
   if (draft !== null) {
     if (key === "Escape") {
       return { do: "cancel" };

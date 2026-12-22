@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { workbookApi } from "../../api/client";
 import type { ApiSession, BookView, CellEntry, Edited } from "../../api/types";
 import { axesOf } from "./axis";
 import { actionOf, type Keystroke } from "./keys";
 import type { Hit } from "./panes";
+import { placeReference, referenceTo, takesReference } from "./pointing";
 import {
   activeCell,
   moved,
@@ -27,6 +28,14 @@ export interface Draft {
   mode: "enter" | "edit";
   sheet: number;
   cell: Cell;
+  /** La referencia que se acaba de meter con el ratón: otro clic o el arrastre la cambian. */
+  pointed?: Pointed;
+}
+
+interface Pointed {
+  start: number;
+  end: number;
+  selection: Selection;
 }
 
 /** Lo elegido en cada hoja. Es de un libro: con otro se empieza de nuevo. */
@@ -73,6 +82,15 @@ export function useCellEditing(workbook: Workbook) {
     };
   }, [readEntry, book, index, row, column, wanted]);
 
+  // Tras meter una referencia, el cursor queda justo después de ella.
+  const caret = draft?.pointed?.end;
+  useLayoutEffect(() => {
+    const field = document.activeElement;
+    if (caret !== undefined && field instanceof HTMLTextAreaElement) {
+      field.setSelectionRange(caret, caret);
+    }
+  }, [caret, draft?.text]);
+
   const select = (next: Selection, on = index) =>
     setMarks((now) => ({
       book,
@@ -89,7 +107,7 @@ export function useCellEditing(workbook: Workbook) {
     const edited = await change((api) => workbookApi.edit(api, on, cell.row, cell.column, text));
     if (edited === null) {
       select(selectionAt(cell), on);
-      setDraft({ ...draft, mode: "edit" });
+      setDraft({ ...draft, mode: "edit", pointed: undefined });
     }
     return edited !== null;
   };
@@ -114,7 +132,9 @@ export function useCellEditing(workbook: Workbook) {
   /** Lo que se teclea. Sin editor abierto, se escribe encima de lo que había. */
   const type = (text: string, place: Place) =>
     setDraft(
-      draft ? { ...draft, text } : { text, place, mode: "enter", sheet: index, cell: active },
+      draft
+        ? { ...draft, text, pointed: undefined }
+        : { text, place, mode: "enter", sheet: index, cell: active },
     );
 
   const advance = (down: number, right: number) => {
@@ -141,6 +161,20 @@ export function useCellEditing(workbook: Workbook) {
     );
   };
 
+  const jump = async (down: number, right: number, extend: boolean) => {
+    const from = extend ? selection.corner : active;
+    const edge = await workbook.readEdge(index, from, down, right);
+    if (edge === null || ground === null) {
+      return;
+    }
+    // La ventana ofrece pocas filas y columnas después de lo usado, no las de toda la hoja.
+    const corner = {
+      row: Math.min(edge.row, ground.rows.count),
+      column: Math.min(edge.column, ground.columns.count),
+    };
+    select(extend ? { anchor: selection.anchor, corner } : selectionAt(corner));
+  };
+
   /** Devuelve si la tecla era de la hoja. page son las filas que caben en la vista. */
   const press = (stroke: Keystroke, page: number): boolean => {
     const action = actionOf(stroke, draft, page);
@@ -149,6 +183,9 @@ export function useCellEditing(workbook: Workbook) {
         return false;
       case "move":
         move(action.down, action.right, action.extend);
+        break;
+      case "jump":
+        void jump(action.down, action.right, action.extend);
         break;
       case "advance":
         advance(action.down, action.right);
@@ -173,9 +210,27 @@ export function useCellEditing(workbook: Workbook) {
     return true;
   };
 
+  /** Mete en la fórmula lo que se señala. false si ahí no cabe una referencia. */
+  const refer = (ground: Ground, hit: Hit, extend: boolean): boolean => {
+    const field = document.activeElement;
+    if (draft === null || !(field instanceof HTMLTextAreaElement)) {
+      return false;
+    }
+    const { text, pointed: before } = draft;
+    const start = before?.start ?? field.selectionStart;
+    if (before === undefined && !takesReference(text, start)) {
+      return false;
+    }
+    const next = pointed(ground, before?.selection ?? selection, hit, extend && !!before);
+    const name = referenceTo(ground, next);
+    const written = placeReference(text, start, before?.end ?? field.selectionEnd, name);
+    setDraft({ ...draft, ...written, pointed: { start, end: written.end, selection: next } });
+    return true;
+  };
+
   /** Un clic en la hoja, o hasta dónde se arrastra. */
   const point = (hit: Hit, extend: boolean) => {
-    if (ground !== null) {
+    if (ground !== null && !refer(ground, hit, extend)) {
       void finish();
       select(pointed(ground, selection, hit, extend));
     }
@@ -202,6 +257,8 @@ export function useCellEditing(workbook: Workbook) {
     active,
     selection,
     range: rangeOf(merged, selection),
+    /** Lo que señala la referencia recién metida en la fórmula. */
+    referred: draft?.pointed ? rangeOf(merged, draft.pointed.selection) : null,
     draft,
     text: draft?.text ?? entry?.text ?? "",
     note: draft === null && entry?.of === wanted ? entry.note : null,

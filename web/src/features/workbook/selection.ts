@@ -1,12 +1,9 @@
 // Lo elegido en la hoja y cómo se mueve con el teclado. Sin React ni píxeles.
-import type { Area } from "../../api/types";
+import type { Area, Spot } from "../../api/types";
 import type { Axis } from "./axis";
 import type { Hit } from "./panes";
 
-export interface Cell {
-  row: number;
-  column: number;
-}
+export type Cell = Spot;
 
 export interface Selection {
   /** Donde empezó: la celda activa sale de ella. */

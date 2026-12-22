@@ -22,6 +22,7 @@ from domain.sheets.editing import own_formula
 from domain.sheets.entry import entry_text, formula_text, read_entry
 from domain.sheets.fonts import FontMeasure, measure
 from domain.sheets.history import Cells, Change, History
+from domain.sheets.navigation import edge_of_data
 from domain.sheets.references import Area
 from domain.sheets.workbook import Visibility
 
@@ -79,6 +80,12 @@ class CellEntry:
 
     text: str
     note: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Spot:
+    row: int
+    column: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,6 +195,13 @@ class WorkbookDesk:
             book, sheet = self._open_book(), self._sheet(index)
             text = _entry_text(book, sheet, row, column)
             return CellEntry(text, book.why_not_calculated(index, row, column))
+
+    def edge(self, index: int, row: int, column: int, down: int, right: int) -> Spot:
+        """A dónde lleva Ctrl+flecha desde una celda: la ventana no tiene toda la hoja."""
+        if (down, right) not in {(1, 0), (-1, 0), (0, 1), (0, -1)}:
+            raise DeskError("La dirección pedida no es válida.")
+        with self._lock:
+            return Spot(*edge_of_data(self._sheet(index), row, column, down, right))
 
     def edit(self, index: int, row: int, column: int, text: str) -> Edited:
         """Escribe en una celda y recalcula. EditError si Excel no admitiría lo escrito."""

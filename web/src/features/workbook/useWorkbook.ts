@@ -194,6 +194,12 @@ export function useWorkbook() {
     [session, inTurn],
   );
 
+  const readEdge = useCallback(
+    async (index: number, from: Cell, down: number, right: number): Promise<Cell | null> =>
+      session && inTurn(session, (api) => workbookApi.edge(api, index, from, down, right)),
+    [session, inTurn],
+  );
+
   /** Lo que hay ahora, aunque la pantalla no se haya vuelto a pintar. */
   const hasUnsaved = useCallback(() => shown.current.state.unsaved, []);
 
@@ -210,6 +216,7 @@ export function useWorkbook() {
     change,
     save,
     readEntry,
+    readEdge,
     hasUnsaved,
     clearError,
   };

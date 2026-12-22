@@ -25,12 +25,12 @@ export function SheetGrid({ layout, styles, store, theme, editing }: Props) {
   // Hasta dónde va el arrastre; null si el botón no está oprimido.
   const drag = useRef<Hit | null>(null);
   const { rows, columns } = useMemo(() => axesOf(layout), [layout]);
-  const { draft, range, active, selection } = editing;
+  const { draft, range, referred, active, selection } = editing;
 
   useSheetPainter(
     { box, paper, marks, editor },
     { rows, columns, layout, styles, store, theme },
-    { range, active: areaAt(layout.merged, active), text: draft?.text ?? null },
+    { range, referred, active: areaAt(layout.merged, active), text: draft?.text ?? null },
   );
 
   // Lo elegido siempre a la vista. Con filas o columnas enteras la hoja no se mueve.
@@ -131,7 +131,7 @@ export function SheetGrid({ layout, styles, store, theme, editing }: Props) {
         onPointerMove={dragTo}
         onPointerUp={release}
         onPointerCancel={release}
-        onDoubleClick={() => void editing.begin("cell")}
+        onDoubleClick={() => draft === null && void editing.begin("cell")}
         // El editor no pierde el teclado al hacer clic en la hoja.
         onMouseDown={(event) => event.preventDefault()}
       >

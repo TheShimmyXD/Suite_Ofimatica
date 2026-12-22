@@ -32,6 +32,12 @@ export interface CurrentBook {
   requested: string | null;
 }
 
+/** Una celda, contando desde 1. */
+export interface Spot {
+  row: number;
+  column: number;
+}
+
 /** Rectángulo de celdas, con los cuatro bordes incluidos y contando desde 1. */
 export interface Area {
   top: number;

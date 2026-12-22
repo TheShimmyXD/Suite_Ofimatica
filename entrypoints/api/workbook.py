@@ -65,6 +65,11 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
         spot = _area(cell)
         return asdict(desk.entry(index, spot.top, spot.left))
 
+    @router.get("/api/workbook/sheets/{index}/edge")
+    def edge(index: int, cell: str, down: int = 0, right: int = 0) -> dict:
+        spot = _area(cell)
+        return asdict(desk.edge(index, spot.top, spot.left, down, right))
+
     @router.post("/api/workbook/sheets/{index}/edit")
     def edit(index: int, body: CellRequest) -> dict:
         return asdict(desk.edit(index, body.row, body.column, body.text))

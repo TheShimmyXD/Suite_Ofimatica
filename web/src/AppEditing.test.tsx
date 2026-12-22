@@ -99,6 +99,7 @@ beforeEach(() => {
   vi.spyOn(workbookApi, "edit").mockImplementation((_session, sheet, row, column) =>
     Promise.resolve(edited(sheet, row, column)),
   );
+  vi.spyOn(workbookApi, "edge").mockResolvedValue({ row: 1_048_576, column: 1 });
   vi.spyOn(workbookApi, "clear").mockResolvedValue(edited(0, 1, 1));
   vi.spyOn(workbookApi, "undo").mockResolvedValue(edited(0, 1, 1));
   vi.spyOn(workbookApi, "redo").mockResolvedValue(edited(0, 1, 1));
@@ -141,6 +142,64 @@ describe("elegir", () => {
     press("Delete");
     await settle();
     expect(vi.mocked(workbookApi.clear).mock.calls[0][2]).toMatchObject({ bottom: 2, right: 1 });
+  });
+});
+
+it("Ctrl con una flecha va donde diga el Python, sin pasar de lo que muestra la ventana", async () => {
+  await openBook();
+  press("ArrowDown", { ctrlKey: true });
+  await settle();
+  expect(vi.mocked(workbookApi.edge).mock.calls[0].slice(1)).toEqual([
+    0,
+    { row: 1, column: 1 },
+    1,
+    0,
+  ]);
+  expect(cellName()).toBe("A100");
+});
+
+describe("señalar en una fórmula", () => {
+  it("un clic mete la celda, el arrastre el rango, y otro clic la cambia", async () => {
+    await openBook();
+    const grid = screen.getByTestId("grid");
+    write("=SUMA(");
+    fireEvent.pointerDown(grid, spotOf(5, 1));
+    expect(editor()).toHaveValue("=SUMA(A5");
+    fireEvent.pointerMove(grid, spotOf(7, 2));
+    fireEvent.pointerUp(grid);
+    expect(editor()).toHaveValue("=SUMA(A5:B7");
+    fireEvent.pointerDown(grid, spotOf(8, 4));
+    fireEvent.pointerUp(grid);
+    expect(editor()).toHaveValue("=SUMA(D8");
+    expect(cellName()).toBe("A1");
+    write("=SUMA(D8;");
+    fireEvent.pointerDown(grid, spotOf(9, 4));
+    fireEvent.pointerUp(grid);
+    press("Enter");
+    await settle();
+    expect(written()).toEqual([[0, 1, 1, "=SUMA(D8;D9"]]);
+  });
+
+  it("también desde la barra y en medio de la fórmula", async () => {
+    await openBook();
+    act(() => bar().focus());
+    await settle();
+    write("=A2+*2");
+    (bar() as HTMLTextAreaElement).setSelectionRange(4, 4);
+    const grid = screen.getByTestId("grid");
+    fireEvent.pointerDown(grid, spotOf(5, 4));
+    fireEvent.pointerUp(grid);
+    expect(bar()).toHaveValue("=A2+D5*2");
+    expect((bar() as HTMLTextAreaElement).selectionStart).toBe(6);
+  });
+
+  it("si la fórmula está completa, el clic la deja y elige la celda", async () => {
+    await openBook();
+    write("=A2");
+    fireEvent.pointerDown(screen.getByTestId("grid"), spotOf(5, 4));
+    await settle();
+    expect(written()).toEqual([[0, 1, 1, "=A2"]]);
+    expect(cellName()).toBe("D5");
   });
 });
 
