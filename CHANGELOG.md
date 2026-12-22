@@ -1,0 +1,10 @@
+# Changelog
+
+Todos los cambios relevantes de Suite Ofimática se registran aquí.
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versiones
+[SemVer](https://semver.org/lang/es/): MAYOR.MENOR.PARCHE.
+
+## [Sin publicar]
+
+### Agregado
+- Estructura inicial del proyecto.

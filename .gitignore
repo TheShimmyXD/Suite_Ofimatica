@@ -1,0 +1,49 @@
+# -- Python ----------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+
+# -- Interfaz web y ventana de Tauri ---------------------------
+node_modules/
+dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/.cargo/
+
+# -- Editores y sistema ----------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# -- Libros reales y lo que se escribe a partir de ellos -------
+libros/
+salida/
+*.xls
+*.xls[xmb]
+*.xlt[xm]
+*.doc
+*.doc[xm]
+*.ppt
+*.ppt[xm]
+*.csv
+# Los fixtures son propios y no traen datos de nadie.
+!tests/fixtures/xlsx/*.xls[xm]
+
+# -- Datos locales ---------------------------------------------
+logs/
+*.log
+.env
+local_settings.json
+secure_credentials.json
+
+# -- Trabajo local, no se entrega ------------------------------
+.claude/
+Agente_Suite_Ofimatica/
+PLAN_*
+PROMPT_*
+suite-ofimatica.toml

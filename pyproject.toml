@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "suite-ofimatica"
+version = "0.1.0"
+description = "Suite de ofimática de escritorio que edita archivos de Excel sin dañar lo que no se tocó."
+requires-python = ">=3.12"
+dependencies = [
+    # API local para la ventana de Tauri. No se publica: se instala antes desde ../jacck_common.
+    "jacck_common[webapi]>=0.4.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "ruff>=0.17", "httpx>=0.28"]
+
+[tool.setuptools]
+# Solo se instalan las dependencias; el código se ejecuta desde la carpeta.
+packages = []
+py-modules = []
+
+[tool.python-programmer]
+# Tipo de proyecto para check_structure.py: "web" (domain/services/app/entrypoints y web/).
+type = "web"
+# Trabajo local que no es código de la aplicación.
+exclude = ["Agente_Suite_Ofimatica"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".claude", "Agente_Suite_Ofimatica"]
+
+[tool.ruff.lint]
+# E/F: errores básicos, I: orden de imports, UP: sintaxis moderna,
+# B: errores frecuentes, SIM: simplificaciones, T20: prohíbe print,
+# RUF100: avisa de los noqa que ya no silencian nada.
+select = ["E", "F", "I", "UP", "B", "SIM", "T20", "RUF100"]
+# La longitud de línea la resuelve `ruff format`; no se duplica el aviso.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["T20"]
