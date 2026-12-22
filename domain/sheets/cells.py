@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 
 from domain.sheets.references import Area
@@ -71,6 +71,24 @@ class ColumnFormat:
     style: int | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class Table:
+    """Una tabla de Excel: su área, con cuántas filas de encabezado y de totales."""
+
+    area: Area
+    header_rows: int = 1
+    total_rows: int = 0
+
+    def fixed_areas(self) -> list[Area]:
+        """Encabezado y totales. Su texto se repite en la parte de la tabla y debe coincidir."""
+        area, found = self.area, []
+        if self.header_rows:
+            found.append(replace(area, bottom=area.top + self.header_rows - 1))
+        if self.total_rows:
+            found.append(replace(area, top=area.bottom - self.total_rows + 1))
+        return found
+
+
 @dataclass(slots=True)
 class Sheet:
     """Contenido de una hoja. Las celdas van por fila y dentro por columna."""
@@ -79,6 +97,7 @@ class Sheet:
     merged: list[Area] = field(default_factory=list)
     row_formats: dict[int, RowFormat] = field(default_factory=dict)
     column_formats: list[ColumnFormat] = field(default_factory=list)
+    tables: list[Table] = field(default_factory=list)
     # None: el archivo no lo dice.
     default_row_height: float | None = None
     default_column_width: float | None = None

@@ -8,8 +8,9 @@ import zlib
 from dataclasses import dataclass
 from xml.etree import ElementTree
 
+from services.ooxml.xml_names import PKG_TYPES
+
 CONTENT_TYPES = "[Content_Types].xml"
-_TYPES_NS = "{http://schemas.openxmlformats.org/package/2006/content-types}"
 # Bit 0 de las banderas del zip: la entrada tiene contraseña.
 _ENCRYPTED_FLAG = 0x1
 
@@ -39,7 +40,7 @@ class Package:
             root = ElementTree.fromstring(self.parts[CONTENT_TYPES].data)
         except ElementTree.ParseError as exc:
             raise PackageError("la lista de tipos de contenido está dañada") from exc
-        return {item.get("ContentType", "") for item in root.iter(f"{_TYPES_NS}Override")}
+        return {item.get("ContentType", "") for item in root.iter(f"{PKG_TYPES}Override")}
 
     def to_bytes(self) -> bytes:
         """El zip completo. El contenido de cada parte sale byte a byte como está."""

@@ -3,7 +3,8 @@
 Suite de ofimática de escritorio propia. Empieza por las hojas de cálculo de Excel: abrir,
 editar y guardar un libro sin dañar lo que no se editó. Después, Word y PowerPoint.
 
-Estado: abre un libro, lee sus celdas y lo guarda sin cambios. Todavía no edita ni tiene ventana.
+Estado: abre un libro, lee y edita sus celdas y lo guarda en un archivo nuevo. Todavía no calcula fórmulas ni tiene
+ventana.
 
 ## Requisitos
 

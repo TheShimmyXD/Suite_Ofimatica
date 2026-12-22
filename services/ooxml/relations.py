@@ -30,9 +30,14 @@ def parse_part(package: Package, name: str) -> ElementTree.Element:
         raise PackageError(f"la parte {name} está mal formada") from exc
 
 
+def relations_part(source: str) -> str:
+    """Dónde están las relaciones de una parte: junto a ella, en _rels."""
+    return join(dirname(source), "_rels", f"{basename(source)}.rels")
+
+
 def read_relations(package: Package, source: str = "") -> dict[str, Relation]:
     """Relaciones de una parte por identificador; sin parte, las del libro entero."""
-    name = join(dirname(source), "_rels", f"{basename(source)}.rels")
+    name = relations_part(source)
     if name not in package.parts:
         return {}
     found = {}

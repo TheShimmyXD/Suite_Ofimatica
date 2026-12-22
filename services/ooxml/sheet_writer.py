@@ -1,0 +1,218 @@
+"""Cambia celdas en el XML de una hoja sin tocar el resto de sus bytes."""
+
+from __future__ import annotations
+
+import re
+from xml.sax.saxutils import escape
+
+from domain.sheets.cells import Cell, CellError
+from domain.sheets.references import Area, column_letters, column_number
+from services.ooxml.package import PackageError
+from services.ooxml.xml_names import MAIN
+from services.ooxml.xml_splice import (
+    Splice,
+    apply_splices,
+    is_empty_tag,
+    parse_utf8,
+    prefix_of,
+    set_attribute,
+    tag_at,
+)
+
+_DIGITS = "0123456789"
+# Lo que el XML 1.0 no admite, el retorno de carro (se perdería al leer) y todo texto que
+# parezca ya un escape: se escriben como _xHHHH_ (ECMA-376, ST_Xstring).
+_RX_ESCAPE = re.compile(r"[\x00-\x08\x0b-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
+
+Cells = dict[tuple[int, int], Cell]
+
+
+def patch_sheet(data: bytes, cells: Cells) -> bytes:
+    """La parte de la hoja con esas celdas cambiadas o agregadas en su sitio."""
+    if not cells:
+        return data
+    patcher = _Patcher(data, cells)
+    parse_utf8(data, patcher.start, patcher.end)
+    return apply_splices(data, patcher.finish())
+
+
+def cell_xml(prefix: str, row: int, column: int, cell: Cell, phonetic: bool = False) -> bytes:
+    """Una celda. El texto va dentro de ella, para no tocar los textos compartidos."""
+    attributes = f' r="{column_letters(column)}{row}"'
+    if cell.style:
+        attributes += f' s="{cell.style}"'
+    if phonetic:
+        attributes += ' ph="1"'
+    kind, content = _content(prefix, cell)
+    if kind:
+        attributes += f' t="{kind}"'
+    if not content:
+        return f"<{prefix}c{attributes}/>".encode()
+    return f"<{prefix}c{attributes}>{content}</{prefix}c>".encode()
+
+
+def _content(prefix: str, cell: Cell) -> tuple[str, str]:
+    """Tipo de la celda (vacío si es un número) y lo que va dentro."""
+    value, formula = cell.value, ""
+    if cell.formula is not None:
+        formula = f"<{prefix}f>{_text(cell.formula.text)}</{prefix}f>"
+    if value is None:
+        return "", formula
+    if isinstance(value, str):
+        if not formula:
+            space = ' xml:space="preserve"' if value != value.strip() or "\n" in value else ""
+            return (
+                "inlineStr",
+                f"<{prefix}is><{prefix}t{space}>{_text(value)}</{prefix}t></{prefix}is>",
+            )
+        kind, raw = "str", _text(value)
+    elif isinstance(value, bool):
+        kind, raw = "b", str(int(value))
+    elif isinstance(value, CellError):
+        kind, raw = "e", _text(value.code)
+    else:
+        # repr da el decimal más corto que vuelve al mismo número.
+        kind, raw = "", str(int(value)) if value.is_integer() and abs(value) < 1e15 else repr(value)
+    return kind, f"{formula}<{prefix}v>{raw}</{prefix}v>"
+
+
+def _text(text: str) -> str:
+    return escape(_RX_ESCAPE.sub(lambda match: f"_x{ord(match.group()):04X}_", text))
+
+
+class _Patcher:
+    """Recorre la hoja y anota qué bytes cambian."""
+
+    def __init__(self, data: bytes, cells: Cells) -> None:
+        self._data = data
+        self._splices: list[Splice] = []
+        # Pendientes por fila, en orden de columna. Se vacía a medida que se colocan.
+        self._pending: dict[int, dict[int, Cell]] = {}
+        for (row, column), cell in sorted(cells.items()):
+            self._pending.setdefault(row, {})[column] = cell
+        self._touched = list(cells)
+        self._prefix = ""
+        self._row = 0
+        self._row_start = 0
+        self._row_columns: list[int] = []
+        self._column = 0
+        self._cell_start: int | None = None
+        self._cell_phonetic = False
+        self._data_start = 0
+        self._has_data = False
+
+    def start(self, index: int, name: str, attributes: dict[str, str]) -> None:
+        if name == f"{MAIN}c":
+            self._start_cell(index, attributes)
+        elif name == f"{MAIN}row":
+            self._row = int(attributes.get("r", self._row + 1))
+            self._row_start, self._column, self._row_columns = index, 0, []
+            self._insert_rows(index, before=self._row)
+        elif name == f"{MAIN}sheetData":
+            self._data_start, self._has_data = index, True
+            self._prefix = prefix_of(tag_at(self._data, index)).decode()
+        elif name == f"{MAIN}dimension":
+            self._widen_dimension(index, attributes.get("ref", ""))
+
+    def end(self, index: int, name: str) -> None:
+        if name == f"{MAIN}c" and self._cell_start is not None:
+            self._replace_cell(index)
+        elif name == f"{MAIN}row":
+            self._end_row(index)
+        elif name == f"{MAIN}sheetData":
+            self._end_data(index)
+
+    def finish(self) -> list[Splice]:
+        if not self._has_data or self._pending:
+            raise PackageError("la hoja no tiene dónde guardar las celdas")
+        return self._splices
+
+    def _start_cell(self, index: int, attributes: dict[str, str]) -> None:
+        reference = attributes.get("r")
+        self._column = column_number(reference.rstrip(_DIGITS)) if reference else self._column + 1
+        waiting = self._pending.get(self._row)
+        if not waiting:
+            return
+        for column in [c for c in waiting if c < self._column]:
+            self._insert_cell(index, column, waiting.pop(column))
+        if self._column in waiting:
+            self._cell_start = index
+            self._cell_phonetic = attributes.get("ph") in ("1", "true")
+
+    def _replace_cell(self, index: int) -> None:
+        """En una celda sin contenido, expat avisa del cierre en la misma posición."""
+        start, self._cell_start = self._cell_start or 0, None
+        cell = self._pending[self._row].pop(self._column)
+        xml = cell_xml(self._prefix, self._row, self._column, cell, self._cell_phonetic)
+        self._splices.append(Splice(start, self._after(start, index), xml))
+
+    def _after(self, start: int, end: int) -> int:
+        """Dónde termina un elemento, a partir de dónde empieza y dónde avisó expat su cierre."""
+        if end == start or is_empty_tag(tag_at(self._data, start)):
+            return start + len(tag_at(self._data, start))
+        return self._data.index(b">", end) + 1
+
+    def _insert_cell(self, index: int, column: int, cell: Cell) -> None:
+        self._row_columns.append(column)
+        xml = cell_xml(self._prefix, self._row, column, cell)
+        self._splices.append(Splice(index, index, xml))
+
+    def _end_row(self, index: int) -> None:
+        waiting = self._pending.pop(self._row, {})
+        tag = tag_at(self._data, self._row_start)
+        # spans dice entre qué columnas hay celdas. Es opcional: mejor ninguno que uno falso.
+        new_tag = set_attribute(tag, "spans", None) if waiting or self._row_columns else tag
+        if is_empty_tag(tag):
+            if not waiting:
+                return
+            inside = b"".join(
+                cell_xml(self._prefix, self._row, column, cell) for column, cell in waiting.items()
+            )
+            new_tag = new_tag[:-2].rstrip() + b">" + inside + f"</{self._prefix}row>".encode()
+        else:
+            for column, cell in waiting.items():
+                self._insert_cell(index, column, cell)
+        if new_tag != tag:
+            self._splices.append(Splice(self._row_start, self._row_start + len(tag), new_tag))
+
+    def _insert_rows(self, index: int, before: int | None) -> None:
+        rows = [row for row in self._pending if before is None or row < before]
+        if rows:
+            self._splices.append(Splice(index, index, self._new_rows(rows)))
+
+    def _new_rows(self, rows: list[int]) -> bytes:
+        xml = b""
+        for row in rows:
+            cells = self._pending.pop(row)
+            inside = b"".join(cell_xml(self._prefix, row, c, cell) for c, cell in cells.items())
+            xml += f'<{self._prefix}row r="{row}">'.encode() + inside
+            xml += f"</{self._prefix}row>".encode()
+        return xml
+
+    def _end_data(self, index: int) -> None:
+        tag = tag_at(self._data, self._data_start)
+        if not is_empty_tag(tag):
+            self._insert_rows(index, before=None)
+        elif self._pending:
+            new = tag[:-2].rstrip() + b">" + self._new_rows(list(self._pending))
+            new += f"</{self._prefix}sheetData>".encode()
+            self._splices.append(Splice(self._data_start, self._data_start + len(tag), new))
+
+    def _widen_dimension(self, index: int, reference: str) -> None:
+        try:
+            old = Area.parse(reference)
+        except ValueError:
+            return
+        rows = [row for row, _ in self._touched]
+        columns = [column for _, column in self._touched]
+        new = Area(
+            min(old.top, *rows),
+            min(old.left, *columns),
+            max(old.bottom, *rows),
+            max(old.right, *columns),
+        )
+        if new != old:
+            tag = tag_at(self._data, index)
+            self._splices.append(
+                Splice(index, index + len(tag), set_attribute(tag, "ref", str(new)))
+            )

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from domain.sheets.cells import Table
+from domain.sheets.references import Area
 from domain.sheets.styles import CellStyle
 from domain.sheets.workbook import SheetInfo, Visibility, WorkbookInfo
 from services.ooxml.package import Package, PackageError
@@ -12,7 +14,7 @@ from services.ooxml.xml_names import DOC_REL, MAIN, is_true, unescape
 
 def read_workbook_info(package: Package) -> WorkbookInfo:
     """Hojas en el orden de las pestañas, estilos y sistema de fechas."""
-    name = _workbook_part(package)
+    name = workbook_part(package)
     root = parse_part(package, name)
     if root.tag != f"{MAIN}workbook":
         raise PackageError("usa una variante del formato que todavía no se lee")
@@ -37,7 +39,7 @@ def read_workbook_info(package: Package) -> WorkbookInfo:
 
 def read_shared_strings(package: Package) -> list[str]:
     """Textos compartidos, en su orden. Un texto con varios formatos sale unido."""
-    target = _target(read_relations(package, _workbook_part(package)), "sharedStrings")
+    target = _target(read_relations(package, workbook_part(package)), "sharedStrings")
     if target is None:
         return []
     texts = []
@@ -48,7 +50,24 @@ def read_shared_strings(package: Package) -> list[str]:
     return texts
 
 
-def _workbook_part(package: Package) -> str:
+def read_tables(package: Package, sheet_part: str) -> list[Table]:
+    """Las tablas de una hoja."""
+    tables = []
+    for relation in read_relations(package, sheet_part).values():
+        if relation.kind == f"{DOC_REL}/table":
+            root = parse_part(package, relation.target)
+            tables.append(
+                Table(
+                    Area.parse(root.get("ref", "")),
+                    int(root.get("headerRowCount", "1")),
+                    int(root.get("totalsRowCount", "0")),
+                )
+            )
+    return tables
+
+
+def workbook_part(package: Package) -> str:
+    """Nombre de la parte principal; casi siempre xl/workbook.xml."""
     target = _target(read_relations(package), "officeDocument")
     if target is None:
         raise PackageError("no dice cuál es su parte principal")
