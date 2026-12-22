@@ -54,6 +54,7 @@ const edited = (sheet: number, row: number, column: number): Edited => ({
   sheet,
   area: { top: row, left: column, bottom: row, right: column },
   styles: 0,
+  resized: false,
   state: CHANGED,
 });
 
@@ -258,6 +259,40 @@ describe("escribir", () => {
     expect(editor()).toHaveValue("=SUM(");
     press("Escape");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("Alt+Enter mete un salto donde está el cursor, en la celda y en la barra", async () => {
+    await openBook();
+    for (const field of [editor, bar]) {
+      act(() => field().focus());
+      await settle();
+      write("unodos");
+      (field() as HTMLTextAreaElement).setSelectionRange(3, 3);
+      press("Enter", { altKey: true });
+      expect(field()).toHaveValue("uno\ndos");
+      expect((field() as HTMLTextAreaElement).selectionStart).toBe(4);
+      press("Enter");
+      await settle();
+    }
+    expect(written().map((call) => call[3])).toEqual(["uno\ndos", "uno\ndos"]);
+  });
+
+  it("la barra muestra siempre una línea entera", async () => {
+    await openBook();
+    Object.defineProperty(bar(), "clientHeight", { value: 27 });
+    bar().scrollTop = 21;
+    fireEvent.scroll(bar());
+    expect(bar().scrollTop).toBe(27);
+  });
+
+  it("vuelve a pedir las medidas si una fila cambió de alto", async () => {
+    await openBook();
+    const asked = vi.mocked(workbookApi.layout).mock.calls.length;
+    vi.mocked(workbookApi.edit).mockResolvedValueOnce({ ...edited(0, 1, 1), resized: true });
+    write("a");
+    press("Enter");
+    await settle();
+    expect(workbookApi.layout).toHaveBeenCalledTimes(asked + 1);
   });
 
   it("vuelve a pedir las medidas solo si se escribió fuera de lo usado", async () => {

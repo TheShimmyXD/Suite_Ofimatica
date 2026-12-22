@@ -27,6 +27,11 @@ export function FormulaBar({ editing }: { editing: CellEditing }) {
         spellCheck={false}
         value={text}
         onFocus={() => void editing.begin("bar")}
+        // Se ve una línea entera: al seguir el cursor, el navegador la deja a medias.
+        onScroll={({ currentTarget: seen }) => {
+          const height = seen.clientHeight || 1;
+          seen.scrollTop = Math.round(seen.scrollTop / height) * height;
+        }}
         onChange={(event) => editing.type(event.target.value, "bar")}
         onKeyDown={(event) => {
           if (!event.nativeEvent.isComposing && editing.press(event, 1)) {

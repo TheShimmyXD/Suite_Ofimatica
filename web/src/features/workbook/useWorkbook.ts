@@ -157,7 +157,7 @@ export function useWorkbook() {
       if (
         edited.sheet === now.index &&
         area !== null &&
-        (area.bottom > rows || area.right > columns)
+        (edited.resized || area.bottom > rows || area.right > columns)
       ) {
         showSheet({ ...now, layout: await workbookApi.layout(api, now.index) });
       }

@@ -137,6 +137,19 @@ export function useCellEditing(workbook: Workbook) {
         : { text, place, mode: "enter", sheet: index, cell: active },
     );
 
+  /** Mete un salto donde está el cursor, que queda después de él y a la vista. */
+  const breakLine = () => {
+    const field = document.activeElement;
+    if (draft === null || !(field instanceof HTMLTextAreaElement)) {
+      return;
+    }
+    field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
+    type(field.value, draft.place);
+    // La barra muestra una sola línea: la del cursor.
+    const line = field.value.slice(0, field.selectionStart).split("\n").length - 1;
+    field.scrollTop = line * field.clientHeight;
+  };
+
   const advance = (down: number, right: number) => {
     if (ground === null) {
       return;
@@ -203,6 +216,9 @@ export function useCellEditing(workbook: Workbook) {
         break;
       case "erase":
         void change((api) => workbookApi.clear(api, index, rangeOf(merged, selection)));
+        break;
+      case "break":
+        breakLine();
         break;
       case "cancel":
         cancel();

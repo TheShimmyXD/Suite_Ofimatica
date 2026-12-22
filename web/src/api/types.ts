@@ -53,6 +53,8 @@ export interface Edited {
   area: Area | null;
   /** Cuántos estilos tiene ya el libro. */
   styles: number;
+  /** Si alguna fila cambió de alto. */
+  resized: boolean;
   state: EditState;
 }
 

@@ -39,6 +39,14 @@ describe("actionOf", () => {
     expect(actionOf(stroke("ArrowDown"), draft("=A1", "enter"), 9)).toBeNull();
   });
 
+  it("Alt+Enter parte la línea solo si se está escribiendo", () => {
+    for (const mode of ["enter", "edit"] as const) {
+      expect(actionOf(stroke("Enter", ["alt"]), draft("12", mode), 9)).toEqual({ do: "break" });
+    }
+    expect(actionOf(stroke("Enter", ["alt"]), null, 9)).toEqual({ do: "nothing" });
+    expect(actionOf(stroke("Enter", ["ctrl"]), draft("12", "edit"), 9)).toEqual({ do: "nothing" });
+  });
+
   it("Enter y Tab avanzan, y con Mayús retroceden", () => {
     const text = draft("12", "edit");
     expect(actionOf(stroke("Enter"), text, 9)).toEqual({ do: "advance", down: 1, right: 0 });
@@ -47,7 +55,6 @@ describe("actionOf", () => {
       down: 0,
       right: -1,
     });
-    expect(actionOf(stroke("Enter", ["alt"]), text, 9)).toEqual({ do: "nothing" });
   });
 
   it("deja pasar las letras y los atajos de otros", () => {

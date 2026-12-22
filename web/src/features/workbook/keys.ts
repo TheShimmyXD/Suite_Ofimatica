@@ -17,7 +17,8 @@ export type Action =
   /** Enter y Tab: mueven, y si se estaba escribiendo, dejan lo escrito. */
   | { do: "advance"; down: number; right: number }
   | { do: "home"; extend: boolean; toTop: boolean }
-  | { do: "edit" | "erase" | "rewrite" | "cancel" | "nothing" };
+  /** break: un salto de línea dentro de lo que se escribe. */
+  | { do: "edit" | "erase" | "rewrite" | "cancel" | "break" | "nothing" };
 
 /** null si la tecla no es de la hoja: escribe, o la atiende otro. */
 export function actionOf(stroke: Keystroke, draft: Draft | null, page: number): Action | null {
@@ -26,7 +27,9 @@ export function actionOf(stroke: Keystroke, draft: Draft | null, page: number): 
     return null;
   }
   if (key === "Enter" || key === "Tab") {
-    // Los saltos de línea dentro de una celda todavía no se escriben.
+    if (key === "Enter" && altKey && !ctrlKey && draft !== null) {
+      return { do: "break" };
+    }
     if (ctrlKey || altKey) {
       return { do: "nothing" };
     }
