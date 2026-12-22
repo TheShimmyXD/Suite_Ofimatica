@@ -1,0 +1,94 @@
+"""Colores del libro en RGB: los del tema, los de la tabla y los que pide un formato de número."""
+
+from __future__ import annotations
+
+import colorsys
+from dataclasses import dataclass
+
+from domain.sheets.styles import Color, ColorKind
+
+# Tema de Office de 2007 a 2010, el que rige si el libro no trae uno. En el orden en que lo
+# nombra una celda: fondo 1, texto 1, fondo 2, texto 2, seis acentos y dos enlaces.
+OFFICE_THEME = (
+    *("FFFFFF", "000000", "EEECE1", "1F497D"),
+    *("4F81BD", "C0504D", "9BBB59", "8064A2", "4BACC6", "F79646"),
+    *("0000FF", "800080"),
+)
+_BASIC = ("000000", "FFFFFF", "FF0000", "00FF00", "0000FF", "FFFF00", "FF00FF", "00FFFF")
+# Tabla de ECMA-376, parte 1, 18.8.27. Los 8 primeros se repiten.
+INDEXED = (
+    *_BASIC,
+    *_BASIC,
+    *("800000", "008000", "000080", "808000", "800080", "008080", "C0C0C0", "808080"),
+    *("9999FF", "993366", "FFFFCC", "CCFFFF", "660066", "FF8080", "0066CC", "CCCCFF"),
+    *("000080", "FF00FF", "FFFF00", "00FFFF", "800080", "800000", "008080", "0000FF"),
+    *("00CCFF", "CCFFFF", "CCFFCC", "FFFF99", "99CCFF", "FF99CC", "CC99FF", "FFCC99"),
+    *("3366FF", "33CCCC", "99CC00", "FFCC00", "FF9900", "FF6600", "666699", "969696"),
+    *("003366", "339966", "003300", "333300", "993300", "993366", "333399", "333333"),
+)
+_NAMED = {
+    "NEGRO": "000000",
+    "AZUL": "0000FF",
+    "CIAN": "00FFFF",
+    "VERDE": "00FF00",
+    "MAGENTA": "FF00FF",
+    "ROJO": "FF0000",
+    "BLANCO": "FFFFFF",
+    "AMARILLO": "FFFF00",
+}
+# [Color 1] es el 8 de la tabla.
+_FIRST_OF_FORMAT = 7
+_FULL = 255
+
+
+@dataclass(frozen=True, slots=True)
+class Palette:
+    """Las tablas de colores de un libro, en RRGGBB."""
+
+    theme: tuple[str, ...] = OFFICE_THEME
+    indexed: tuple[str, ...] = INDEXED
+
+    def css(self, color: Color | None) -> str | None:
+        """#rrggbb, o None si es el automático o no está en las tablas."""
+        if color is None or color.kind is ColorKind.AUTO:
+            return None
+        if color.kind is ColorKind.RGB:
+            # Con transparencia o sin ella, Excel lo pinta opaco.
+            base = str(color.value)[-6:]
+        else:
+            table = self.theme if color.kind is ColorKind.THEME else self.indexed
+            index = int(color.value)
+            if not 0 <= index < len(table):
+                # 64 y 65 son el texto y el fondo de Windows.
+                return None
+            base = table[index]
+        return f"#{_tinted(base, color.tint)}".lower()
+
+    def css_of_format(self, name: str | None) -> str | None:
+        """Color de una sección de formato: ROJO o COLOR 10."""
+        if name is None:
+            return None
+        if name in _NAMED:
+            return f"#{_NAMED[name]}".lower()
+        index = int(name.removeprefix("COLOR")) + _FIRST_OF_FORMAT
+        return f"#{self.indexed[index]}".lower() if index < len(self.indexed) else None
+
+
+def mix(front: str, back: str, share: float) -> str:
+    """Dos colores #rrggbb mezclados: share es la parte del primero."""
+    pairs = zip(_channels(front[1:]), _channels(back[1:]), strict=True)
+    return "#" + "".join(f"{round(a * share + b * (1 - share)):02x}" for a, b in pairs)
+
+
+def _tinted(base: str, tint: float) -> str:
+    """El tinte cambia la luminosidad (ECMA-376, parte 1, 18.8.19)."""
+    if not tint:
+        return base
+    hue, light, saturation = colorsys.rgb_to_hls(*(value / _FULL for value in _channels(base)))
+    light = light * (1 + tint) if tint < 0 else light * (1 - tint) + tint
+    channels = colorsys.hls_to_rgb(hue, min(1.0, max(0.0, light)), saturation)
+    return "".join(f"{round(value * _FULL):02x}" for value in channels)
+
+
+def _channels(color: str) -> tuple[int, int, int]:
+    return int(color[:2], 16), int(color[2:4], 16), int(color[4:6], 16)

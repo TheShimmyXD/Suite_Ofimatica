@@ -102,8 +102,14 @@ class Sheet:
     default_row_height: float | None = None
     default_column_width: float | None = None
     base_column_width: int | None = None
+    # El alto por defecto es el de una línea de la fuente normal.
+    rows_fit_font: bool = False
     # Las filas que no aparecen en el archivo están ocultas.
     rows_hidden_by_default: bool = False
+    # Última fila y columna de los paneles fijos; 0 si no hay.
+    frozen_rows: int = 0
+    frozen_columns: int = 0
+    shows_grid: bool = True
 
     def cell(self, row: int, column: int) -> Cell | None:
         """La celda, o None si el archivo no la guarda."""
@@ -136,6 +142,14 @@ class Sheet:
             return row_format.style
         column_format = self.column_format(column)
         return (column_format.style if column_format else None) or 0
+
+    def column_styles(self) -> list[tuple[int, int, int]]:
+        """Primera y última columna y su estilo, de las que tienen uno propio."""
+        return [
+            (item.first, item.last, item.style)
+            for item in sorted(self.column_formats, key=lambda item: item.first)
+            if item.style
+        ]
 
     def used_area(self) -> Area | None:
         """Rectángulo que abarca las celdas guardadas; None si no hay ninguna."""

@@ -5,12 +5,14 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from domain.sheets.cells import Table
+from domain.sheets.colors import INDEXED, OFFICE_THEME, Palette
 from domain.sheets.references import Area
 from domain.sheets.styles import CellStyle
 from domain.sheets.workbook import SheetInfo, Visibility, WorkbookInfo
 from services.ooxml.package import Package, PackageError
 from services.ooxml.relations import Relation, parse_part, read_relations
-from services.ooxml.styles_reader import read_styles
+from services.ooxml.styles_reader import read_indexed_colors, read_styles
+from services.ooxml.theme_reader import read_theme
 from services.ooxml.xml_names import DOC_REL, MAIN, is_true, unescape
 
 _CORE = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"
@@ -39,9 +41,9 @@ def read_workbook_info(package: Package) -> WorkbookInfo:
         )
     properties = root.find(f"{MAIN}workbookPr")
     uses_1904 = properties is not None and is_true(properties.get("date1904"))
-    styles = _styles(package, relations)
+    styles, palette = _look(package, relations)
     links = root.findall(f"{MAIN}externalReferences/{MAIN}externalReference")
-    return WorkbookInfo(tuple(sheets), styles, uses_1904, _saved_at(package), len(links))
+    return WorkbookInfo(tuple(sheets), styles, uses_1904, _saved_at(package), len(links), palette)
 
 
 def read_shared_strings(package: Package) -> list[str]:
@@ -92,9 +94,17 @@ def _saved_at(package: Package) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
-def _styles(package: Package, relations: dict[str, Relation]) -> tuple[CellStyle, ...]:
-    target = _target(relations, "styles")
-    return (CellStyle(),) if target is None else read_styles(parse_part(package, target))
+def _look(
+    package: Package, relations: dict[str, Relation]
+) -> tuple[tuple[CellStyle, ...], Palette]:
+    styles, indexed, theme = (CellStyle(),), (), ()
+    if target := _target(relations, "styles"):
+        root = parse_part(package, target)
+        styles, indexed = read_styles(root), read_indexed_colors(root)
+    if target := _target(relations, "theme"):
+        theme = read_theme(parse_part(package, target))
+    # La tabla propia puede traer menos colores: el resto sigue siendo el de la norma.
+    return styles, Palette(theme or OFFICE_THEME, indexed + INDEXED[len(indexed) :])
 
 
 def _target(relations: dict[str, Relation], kind: str) -> str | None:

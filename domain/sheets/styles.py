@@ -86,3 +86,5 @@ class CellStyle:
     # El número importa además del texto: el 14 es la fecha corta del idioma del equipo.
     number_format_id: int = 0
     number_format: str = "General"
+    # El archivo solo trae el número del formato, no su código.
+    number_format_is_builtin: bool = True

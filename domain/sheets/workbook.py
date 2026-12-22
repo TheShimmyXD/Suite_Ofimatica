@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 
-from domain.sheets.styles import CellStyle
+from domain.sheets.colors import Palette
+from domain.sheets.styles import CellStyle, Font
 
 
 class Visibility(Enum):
@@ -36,3 +37,9 @@ class WorkbookInfo:
     saved_at: datetime | None = None
     # Cuántos libros enlaza: [1] en una fórmula es el primero.
     linked_books: int = 0
+    palette: Palette = Palette()
+
+    @property
+    def normal_font(self) -> Font:
+        """La fuente en que se cuentan los anchos: la del primer formato, el normal."""
+        return self.styles[0].font

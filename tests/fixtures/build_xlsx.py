@@ -13,6 +13,7 @@ import uuid
 import zlib
 
 from paths import FIXTURES_DIR
+from tests.fixtures.styled_book import styled
 from tests.fixtures.xlsx_package import (
     DOC_REL,
     DRAW,
@@ -412,6 +413,7 @@ BOOKS = {
     "comments": comments,
     "activex": activex,
     "formulas": formulas,
+    "styles": styled,
 }
 
 

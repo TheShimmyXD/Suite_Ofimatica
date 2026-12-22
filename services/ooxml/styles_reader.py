@@ -55,10 +55,11 @@ def read_styles(root: Element) -> tuple[CellStyle, ...]:
     fonts = [_font(item) for item in root.iterfind(f"{MAIN}fonts/{MAIN}font")]
     fills = [_fill(item) for item in root.iterfind(f"{MAIN}fills/{MAIN}fill")]
     borders = [_border(item) for item in root.iterfind(f"{MAIN}borders/{MAIN}border")]
-    formats = BUILTIN_FORMATS | {
+    own_formats = {
         int(item.get("numFmtId", "0")): item.get("formatCode", "")
         for item in root.iterfind(f"{MAIN}numFmts/{MAIN}numFmt")
     }
+    formats = BUILTIN_FORMATS | own_formats
     styles = []
     for item in root.iterfind(f"{MAIN}cellXfs/{MAIN}xf"):
         number = int(item.get("numFmtId", "0"))
@@ -70,9 +71,16 @@ def read_styles(root: Element) -> tuple[CellStyle, ...]:
                 alignment=_alignment(item.find(f"{MAIN}alignment")),
                 number_format_id=number,
                 number_format=formats.get(number, "General"),
+                number_format_is_builtin=number not in own_formats,
             )
         )
     return tuple(styles) or (CellStyle(),)
+
+
+def read_indexed_colors(root: Element) -> tuple[str, ...]:
+    """La tabla propia del libro, en RRGGBB; vacía si usa la de la norma."""
+    path = f"{MAIN}colors/{MAIN}indexedColors/{MAIN}rgbColor"
+    return tuple(item.get("rgb", "")[-6:] for item in root.iterfind(path))
 
 
 def _at[T](items: list[T], index: str | None, default: T) -> T:

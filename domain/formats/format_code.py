@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum, auto
 from functools import lru_cache
 
@@ -27,6 +27,8 @@ _RX_CONDITION = re.compile(r"(<>|<=|>=|=|<|>)(-?\d+(?:,\d+)?)")
 _RX_REGION = re.compile(r"\$([^-]*)(?:-([0-9A-F]+))?", re.IGNORECASE)
 _RX_ELAPSED = re.compile(r"h+|m+|s+", re.IGNORECASE)
 _RX_DATE = re.compile(r"d+|m+|y+|h+|s+|e+|b+|g+|a{3,}", re.IGNORECASE)
+# Va en el texto delante del carácter que rellena la celda, el que sigue a un asterisco.
+FILL = "\0"
 # Letras que Excel no deja escribir sin comillas.
 _FORBIDDEN = set("BENnÉé")
 
@@ -91,6 +93,8 @@ class Section:
     tokens: tuple[Token, ...]
     condition: Condition | None = None
     names: DateNames = OWN_NAMES
+    # Como lo escribe el formato: ROJO o COLOR 10.
+    color: str | None = None
 
     def has(self, *kinds: Kind) -> bool:
         return any(token.kind in kinds for token in self.tokens)
@@ -98,6 +102,10 @@ class Section:
     @property
     def is_date(self) -> bool:
         return self.has(Kind.DATE, Kind.MINUTES, Kind.ELAPSED, Kind.HALF_DAY)
+
+    @property
+    def is_general(self) -> bool:
+        return [token.kind for token in self.tokens] == [Kind.GENERAL]
 
 
 @dataclass(frozen=True)
@@ -154,13 +162,14 @@ class _Scanner:
         self._tokens: list[Token] = []
         self._condition: Condition | None = None
         self._names = OWN_NAMES
+        self._color: str | None = None
 
     def section(self) -> Section:
         while self._position < len(self._code):
             self._next()
-        section = Section(tuple(self._tokens), self._condition, self._names)
+        section = Section(tuple(self._tokens), self._condition, self._names, self._color)
         if section.is_date:
-            return Section(tuple(_date_tokens(self._tokens)), self._condition, self._names)
+            return replace(section, tokens=tuple(_date_tokens(self._tokens)))
         _check_number(section)
         return section
 
@@ -202,15 +211,15 @@ class _Scanner:
     def _escape(self, mark: str, character: str) -> None:
         if not character:
             raise FormatError("falta el carácter que sigue")
-        # _x deja el ancho de una x, y *x rellena la celda: en un texto no se ve.
-        text = {"\\": character, "_": " "}.get(mark)
-        if text:
-            self._add(Kind.LITERAL, text)
+        # _x deja el ancho de una x; *x rellena la celda con x.
+        text = {"\\": character, "_": " ", "*": FILL + character}[mark]
+        self._add(Kind.LITERAL, text)
 
     def _bracket(self, content: str) -> None:
         name = content.upper()
         color = _RX_COLOR.fullmatch(name)
         if name in _COLORS or color and 1 <= int(color[1]) <= _MOST_COLORS:
+            self._color = name
             return
         if condition := _RX_CONDITION.fullmatch(content):
             limit = float(condition[2].replace(",", "."))

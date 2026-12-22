@@ -25,6 +25,7 @@ FEATURES = {
     "comments": ("xl/comments1.xml", b"<comment "),
     "activex": ("xl/activeX/activeX1.xml", b"<ax:ocx "),
     "formulas": ("xl/workbook.xml", b"<definedName "),
+    "styles": ("xl/styles.xml", b"<gradientFill "),
 }
 
 

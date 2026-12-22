@@ -6,14 +6,16 @@ import math
 
 from domain.formulas.spanish import FALSE, TRUE, number_to_text
 from domain.sheets.cells import CellError, Sheet, Value
+from domain.sheets.fonts import FontMeasure, measure
+from domain.sheets.styles import Font
 
-# Ancho en píxeles del dígito más ancho de Calibri 11, la fuente normal de un libro nuevo. El
-# ancho de columna del archivo se cuenta en esos dígitos (ECMA-376, parte 1, 18.3.1.13).
-DIGIT_PIXELS = 7
-# Márgenes y línea de la cuadrícula que lleva cada columna (misma sección).
-_PADDING_PIXELS = 5
+CALIBRI_11 = measure(Font())
+
+# El ancho de columna del archivo se cuenta en cifras de la fuente normal del libro, con 256
+# fracciones (ECMA-376, parte 1, 18.3.1.13).
 _FRACTIONS = 256
-_BASE_WIDTH = 8
+# Lo que usa el Excel del autor si la hoja no trae sheetFormatPr: 80 píxeles.
+_BASE_WIDTH = 10
 # Excel redondea el ancho por defecto hacia arriba a un múltiplo de 8: con 8 dígitos, 64 píxeles.
 _DEFAULT_WIDTH_STEP = 8
 _DEFAULT_ROW_POINTS = 15.0
@@ -31,25 +33,37 @@ def plain_text(value: Value) -> str:
     return value.code if isinstance(value, CellError) else value
 
 
-def width_pixels(width: float) -> int:
-    """Ancho de columna del archivo, en píxeles."""
-    rounding = int(_FRACTIONS / 2 / DIGIT_PIXELS)
-    return int((_FRACTIONS * width + rounding) / _FRACTIONS * DIGIT_PIXELS)
+def width_pixels(width: float, font: FontMeasure = CALIBRI_11) -> int:
+    """Ancho de columna del archivo, en píxeles. font es la fuente normal del libro."""
+    rounding = int(_FRACTIONS / 2 / font.digit)
+    return int((_FRACTIONS * width + rounding) / _FRACTIONS * font.digit)
 
 
 def height_pixels(points: float) -> int:
     return round(points * _PIXELS_PER_POINT)
 
 
-def default_column_pixels(sheet: Sheet) -> int:
+def column_pixels(sheet: Sheet, column: int, font: FontMeasure = CALIBRI_11) -> int:
+    """Ancho de una columna; 0 si está oculta."""
+    item = sheet.column_format(column)
+    if item is not None and item.hidden:
+        return 0
+    if item is None or item.width is None:
+        return default_column_pixels(sheet, font)
+    return width_pixels(item.width, font)
+
+
+def default_column_pixels(sheet: Sheet, font: FontMeasure = CALIBRI_11) -> int:
     """Ancho de las columnas de las que el archivo no dice nada."""
     if sheet.default_column_width is not None:
-        return width_pixels(sheet.default_column_width)
+        return width_pixels(sheet.default_column_width, font)
     digits = _BASE_WIDTH if sheet.base_column_width is None else sheet.base_column_width
-    pixels = digits * DIGIT_PIXELS + _PADDING_PIXELS
+    pixels = digits * font.digit + font.padding
     return math.ceil(pixels / _DEFAULT_WIDTH_STEP) * _DEFAULT_WIDTH_STEP
 
 
-def default_row_pixels(sheet: Sheet) -> int:
+def default_row_pixels(sheet: Sheet, font: FontMeasure = CALIBRI_11) -> int:
+    if sheet.rows_fit_font:
+        return font.line
     points = sheet.default_row_height
     return height_pixels(_DEFAULT_ROW_POINTS if points is None else points)

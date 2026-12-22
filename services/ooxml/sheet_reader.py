@@ -19,7 +19,7 @@ from domain.sheets.cells import (
     Sheet,
     Value,
 )
-from domain.sheets.references import Area, column_number
+from domain.sheets.references import Area, column_number, parse_cell
 from services.ooxml.package import PackageError
 from services.ooxml.xml_names import MAIN, is_true, unescape
 
@@ -29,6 +29,8 @@ logger = logging.getLogger(__name__)
 _SEPARATOR = " "
 _NS = MAIN.strip("{}") + _SEPARATOR
 _DIGITS = "0123456789"
+_BASE_WIDTH = "8"
+_FROZEN = ("frozen", "frozenSplit")
 
 Attributes = dict[str, str]
 
@@ -67,6 +69,8 @@ class _SheetReader:
         # Texto de la etiqueta abierta; None mientras no interese ninguna.
         self._buffer: list[str] | None = None
         self._in_phonetic = False
+        # Primera celda que se ve: con paneles fijos, donde empiezan.
+        self._top_left = (1, 1)
         self._starts = {
             f"{_NS}c": self._start_cell,
             f"{_NS}v": self._start_text,
@@ -77,6 +81,8 @@ class _SheetReader:
             f"{_NS}col": self._start_column,
             f"{_NS}mergeCell": self._start_merged,
             f"{_NS}sheetFormatPr": self._start_defaults,
+            f"{_NS}sheetView": self._start_view,
+            f"{_NS}pane": self._start_pane,
         }
         self._ends = {
             f"{_NS}c": self._end_cell,
@@ -132,11 +138,26 @@ class _SheetReader:
 
     def _start_defaults(self, attributes: Attributes) -> None:
         height, width = attributes.get("defaultRowHeight"), attributes.get("defaultColWidth")
-        base = attributes.get("baseColWidth")
-        self.sheet.default_row_height = float(height) if height else None
+        # Sin customHeight, Excel no usa el alto que dice el archivo: manda la fuente normal.
+        own_height = height and is_true(attributes.get("customHeight"))
+        self.sheet.default_row_height = float(height) if own_height else None
+        self.sheet.rows_fit_font = not own_height
         self.sheet.default_column_width = float(width) if width else None
-        self.sheet.base_column_width = int(base) if base else None
+        self.sheet.base_column_width = int(attributes.get("baseColWidth", _BASE_WIDTH))
         self.sheet.rows_hidden_by_default = is_true(attributes.get("zeroHeight"))
+
+    def _start_view(self, attributes: Attributes) -> None:
+        self.sheet.shows_grid = is_true(attributes.get("showGridLines"), default=True)
+        self._top_left = parse_cell(attributes.get("topLeftCell", "A1"))
+
+    def _start_pane(self, attributes: Attributes) -> None:
+        # state "split" es la ventana partida, que se arrastra: no fija nada.
+        if attributes.get("state") not in _FROZEN:
+            return
+        rows, columns = (int(float(attributes.get(name, "0"))) for name in ("ySplit", "xSplit"))
+        top, left = self._top_left
+        self.sheet.frozen_rows = top - 1 + rows if rows else 0
+        self.sheet.frozen_columns = left - 1 + columns if columns else 0
 
     def _start_cell(self, attributes: Attributes) -> None:
         self._cell = attributes

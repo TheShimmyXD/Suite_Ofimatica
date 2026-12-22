@@ -11,6 +11,8 @@ from domain.formats.format_code import FormatError, Kind, Section, Token
 DIGITS = 15
 _GENERAL_WIDTH = 11
 _GENERAL_MANTISSA = 6
+# 1E+06: lo más corto que se escribe con exponente.
+_SHORTEST_EXPONENT = 5
 _FIRST_WITH_EXPONENT = Decimal(10) ** _GENERAL_WIDTH
 _THOUSANDS = 3
 # Excel no escribe como fracción impropia un número así de grande.
@@ -27,18 +29,44 @@ def as_decimal(number: float) -> Decimal:
 
 def write_general(number: float) -> str:
     """12345678901 cabe entero; 123456789012 pasa a 1,23457E+11."""
+    text = fit_general(number, _GENERAL_WIDTH)
+    # Con todo el ancho siempre cabe.
+    assert text is not None
+    return text
+
+
+def fit_general(number: float, room: int) -> str | None:
+    """
+    General en room caracteres, sin contar el signo: redondea, y si la parte entera no cabe usa
+    exponente. None si tampoco cabe así. Medido en tests/fixtures/excel_display.json.
+    """
     value = abs(as_decimal(number))
+    room = min(room, _GENERAL_WIDTH)
     if not value:
         return "0"
     whole = len(str(int(value)))
-    fixed = _rounded(value, max(0, _GENERAL_WIDTH - 1 - whole))
-    small = value < Decimal("0.0001") and fixed != value
-    if small or fixed >= _FIRST_WITH_EXPONENT:
-        mantissa, exponent = f"{value:.{_GENERAL_MANTISSA - 1}E}".split("E")
-        text = f"{_shown(Decimal(mantissa))}E{int(exponent):+03d}"
+    fixed = _rounded(value, max(0, room - 1 - whole))
+    tiny = value < Decimal("0.0001") and fixed != value
+    if tiny and not room:
+        return None
+    small = tiny and room >= _SHORTEST_EXPONENT
+    room = max(1, room)
+    if small or fixed >= _FIRST_WITH_EXPONENT or len(str(int(fixed))) > room:
+        text = _with_exponent(value, room)
+        if len(text) > max(room, _SHORTEST_EXPONENT) or room < _SHORTEST_EXPONENT:
+            return None
     else:
         text = _shown(fixed)
-    return f"-{text}" if number < 0 else text
+    # Lo que se redondea a cero pierde el signo.
+    return f"-{text}" if number < 0 and text != "0" else text
+
+
+def _with_exponent(value: Decimal, room: int) -> str:
+    # Una cifra y la coma, y lo que ocupe el exponente.
+    tail = len(f"E{value.adjusted():+03d}")
+    decimals = min(max(0, room - tail - 2), _GENERAL_MANTISSA - 1)
+    mantissa, exponent = f"{value:.{decimals}E}".split("E")
+    return f"{_shown(Decimal(mantissa))}E{int(exponent):+03d}"
 
 
 def write_number(number: float, section: Section, *, minus: bool) -> str:
@@ -184,8 +212,7 @@ def _fraction(value: float, tokens: tuple[Token, ...]) -> tuple[str, bool]:
         bottom = int("".join(bottom_places))
         top = int((exact - whole) * bottom + Fraction(1, 2))
     else:
-        nearest = (exact - whole).limit_denominator(10 ** len(bottom_places) - 1)
-        top, bottom = nearest.numerator, nearest.denominator
+        top, bottom = _nearest(float(exact - whole), 10 ** len(bottom_places) - 1)
     if whole_places and top == bottom:
         whole, top = whole + 1, 0
     if top >= _LARGEST_TOP:
@@ -205,6 +232,25 @@ def _fraction(value: float, tokens: tuple[Token, ...]) -> tuple[str, bool]:
         below = str(bottom) if fixed else _denominator(str(bottom), bottom_places)
         middle = "".join(above) + "/" + below
     return head + middle + "".join(token.text for token in tokens[end:]), not whole and not top
+
+
+def _nearest(value: float, largest: int) -> tuple[int, int]:
+    """
+    El último paso de la fracción continua cuyo denominador cabe. Excel no busca más: de 0,256
+    da 11/43, aunque 21/82 está más cerca. Las cuentas van en coma flotante, como las suyas: con
+    fracciones exactas ese caso o el de 0,999 (998/999) sale distinto.
+    """
+    before, last = (0, 1), (1, 0)
+    rest = value
+    while True:
+        whole = int(rest)
+        following = (whole * last[0] + before[0], whole * last[1] + before[1])
+        if following[1] > largest:
+            return last
+        before, last = last, following
+        if rest == whole:
+            return last
+        rest = 1 / (rest - whole)
 
 
 def _denominator(digits: str, places: list[str]) -> str:

@@ -42,9 +42,6 @@ KNOWN = {
     'SUM(INDIRECT("B1:B3")*2)',
 }
 KNOWN_SAMPLES = {
-    # Excel se queda con una fracción más corta que la mejor de tres cifras.
-    'TEXT(1234.567,"# ???/???")',
-    'TEXT(-1234.567,"# ???/???")',
     'TEXT(2958465.99,"b")',
     # Un límite con punto, y regiones que no están en domain/formats/names.py.
     'TEXT(1.2,"[<1.5]""a"";""b""")',

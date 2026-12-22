@@ -1,31 +1,47 @@
-"""La función TEXT de Excel, y más adelante lo que muestra cada celda."""
+"""Escribe un valor con su formato: lo usan la función TEXT y lo que muestra cada celda."""
 
 from __future__ import annotations
 
+import re
+
 from domain.formats.dates import write_date
-from domain.formats.format_code import Condition, FormatError, Kind, Section, parse_format
+from domain.formats.format_code import (
+    FILL,
+    Condition,
+    FormatCode,
+    FormatError,
+    Kind,
+    Section,
+    parse_format,
+)
 from domain.formats.numbers import write_general, write_number
 
+# Una celda la rellena; en un texto no se ve.
+_RX_FILL = re.compile(f"{FILL}.", re.DOTALL)
 _NOT_NEGATIVE, _POSITIVE, _NEGATIVE = Condition(">=", 0), Condition(">", 0), Condition("<", 0)
 
 
 def format_value(value: float | str, code: str) -> str:
     """Un número o un texto con el formato code. Lanza FormatError donde Excel da #VALUE!."""
-    parsed = parse_format(code)
+    text, _ = write_value(value, parse_format(code))
+    return _RX_FILL.sub("", text)
+
+
+def write_value(value: float | str, parsed: FormatCode) -> tuple[str, Section | None]:
+    """El texto, con sus rellenos marcados, y la sección usada. None: ninguna, y sale General."""
     if isinstance(value, str):
         if parsed.text is None:
-            return value
-        return "".join(
-            value if token.kind is Kind.TEXT else token.text for token in parsed.text.tokens
-        )
+            return value, None
+        parts = (value if token.kind is Kind.TEXT else token.text for token in parsed.text.tokens)
+        return "".join(parts), parsed.text
     if not parsed.numbers:
-        return write_general(value)
+        return write_general(value), None
     section, minus = _choose(value, parsed.numbers)
     if section is None:
-        return write_general(value)
+        return write_general(value), None
     if section.is_date:
-        return write_date(value, section)
-    return write_number(value, section, minus=minus)
+        return write_date(value, section), section
+    return write_number(value, section, minus=minus), section
 
 
 def _choose(number: float, sections: tuple[Section, ...]) -> tuple[Section | None, bool]:
