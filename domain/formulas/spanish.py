@@ -7,9 +7,11 @@ como un texto cualquiera.
 
 from __future__ import annotations
 
-import datetime
 import math
 import re
+
+from domain.formats.names import MONTHS
+from domain.formulas.calendar import to_serial
 
 TRUE, FALSE = "VERDADERO", "FALSO"
 # El código del archivo y el que se ve en pantalla.
@@ -44,26 +46,9 @@ _RX_DATE_FORMS = (
     re.compile(r"(?P<month>\d{1,2})/(?P<year>\d{4})"),
     re.compile(r"(?P<month>[a-z]+)-(?P<year>\d{4}|\d\d)", re.I),
 )
-_MONTHS = [
-    "enero",
-    "febrero",
-    "marzo",
-    "abril",
-    "mayo",
-    "junio",
-    "julio",
-    "agosto",
-    "septiembre",
-    "octubre",
-    "noviembre",
-    "diciembre",
-]
 _SHORT_MONTH = 3
 # Un año de dos cifras: 29 es 2029 y 30 es 1930.
 _FIRST_YEAR_OF_1900 = 30
-# Excel cree que 1900 fue bisiesto: el 29/2/1900 es el día 60.
-_DAY_ZERO = datetime.date(1899, 12, 30)
-_FALSE_LEAP_DAY = 60
 _HOURS, _MINUTES, _SECONDS = 24, 24 * 60, 24 * 60 * 60
 _NOON = 12
 
@@ -179,24 +164,13 @@ def _date(text: str) -> float | None:
             month, year = _month(found["month"]), int(found["year"])
             if len(found["year"]) == 2:
                 year += 1900 if year >= _FIRST_YEAR_OF_1900 else 2000
-            return None if month is None else _serial(year, month, int(found.get("day") or 1))
+            serial = month and to_serial(year, month, int(found.get("day") or 1))
+            return float(serial) if serial else None
     return None
 
 
 def _month(text: str) -> int | None:
     if text.isdigit():
         return int(text)
-    names = [n for n in _MONTHS if text.lower() in (n, n[:_SHORT_MONTH])]
-    return _MONTHS.index(names[0]) + 1 if names else None
-
-
-def _serial(year: int, month: int, day: int) -> float | None:
-    if (year, month, day) == (1900, 2, 29):
-        return float(_FALSE_LEAP_DAY)
-    try:
-        serial = (datetime.date(year, month, day) - _DAY_ZERO).days
-    except ValueError:
-        return None
-    if serial <= _FALSE_LEAP_DAY:
-        serial -= 1
-    return float(serial) if serial > 0 else None
+    names = [n for n in MONTHS if text.lower() in (n, n[:_SHORT_MONTH])]
+    return MONTHS.index(names[0]) + 1 if names else None

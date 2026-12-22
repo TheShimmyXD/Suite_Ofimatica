@@ -8,132 +8,20 @@ libro no cambia.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import re
 from decimal import ROUND_DOWN, Context, Decimal
 from typing import NamedTuple
 
 import formualizer as fz
 
-from domain.formulas.spanish import (
-    DIGITS,
-    FALSE,
-    TRUE,
-    criterion_to_engine,
-    number_to_text,
-    text_to_logical,
-    text_to_number,
-)
-
-# Lo que recibe y devuelve una función propia. Un rango o una matriz llega como lista de filas.
-Item = float | str | bool | dict[str, str] | None
-Argument = Item | list[list[Item]]
+from domain.formulas.spanish import DIGITS
+from services.formulas.callbacks import CALLBACKS
 
 _EXCEL_DIGITS = Context(prec=DIGITS, rounding=ROUND_DOWN)
-_VALUE_ERROR: Item = {"type": "Error", "kind": "Value"}
-
-
-def _is_error(item: Argument) -> bool:
-    return isinstance(item, dict)
-
-
-def _to_number(item: Item) -> Item:
-    if isinstance(item, bool):
-        return float(item)
-    if not isinstance(item, str):
-        return item
-    number = text_to_number(item)
-    return _VALUE_ERROR if number is None else number
-
-
-def _to_text(item: Item) -> Item:
-    if item is None:
-        return ""
-    if isinstance(item, bool):
-        return TRUE if item else FALSE
-    return number_to_text(item) if isinstance(item, int | float) else item
-
-
-def _to_logical(item: Item) -> Item:
-    if not isinstance(item, str):
-        return item
-    logical = text_to_logical(item)
-    return _VALUE_ERROR if logical is None else logical
-
-
-def _to_criterion(item: Item) -> Item:
-    return criterion_to_engine(item) if isinstance(item, str) else item
-
-
-def _each(convert: Callable[[Item], Item]) -> Callable[[Argument], Argument]:
-    """La misma conversión para un valor y para cada uno de una matriz."""
-
-    def call(argument: Argument) -> Argument:
-        if isinstance(argument, list):
-            return [[convert(item) for item in row] for row in argument]
-        return convert(argument)
-
-    return call
-
-
-def _argument(argument: Argument) -> Argument:
-    """Un valor suelto de SUM, MAX o MIN. En una matriz el motor ya se salta los textos."""
-    return argument if isinstance(argument, list) else _to_number(argument)
-
-
-def _condition(argument: Argument) -> Argument:
-    """Un valor de AND u OR: se saltan los textos, salvo VERDADERO y FALSO sueltos."""
-    if isinstance(argument, list):
-        return [[None if isinstance(item, str) else item for item in row] for row in argument]
-    return text_to_logical(argument) if isinstance(argument, str) else argument
-
-
-def _extreme(choose: Callable[[list[float]], float]) -> Callable[..., Argument]:
-    """
-    MINA o MAXA. marks dice de cada argumento si es referencia (r), matriz (a) o valor (v).
-
-    En una referencia un texto cuenta como 0 y un lógico como 0 o 1; en una matriz se saltan.
-    Una matriz de un solo elemento llega como un valor suelto: por eso tiene su marca.
-    """
-
-    def call(marks: str, *arguments: Argument) -> Argument:
-        numbers: list[float] = []
-        for mark, argument in zip(marks, arguments, strict=True):
-            if isinstance(argument, list):
-                items = [item for row in argument for item in row]
-                mark = "a" if mark == "v" else mark
-            else:
-                items = [_to_number(argument) if mark == "v" else argument]
-            for item in items:
-                if _is_error(item):
-                    return item
-                if item is None or (mark == "a" and isinstance(item, str | bool)):
-                    continue
-                numbers.append(0.0 if isinstance(item, str) else float(item))
-        return choose(numbers) if numbers else 0.0
-
-    return call
-
-
-def _first_error(value: Argument, table: Argument, result: Argument) -> Argument:
-    """VLOOKUP mira los errores en este orden: lo buscado, la tabla y al final lo demás."""
-    return next((item for item in (value, table) if _is_error(item)), result)
-
-
-# Funciones que hay que registrar en cada libro del motor.
-CALLBACKS: dict[str, Callable[..., Argument]] = {
-    "SUITE_NUMBER": _each(_to_number),
-    "SUITE_TEXT": _each(_to_text),
-    "SUITE_LOGICAL": _each(_to_logical),
-    "SUITE_CRITERION": _each(_to_criterion),
-    "SUITE_ARGUMENT": _argument,
-    "SUITE_CONDITION": _condition,
-    "SUITE_MINA": _extreme(min),
-    "SUITE_MAXA": _extreme(max),
-    "SUITE_FIRST_ERROR": _first_error,
-}
 
 _NUMBER, _TEXT, _LOGICAL = "SUITE_NUMBER", "SUITE_TEXT", "SUITE_LOGICAL"
 _CRITERION, _ARGUMENT, _CONDITION = "SUITE_CRITERION", "SUITE_ARGUMENT", "SUITE_CONDITION"
+_COUNTED, _INDEX = "SUITE_COUNTED", "SUITE_INDEX"
 
 
 class _Rule(NamedTuple):
@@ -166,6 +54,20 @@ _RULES = {
     "MIN": _Rule((_ARGUMENT,), every=1),
     "AND": _Rule((_CONDITION,), every=1),
     "OR": _Rule((_CONDITION,), every=1),
+    "ROUND": _Rule((_NUMBER, _NUMBER)),
+    "YEAR": _Rule((_NUMBER,)),
+    "CONCATENATE": _Rule((_TEXT,), every=1),
+    "COUNT": _Rule((_COUNTED,), every=1),
+    "INDEX": _Rule((None, _INDEX, _INDEX, _INDEX)),
+}
+# Las que se calculan aquí enteras, y qué recibe un argumento omitido: el primero y los demás.
+_OWN = {
+    "TRIM": ("SUITE_TRIM", '""', '""'),
+    "CLEAN": ("SUITE_CLEAN", '""', '""'),
+    "SUBSTITUTE": ("SUITE_SUBSTITUTE", '""', '""'),
+    "TEXT": ("SUITE_FORMAT", "0", '""'),
+    "DATEDIF": ("SUITE_DATEDIF", "0", "0"),
+    "WORKDAY": ("SUITE_WORKDAY", "0", "0"),
 }
 _EXTREMES = {"MINA": "SUITE_MINA", "MAXA": "SUITE_MAXA"}
 _LOOKUPS = {"VLOOKUP", "HLOOKUP"}
@@ -174,6 +76,7 @@ _REFERENCE_OPERATORS = {":", ",", " ", "@", "#"}
 _ARITHMETIC = {"+", "-", "*", "/", "^"}
 _COMPARISONS = {"=", "<>", "<", ">", "<=", ">="}
 _POSTFIX = {"%", "#"}
+_RX_AREA = re.compile(r"\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$", re.IGNORECASE)
 _RETURN_REFERENCE = {"INDEX", "OFFSET", "INDIRECT"}
 # Devuelven la rama elegida sin convertirla: si es una referencia, sigue siéndolo.
 _BRANCHES = {"IF", "CHOOSE"}
@@ -194,7 +97,12 @@ _RETURN_NUMBER = [
     "COUNT",
     "ROW",
     "ROUND",
+    "YEAR",
+    "MATCH",
+    "DATEDIF",
+    "WORKDAY",
 ]
+_RETURN_TEXT = {"TRIM", "CLEAN", "SUBSTITUTE", "TEXT", "CONCATENATE"}
 _RETURN_LOGICAL = {"AND", "OR", "NOT", "ISNUMBER"}
 # Con una matriz como argumento devuelven otra matriz.
 _BY_ELEMENT = [
@@ -209,7 +117,15 @@ _BY_ELEMENT = [
     "NOT",
     "ISNUMBER",
     "TRIM",
+    "CLEAN",
+    "SUBSTITUTE",
+    "TEXT",
+    "CONCATENATE",
+    "YEAR",
+    "DATEDIF",
 ]
+# Una columna que no existe: con ella INDEX da #REF!.
+_NO_COLUMN = 16385
 
 
 def to_engine(text: str) -> str:
@@ -274,6 +190,13 @@ class _Writer:
         name, arguments = node.get_function_name().upper(), node.children()
         if name in _EXTREMES:
             return self._extreme(name, arguments)
+        if name in _OWN:
+            self.changed = True
+            callback, first, others = _OWN[name]
+            written = [self.write(a) or (others if i else first) for i, a in enumerate(arguments)]
+            return f"{callback}({','.join(written)})"
+        if name == "MATCH" and len(arguments) in (2, 3) and not _is_exact(arguments):
+            return self._approximate_match(arguments)
         rule = _RULES.get(name, _Rule(()))
         written = [
             self._convert(argument, rule.converter(position))
@@ -283,7 +206,20 @@ class _Writer:
         if name in _LOOKUPS and len(arguments) > 1 and not _is_plain_reference(arguments[1]):
             self.changed = True
             return f"SUITE_FIRST_ERROR({written[0]},{written[1]},{call})"
+        if name == "INDEX" and len(arguments) == 2 and _is_table(arguments[0]):
+            self.changed = True
+            return f"INDEX({written[0]},{written[1]},{_NO_COLUMN})"
         return call
+
+    def _approximate_match(self, arguments: list[fz.ASTNode]) -> str:
+        """El motor busca bien el valor exacto; lo aproximado, con textos de por medio, no."""
+        self.changed = True
+        value, table = map(self.write, arguments[:2])
+        if len(arguments) == 2:
+            return f"SUITE_MATCH({value},{table},1)"
+        kind = f"SUITE_MATCH_TYPE({self.write(arguments[2])})"
+        found = f"IF({kind}=0,MATCH({value},{table},0),SUITE_MATCH({value},{table},{kind}))"
+        return f"SUITE_FIRST_ERROR({value},0,{found})"
 
     def _extreme(self, name: str, arguments: list[fz.ASTNode]) -> str:
         """El motor trata igual una matriz que un rango: si hay algún valor, se calcula aquí."""
@@ -304,7 +240,7 @@ class _Writer:
     def _convert(self, node: fz.ASTNode, converter: str | None) -> str:
         if converter is None or node.node_type() == "Omitted":
             return self.write(node)
-        if converter in (_ARGUMENT, _CONDITION) and _may_be_reference(node):
+        if converter in (_ARGUMENT, _CONDITION, _COUNTED) and _may_be_reference(node):
             # Lo que hay en una celda no se convierte; lo escrito en la otra rama de un IF, sí.
             return self._branches(node, converter) if _is_branch(node) else self.write(node)
         if not _needs(node, converter):
@@ -339,6 +275,24 @@ def _is_plain_reference(node: fz.ASTNode) -> bool:
     return node.node_type() == "Reference" or _operator(node) in _REFERENCE_OPERATORS
 
 
+def _is_exact(arguments: list[fz.ASTNode]) -> bool:
+    """MATCH(...,0), MATCH(...,FALSE) o MATCH(...,)."""
+    if len(arguments) == 2:
+        return False
+    kind = arguments[2]
+    return (
+        kind.node_type() == "Omitted"
+        or kind.node_type() == "Literal"
+        and _source(kind).upper() in ("0", "FALSE")
+    )
+
+
+def _is_table(node: fz.ASTNode) -> bool:
+    """True para una referencia de varias filas y varias columnas."""
+    match = _RX_AREA.search(_source(node)) if node.node_type() == "Reference" else None
+    return match is not None and match[1].upper() != match[3].upper() and match[2] != match[4]
+
+
 def _is_branch(node: fz.ASTNode) -> bool:
     return _function_name(node) in _BRANCHES and bool(node.children())
 
@@ -371,10 +325,13 @@ def _needs(node: fz.ASTNode, converter: str) -> bool:
         if isinstance(value, str):
             return _source(node).startswith('"') and CALLBACKS[converter](value) != value
         # TRUE como número de columna: el motor no lo cuenta como 1.
-        return converter == _TEXT or (converter == _NUMBER and isinstance(value, bool))
+        return converter == _TEXT or (converter in (_NUMBER, _INDEX) and isinstance(value, bool))
     if converter == _TEXT:
-        return operator != "&"
+        return operator != "&" and name not in _RETURN_TEXT
     if operator == "+" and len(node.children()) == 1:
+        return True
+    if converter == _COUNTED or (converter == _INDEX and operator in _ARITHMETIC):
+        # Una cuenta puede dar un error, que COUNT se salta, o una posición negativa.
         return True
     returns_number = operator in _ARITHMETIC | {"%"} or name in _RETURN_NUMBER
     return not (returns_number or operator in _COMPARISONS or name in _RETURN_LOGICAL)

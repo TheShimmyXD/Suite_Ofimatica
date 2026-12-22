@@ -1,8 +1,9 @@
 """
-Lo que da el Excel 2024 en español en casos límite de las 20 funciones más usadas.
+Lo que da el Excel 2024 en español (Colombia) en casos límite de las funciones que usa el autor.
 
-excel_functions.json trae los datos de la hoja y cada fórmula con su resultado; entre llaves,
-una matricial. Excel calculó el mismo libro que arma build_book.
+Cada banco trae los datos de la hoja y cada fórmula con su resultado; entre llaves, una
+matricial. FUNCTIONS son casos escritos a mano; SAMPLES, rejillas de formatos de TEXT y casos al
+azar de DATEDIF y MATCH. Excel calculó el mismo libro que arma build_book.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from domain.sheets.cells import CellError, Value
@@ -17,14 +19,15 @@ from domain.sheets.references import parse_cell
 from paths import ROOT
 from tests.fixtures.xlsx_package import Book, build_parts
 
-SOURCE = ROOT / "tests" / "fixtures" / "excel_functions.json"
+FUNCTIONS = ROOT / "tests" / "fixtures" / "excel_functions.json"
+SAMPLES = ROOT / "tests" / "fixtures" / "excel_samples.json"
 # La fórmula n va en la fila n de esta columna: ROW() depende de ella.
 FORMULA_COLUMN = "Z"
 
 
-def read_cases() -> tuple[dict[str, object], list[tuple[str, Value]]]:
+def read_cases(source: Path = FUNCTIONS) -> tuple[dict[str, object], list[tuple[str, Value]]]:
     """Datos por celda, y fórmulas con el resultado de Excel."""
-    content = json.loads(SOURCE.read_text(encoding="utf-8"))
+    content = json.loads(source.read_text(encoding="utf-8"))
     cases = [
         (formula, CellError(result["error"]) if isinstance(result, dict) else result)
         for formula, result in content["cases"]
@@ -32,9 +35,9 @@ def read_cases() -> tuple[dict[str, object], list[tuple[str, Value]]]:
     return content["data"], cases
 
 
-def build_book() -> bytes:
+def build_book(source: Path = FUNCTIONS) -> bytes:
     """El libro con los datos y las fórmulas, sin resultados guardados."""
-    data, cases = read_cases()
+    data, cases = read_cases(source)
     rows: dict[int, dict[int, str]] = {}
     formulas = {f"{FORMULA_COLUMN}{row}": f"={text}" for row, (text, _) in enumerate(cases, 1)}
     for reference, content in {**data, **formulas}.items():

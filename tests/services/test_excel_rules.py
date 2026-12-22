@@ -17,6 +17,8 @@ from services.formulas.excel_rules import to_engine
         'IF(A1>3,"sí","no")',
         "VLOOKUP(A1,Hoja2!$A$1:$C$9,2,FALSE)",
         "IFERROR(INDEX(A:A,3),0)",
+        "MATCH(A1,B:B,0)",
+        "COUNT(A1:A8,B1)",
         "mal escrita(",
     ],
 )
@@ -40,6 +42,13 @@ def test_leaves_alone_what_the_engine_does_well(text):
         ("SUM('Hoja 1'!A1,Ventas[[#This Row],[Total]]&1)", None),
         ("0.12345678901234567", "0.123456789012345"),
         ("DATE(A1,,1)", "DATE(SUITE_NUMBER(A1),,1)"),
+        ("TRIM(A1)&1", "(SUITE_TRIM(A1)&SUITE_TEXT(1))"),
+        ('SUBSTITUTE(A1,"a",)', 'SUITE_SUBSTITUTE(A1,"a","")'),
+        ("WORKDAY(A1,5,)", "SUITE_WORKDAY(A1,5,0)"),
+        ("COUNT(A1,1/0)", "COUNT(A1,SUITE_COUNTED((1/0)))"),
+        ("MATCH(A1,B:B)", "SUITE_MATCH(A1,B:B,1)"),
+        ("INDEX(A1:B9,2)", "INDEX(A1:B9,2,16385)"),
+        ("INDEX(A1:A9,B1)", "INDEX(A1:A9,SUITE_INDEX(B1))"),
     ],
 )
 def test_converts_where_excel_converts(text, expected):
