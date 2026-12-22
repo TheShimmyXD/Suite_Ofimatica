@@ -46,3 +46,5 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["T20"]
+# Salida para quien corre la orden; la aplicación usa logging.
+"main.py" = ["T20"]
