@@ -48,3 +48,4 @@ ignore = ["E501"]
 "tests/*" = ["T20"]
 # Salida para quien corre la orden; la aplicación usa logging.
 "main.py" = ["T20"]
+"bench/*" = ["T20"]

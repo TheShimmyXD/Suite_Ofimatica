@@ -25,3 +25,15 @@ def test_copy_order_explains_a_bad_file(tmp_path, capsys):
     source.write_bytes(b"<HTML><HEAD></HEAD></HTML>")
     assert main(["copiar", str(source), str(tmp_path / "copy.xlsm")]) == 1
     assert "página web" in capsys.readouterr().err
+
+
+def test_view_order_prints_the_range(capsys):
+    assert main(["ver", str(FIXTURES_DIR / "cells.xlsx"), "--rango", "A1:C3"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].endswith("A1:C3")
+    assert len(lines) == 4
+
+
+def test_view_order_rejects_a_missing_sheet(capsys):
+    assert main(["ver", str(FIXTURES_DIR / "cells.xlsx"), "--hoja", "99"]) == 1
+    assert "hojas" in capsys.readouterr().err

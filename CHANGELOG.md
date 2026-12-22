@@ -10,4 +10,5 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Estructura inicial del proyecto.
 - Libros de prueba propios, uno por característica, con su generador.
 - Abrir un libro `.xlsx` o `.xlsm` y guardarlo sin cambios en un archivo nuevo: `main.py copiar`.
+- Lectura de celdas, textos, fórmulas, estilos, combinadas, anchos y altos: `main.py ver`.
 - Mensajes claros para lo que no es un libro: `.xls` antiguo, con contraseña, página web, zip dañado.

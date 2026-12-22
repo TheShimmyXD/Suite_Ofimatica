@@ -6,7 +6,9 @@ import sys
 import tomllib
 from pathlib import Path
 
-from app.workbooks import WorkbookFileError, copy_workbook
+from app.workbooks import WorkbookFileError, copy_workbook, open_workbook
+from domain.sheets.cells import CellError, Value
+from domain.sheets.references import Area
 from logging_config import level_from_debug, setup_logging
 from paths import ROOT
 
@@ -29,7 +31,39 @@ def build_parser() -> argparse.ArgumentParser:
     copy = orders.add_parser("copiar", help="abre un libro y lo guarda sin cambios en otro archivo")
     copy.add_argument("origen", type=Path)
     copy.add_argument("destino", type=Path, help="archivo nuevo; si ya existe, no se toca")
+    view = orders.add_parser("ver", help="muestra los valores de un rango en la terminal")
+    view.add_argument("libro", type=Path)
+    view.add_argument("--hoja", type=int, default=1, help="posición de la hoja, desde 1")
+    view.add_argument("--rango", type=Area.parse, default=Area.parse("A1:H20"))
     return parser
+
+
+def run_view(path: Path, number: int, area: Area) -> int:
+    """Escribe el rango con una fila por línea y las columnas separadas por tabulador."""
+    try:
+        book = open_workbook(path)
+        if not 1 <= number <= len(book.info.sheets):
+            raise WorkbookFileError(f"{path.name} tiene {len(book.info.sheets)} hojas.")
+        sheet = book.sheet(number - 1)
+    except WorkbookFileError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(f"{book.info.sheets[number - 1].name}, {area}")
+    for row in range(area.top, area.bottom + 1):
+        cells = (sheet.cell(row, column) for column in range(area.left, area.right + 1))
+        print("\t".join(show_value(cell.value if cell else None) for cell in cells))
+    return 0
+
+
+def show_value(value: Value) -> str:
+    """El valor sin su formato de número: una fecha se ve como su número de serie."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "VERDADERO" if value else "FALSO"
+    if isinstance(value, float):
+        return f"{value:.15g}"
+    return value.code if isinstance(value, CellError) else value
 
 
 def run_copy(source: Path, target: Path) -> int:
@@ -48,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     setup_logging(level_from_debug(args.debug))
     if args.order == "copiar":
         return run_copy(args.origen, args.destino)
+    if args.order == "ver":
+        return run_view(args.libro, args.hoja, args.rango)
     logger.info("Suite Ofimática %s: todavía no hay ventana que abrir", read_version())
     return 0
 

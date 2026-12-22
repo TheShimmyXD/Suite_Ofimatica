@@ -1,0 +1,65 @@
+"""Lee lo que es del libro entero: hojas, textos compartidos y estilos."""
+
+from __future__ import annotations
+
+from domain.sheets.styles import CellStyle
+from domain.sheets.workbook import SheetInfo, Visibility, WorkbookInfo
+from services.ooxml.package import Package, PackageError
+from services.ooxml.relations import Relation, parse_part, read_relations
+from services.ooxml.styles_reader import read_styles
+from services.ooxml.xml_names import DOC_REL, MAIN, is_true, unescape
+
+
+def read_workbook_info(package: Package) -> WorkbookInfo:
+    """Hojas en el orden de las pestañas, estilos y sistema de fechas."""
+    name = _workbook_part(package)
+    root = parse_part(package, name)
+    if root.tag != f"{MAIN}workbook":
+        raise PackageError("usa una variante del formato que todavía no se lee")
+    relations = read_relations(package, name)
+    sheets = []
+    for item in root.iterfind(f"{MAIN}sheets/{MAIN}sheet"):
+        relation = relations.get(item.get(f"{{{DOC_REL}}}id", ""))
+        if relation is None:
+            raise PackageError("hay una hoja sin contenido")
+        sheets.append(
+            SheetInfo(
+                name=item.get("name", ""),
+                part=relation.target,
+                visibility=Visibility(item.get("state", "visible")),
+                has_cells=relation.kind == f"{DOC_REL}/worksheet",
+            )
+        )
+    properties = root.find(f"{MAIN}workbookPr")
+    uses_1904 = properties is not None and is_true(properties.get("date1904"))
+    return WorkbookInfo(tuple(sheets), _styles(package, relations), uses_1904)
+
+
+def read_shared_strings(package: Package) -> list[str]:
+    """Textos compartidos, en su orden. Un texto con varios formatos sale unido."""
+    target = _target(read_relations(package, _workbook_part(package)), "sharedStrings")
+    if target is None:
+        return []
+    texts = []
+    for item in parse_part(package, target).iterfind(f"{MAIN}si"):
+        # El texto va directo o en tramos <r>. Lo de <rPh> es la guía de pronunciación.
+        pieces = item.findall(f"{MAIN}t") + item.findall(f"{MAIN}r/{MAIN}t")
+        texts.append(unescape("".join(piece.text or "" for piece in pieces)))
+    return texts
+
+
+def _workbook_part(package: Package) -> str:
+    target = _target(read_relations(package), "officeDocument")
+    if target is None:
+        raise PackageError("no dice cuál es su parte principal")
+    return target
+
+
+def _styles(package: Package, relations: dict[str, Relation]) -> tuple[CellStyle, ...]:
+    target = _target(relations, "styles")
+    return (CellStyle(),) if target is None else read_styles(parse_part(package, target))
+
+
+def _target(relations: dict[str, Relation], kind: str) -> str | None:
+    """Destino de la primera relación de ese tipo."""
+    return next((r.target for r in relations.values() if r.kind == f"{DOC_REL}/{kind}"), None)

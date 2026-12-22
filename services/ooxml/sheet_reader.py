@@ -1,0 +1,209 @@
+"""
+Lee una hoja de una pasada con expat, que no arma el árbol.
+
+Una hoja grande tiene cientos de miles de etiquetas: por eso aquí no se usa ElementTree.
+"""
+
+from __future__ import annotations
+
+import logging
+from xml.parsers import expat
+
+from domain.sheets.cells import (
+    Cell,
+    CellError,
+    ColumnFormat,
+    Formula,
+    FormulaKind,
+    RowFormat,
+    Sheet,
+    Value,
+)
+from domain.sheets.references import Area, column_number
+from services.ooxml.package import PackageError
+from services.ooxml.xml_names import MAIN, is_true, unescape
+
+logger = logging.getLogger(__name__)
+
+# expat separa el espacio de nombres del nombre con este carácter.
+_SEPARATOR = " "
+_NS = MAIN.strip("{}") + _SEPARATOR
+_DIGITS = "0123456789"
+
+Attributes = dict[str, str]
+
+
+def read_sheet(data: bytes, shared_strings: list[str]) -> Sheet:
+    """Celdas, combinadas, anchos y altos de una parte de hoja."""
+    reader = _SheetReader(shared_strings)
+    parser = expat.ParserCreate(namespace_separator=_SEPARATOR)
+    parser.buffer_text = True
+    parser.StartElementHandler = reader.start
+    parser.EndElementHandler = reader.end
+    parser.CharacterDataHandler = reader.text
+    try:
+        parser.Parse(data, True)
+    except expat.ExpatError as exc:
+        raise PackageError("una hoja está mal formada") from exc
+    except (ValueError, IndexError) as exc:
+        raise PackageError("una hoja tiene una celda que no se entiende") from exc
+    return reader.sheet
+
+
+class _SheetReader:
+    """Recibe las etiquetas en orden y va llenando la hoja."""
+
+    def __init__(self, shared_strings: list[str]) -> None:
+        self.sheet = Sheet()
+        self._strings = shared_strings
+        self._row = 0
+        self._column = 0
+        self._cells: dict[int, Cell] = {}
+        self._cell: Attributes = {}
+        self._value: str | None = None
+        self._inline: list[str] = []
+        self._formula: Formula | None = None
+        self._formula_attributes: Attributes = {}
+        # Texto de la etiqueta abierta; None mientras no interese ninguna.
+        self._buffer: list[str] | None = None
+        self._in_phonetic = False
+        self._starts = {
+            f"{_NS}c": self._start_cell,
+            f"{_NS}v": self._start_text,
+            f"{_NS}f": self._start_formula,
+            f"{_NS}t": self._start_text,
+            f"{_NS}rPh": self._start_phonetic,
+            f"{_NS}row": self._start_row,
+            f"{_NS}col": self._start_column,
+            f"{_NS}mergeCell": self._start_merged,
+            f"{_NS}sheetFormatPr": self._start_defaults,
+        }
+        self._ends = {
+            f"{_NS}c": self._end_cell,
+            f"{_NS}v": self._end_value,
+            f"{_NS}f": self._end_formula,
+            f"{_NS}t": self._end_inline,
+            f"{_NS}rPh": self._end_phonetic,
+        }
+
+    def start(self, name: str, attributes: Attributes) -> None:
+        handler = self._starts.get(name)
+        if handler:
+            handler(attributes)
+
+    def end(self, name: str) -> None:
+        handler = self._ends.get(name)
+        if handler:
+            handler()
+
+    def text(self, data: str) -> None:
+        if self._buffer is not None:
+            self._buffer.append(data)
+
+    def _start_row(self, attributes: Attributes) -> None:
+        # Sin r, la fila es la que sigue a la anterior.
+        self._row = int(attributes.get("r", self._row + 1))
+        self._column = 0
+        self._cells = self.sheet.rows.setdefault(self._row, {})
+        height = attributes.get("ht")
+        has_style = is_true(attributes.get("customFormat"))
+        row_format = RowFormat(
+            height=float(height) if height else None,
+            hidden=is_true(attributes.get("hidden")),
+            style=int(attributes.get("s", "0")) if has_style else None,
+        )
+        if row_format != RowFormat():
+            self.sheet.row_formats[self._row] = row_format
+
+    def _start_column(self, attributes: Attributes) -> None:
+        width, style = attributes.get("width"), attributes.get("style")
+        self.sheet.column_formats.append(
+            ColumnFormat(
+                first=int(attributes["min"]),
+                last=int(attributes["max"]),
+                width=float(width) if width else None,
+                hidden=is_true(attributes.get("hidden")),
+                style=int(style) if style else None,
+            )
+        )
+
+    def _start_merged(self, attributes: Attributes) -> None:
+        self.sheet.merged.append(Area.parse(attributes["ref"]))
+
+    def _start_defaults(self, attributes: Attributes) -> None:
+        height, width = attributes.get("defaultRowHeight"), attributes.get("defaultColWidth")
+        base = attributes.get("baseColWidth")
+        self.sheet.default_row_height = float(height) if height else None
+        self.sheet.default_column_width = float(width) if width else None
+        self.sheet.base_column_width = int(base) if base else None
+        self.sheet.rows_hidden_by_default = is_true(attributes.get("zeroHeight"))
+
+    def _start_cell(self, attributes: Attributes) -> None:
+        self._cell = attributes
+        reference = attributes.get("r")
+        # Sin r, la celda es la que sigue a la anterior.
+        self._column = column_number(reference.rstrip(_DIGITS)) if reference else self._column + 1
+        self._value = None
+        self._formula = None
+        self._inline = []
+
+    def _start_text(self, _attributes: Attributes) -> None:
+        self._buffer = []
+
+    def _start_formula(self, attributes: Attributes) -> None:
+        self._formula_attributes = attributes
+        self._buffer = []
+
+    def _start_phonetic(self, _attributes: Attributes) -> None:
+        self._in_phonetic = True
+
+    def _end_phonetic(self) -> None:
+        self._in_phonetic = False
+
+    def _take_text(self) -> str:
+        text = "".join(self._buffer or ())
+        self._buffer = None
+        return text
+
+    def _end_value(self) -> None:
+        self._value = self._take_text()
+
+    def _end_inline(self) -> None:
+        text = self._take_text()
+        if not self._in_phonetic:
+            self._inline.append(text)
+
+    def _end_formula(self) -> None:
+        attributes = self._formula_attributes
+        area, group = attributes.get("ref"), attributes.get("si")
+        self._formula = Formula(
+            text=unescape(self._take_text()),
+            kind=FormulaKind(attributes.get("t", "normal")),
+            area=Area.parse(area) if area else None,
+            group=int(group) if group else None,
+        )
+
+    def _end_cell(self) -> None:
+        style = int(self._cell.get("s", "0"))
+        self._cells[self._column] = Cell(self._cell_value(), self._formula, style)
+
+    def _cell_value(self) -> Value:
+        """Valor según el tipo de la celda (ECMA-376, parte 1, 18.18.11)."""
+        kind, raw = self._cell.get("t", "n"), self._value
+        if kind == "inlineStr":
+            return unescape("".join(self._inline))
+        if raw is None or (raw == "" and kind != "str"):
+            return None
+        if kind == "n":
+            return float(raw)
+        if kind == "s":
+            return self._strings[int(raw)]
+        if kind == "str":
+            return unescape(raw)
+        if kind == "b":
+            return is_true(raw)
+        if kind == "e":
+            return CellError(raw)
+        # Queda "d", fecha en texto: ningún libro de muestra la trae.
+        logger.warning("Tipo de celda sin muestra: %s", kind)
+        return raw

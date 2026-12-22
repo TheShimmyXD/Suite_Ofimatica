@@ -3,7 +3,7 @@
 Suite de ofimática de escritorio propia. Empieza por las hojas de cálculo de Excel: abrir,
 editar y guardar un libro sin dañar lo que no se editó. Después, Word y PowerPoint.
 
-Estado: abre un libro y lo guarda sin cambios. Todavía no lee celdas ni tiene ventana.
+Estado: abre un libro, lee sus celdas y lo guarda sin cambios. Todavía no edita ni tiene ventana.
 
 ## Requisitos
 
@@ -24,6 +24,8 @@ python3 -m venv .venv
 .venv/bin/python main.py --version
 # Abre un libro y lo guarda sin cambios en un archivo nuevo
 .venv/bin/python main.py copiar libro.xlsx copia.xlsx
+# Muestra los valores de un rango de la segunda hoja
+.venv/bin/python main.py ver libro.xlsx --hoja 2 --rango A1:F20
 ```
 
 ## Carpetas

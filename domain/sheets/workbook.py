@@ -1,0 +1,33 @@
+"""El libro sin sus celdas: hojas en orden, estilos y sistema de fechas."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+
+from domain.sheets.styles import CellStyle
+
+
+class Visibility(Enum):
+    VISIBLE = "visible"
+    HIDDEN = "hidden"
+    # Excel no la ofrece en "Mostrar hoja".
+    VERY_HIDDEN = "veryHidden"
+
+
+@dataclass(frozen=True, slots=True)
+class SheetInfo:
+    """Una pestaña. has_cells es False en las hojas de gráfico."""
+
+    name: str
+    part: str
+    visibility: Visibility = Visibility.VISIBLE
+    has_cells: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class WorkbookInfo:
+    sheets: tuple[SheetInfo, ...]
+    styles: tuple[CellStyle, ...]
+    # True: los días se cuentan desde 1904 y no desde 1900.
+    uses_1904_dates: bool = False
