@@ -14,3 +14,6 @@ FIXTURES_DIR = ROOT / "tests" / "fixtures" / "xlsx"
 
 LOG_DIR = ROOT / "logs"
 LOG_FILE = LOG_DIR / "suite.log"
+
+# Puerto y token de la API mientras corre. Se borra al apagar y nunca va a Git.
+API_SESSION_JSON = LOG_DIR / "api_session.json"

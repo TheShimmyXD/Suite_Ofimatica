@@ -1,0 +1,42 @@
+"""
+Arranque de la API local, sobre ``jacck_common.webapi``: token, puerto al azar que lee la
+ventana y apagado cuando ella se cierra.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI
+from jacck_common.webapi.names import SidecarNames
+from jacck_common.webapi.security import allowed_origins
+from jacck_common.webapi.serve import serve, session_token
+from jacck_common.webapi.server import create_base_api
+
+from app.desk import WorkbookDesk
+from entrypoints.api.workbook import add_error_answers, workbook_router
+from paths import API_SESSION_JSON
+
+# El mismo prefijo que usa la ventana en desktop/src-tauri/src/main.rs.
+NAMES = SidecarNames("SUITE")
+# El de web/vite.config.ts.
+VITE_PORT = 5175
+
+
+def create_api(token: str, desk: WorkbookDesk, version: str = "") -> FastAPI:
+    api = create_base_api(
+        title="Suite Ofimática",
+        token=token,
+        allowed_origins=allowed_origins(VITE_PORT),
+        health=lambda: {"version": version},
+    )
+    api.include_router(workbook_router(desk))
+    add_error_answers(api)
+    return api
+
+
+def run_api(requested: Path | None, version: str) -> int:
+    """Corre hasta que la ventana cierre la entrada estándar, o hasta Ctrl+C."""
+    token = session_token(NAMES)
+    api = create_api(token, WorkbookDesk(requested), version)
+    return serve(api, names=NAMES, token=token, session_path=API_SESSION_JSON)

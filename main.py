@@ -1,18 +1,16 @@
 from __future__ import annotations
 
 import argparse
-import logging
 import sys
 import tomllib
 from pathlib import Path
 
 from app.workbooks import WorkbookFileError, copy_workbook, open_workbook
-from domain.sheets.cells import CellError, Value
+from domain.sheets.display import plain_text
 from domain.sheets.references import Area
 from logging_config import level_from_debug, setup_logging
 from paths import ROOT
-
-logger = logging.getLogger(__name__)
+from services.desktop.window import WindowError, open_window, window_binary
 
 
 def read_version() -> str:
@@ -39,6 +37,10 @@ def build_parser() -> argparse.ArgumentParser:
         "formulas", help="cuenta las fórmulas que se pueden calcular y las que no, sin sus valores"
     )
     formulas.add_argument("libro", type=Path)
+    window = orders.add_parser("ventana", help="abre la ventana; es lo que se hace sin orden")
+    window.add_argument("libro", type=Path, nargs="?")
+    api = orders.add_parser("api", help="la API que lanza la ventana; no se usa a mano")
+    api.add_argument("libro", type=Path, nargs="?")
     return parser
 
 
@@ -55,7 +57,7 @@ def run_view(path: Path, number: int, area: Area) -> int:
     print(f"{book.info.sheets[number - 1].name}, {area}")
     for row in range(area.top, area.bottom + 1):
         cells = (sheet.cell(row, column) for column in range(area.left, area.right + 1))
-        print("\t".join(show_value(cell.value if cell else None) for cell in cells))
+        print("\t".join(plain_text(cell.value if cell else None) for cell in cells))
     return 0
 
 
@@ -73,15 +75,13 @@ def run_formulas(path: Path) -> int:
     return 0
 
 
-def show_value(value: Value) -> str:
-    """El valor sin su formato de número: una fecha se ve como su número de serie."""
-    if value is None:
-        return ""
-    if isinstance(value, bool):
-        return "VERDADERO" if value else "FALSO"
-    if isinstance(value, float):
-        return f"{value:.15g}"
-    return value.code if isinstance(value, CellError) else value
+def run_window(path: Path | None) -> int:
+    """Abre la ventana, con un libro si se da, y espera a que se cierre."""
+    try:
+        return open_window(window_binary(ROOT), ROOT, path)
+    except WindowError as exc:
+        print(exc, file=sys.stderr)
+        return 1
 
 
 def run_copy(source: Path, target: Path) -> int:
@@ -104,8 +104,12 @@ def main(argv: list[str] | None = None) -> int:
         return run_view(args.libro, args.hoja, args.rango)
     if args.order == "formulas":
         return run_formulas(args.libro)
-    logger.info("Suite Ofimática %s: todavía no hay ventana que abrir", read_version())
-    return 0
+    if args.order == "api":
+        # Se importa aquí: FastAPI tarda y las demás órdenes no lo usan.
+        from entrypoints.api.run import run_api
+
+        return run_api(args.libro, read_version())
+    return run_window(args.libro if args.order == "ventana" else None)
 
 
 if __name__ == "__main__":
