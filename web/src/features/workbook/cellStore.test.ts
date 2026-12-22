@@ -1,0 +1,34 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Area, CellView } from "../../api/types";
+import { CellStore } from "./cellStore";
+
+const cell: CellView = { row: 65, column: 2, text: "uno", kind: "text" };
+
+describe("CellStore", () => {
+  it("pide por bloques y no repite los que ya pidió", async () => {
+    const load = vi.fn((area: Area) => Promise.resolve(area.top === 65 ? [cell] : []));
+    const store = new CellStore(load);
+    const painted = vi.fn();
+    store.subscribe(painted);
+    store.request({ top: 60, left: 1, bottom: 70, right: 5 });
+    store.request({ top: 61, left: 1, bottom: 71, right: 5 });
+    await vi.waitFor(() => expect(painted).toHaveBeenCalledTimes(2));
+    expect(load.mock.calls.map(([area]) => area)).toEqual([
+      { top: 1, left: 1, bottom: 64, right: 16 },
+      { top: 65, left: 1, bottom: 128, right: 16 },
+    ]);
+    expect(store.get(65, 2)).toEqual(cell);
+    expect(store.get(1, 1)).toBeUndefined();
+  });
+
+  it("avisa el error y vuelve a pedir el bloque que falló", async () => {
+    const load = vi.fn(() => Promise.reject(new Error("sin API")));
+    const failed = vi.fn();
+    const store = new CellStore(load, failed);
+    const area = { top: 1, left: 1, bottom: 2, right: 2 };
+    store.request(area);
+    await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
+    store.request(area);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});

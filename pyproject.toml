@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # openpyxl: por ahora solo lo usan las pruebas.
-dev = ["pytest>=9", "ruff>=0.17", "httpx>=0.28", "openpyxl>=3.1.5"]
+dev = ["pytest>=9", "pytest-xdist>=3.9", "ruff>=0.17", "httpx>=0.28", "openpyxl>=3.1.5"]
 
 [tool.setuptools]
 # Solo se instalan las dependencias; el código se ejecuta desde la carpeta.
@@ -32,6 +32,8 @@ exclude = ["Agente_Suite_Ofimatica"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# En seis procesos: de 26 s a 9 s.
+addopts = "-n 6"
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,27 @@
+/* Colores de la interfaz, claro y oscuro: la fuente es este archivo. */
+:root {
+  color-scheme: light;
+  --color-background: #f3f4f5;
+  --color-surface: #ffffff;
+  --color-border: #d5d8db;
+  --color-text: #1f2426;
+  --color-text-muted: #646c70;
+  --color-hover: #e6e9eb;
+  --color-accent: #1e6b45;
+  --color-accent-soft: #dcebe3;
+  --color-error: #b3261e;
+  --font-sans: "Ubuntu Sans", system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: #1d2123;
+  --color-surface: #272c2f;
+  --color-border: #3c4347;
+  --color-text: #e7e9ea;
+  --color-text-muted: #a0a8ac;
+  --color-hover: #333a3e;
+  --color-accent: #6fc497;
+  --color-accent-soft: #274336;
+  --color-error: #f0857a;
+}

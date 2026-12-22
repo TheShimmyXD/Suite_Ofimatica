@@ -3,13 +3,14 @@
 Suite de ofimática de escritorio propia. Empieza por las hojas de cálculo de Excel: abrir,
 editar y guardar un libro sin dañar lo que no se editó. Después, Word y PowerPoint.
 
-Estado: abre un libro, lee y edita sus celdas y lo guarda en un archivo nuevo. Todavía no calcula fórmulas ni tiene
-ventana.
+Estado: la ventana abre un libro y muestra sus hojas, todavía sin formatos. Editar, recalcular y
+guardar ya funcionan en el motor y aún no tienen botones.
 
 ## Requisitos
 
 - Python 3.12 o superior
 - `jacck_common` en la carpeta hermana `../jacck_common`
+- Para compilar la ventana: Node (npm) y Rust (cargo)
 
 ## Instalación
 
@@ -17,12 +18,16 @@ ventana.
 python3 -m venv .venv
 .venv/bin/pip install -e "../jacck_common[webapi]"
 .venv/bin/pip install -e ".[dev]"
+# La ventana; la primera vez tarda más
+cd web && npm ci && npm run tauri build -- --no-bundle
 ```
 
 ## Ejecución
 
 ```bash
 .venv/bin/python main.py --version
+# Abre la ventana, vacía o con un libro
+.venv/bin/python main.py ventana libro.xlsx
 # Abre un libro y lo guarda sin cambios en un archivo nuevo
 .venv/bin/python main.py copiar libro.xlsx copia.xlsx
 # Muestra los valores de un rango de la segunda hoja
@@ -37,6 +42,8 @@ python3 -m venv .venv
 | `services/` | Lectura y escritura de los archivos de Office, y respaldos |
 | `app/` | Casos de uso |
 | `entrypoints/` | Puertas de entrada, como la API local de la ventana |
+| `web/` | Interfaz de la ventana (React y TypeScript) |
+| `desktop/` | Ventana de Tauri: abre la interfaz y lanza la API |
 | `tests/fixtures/xlsx/` | Libros de prueba propios, sin datos de nadie |
 | `bench/resultados/` | Medidas de tiempo |
 | `libros/`, `salida/` | Copias de libros reales y lo que se escribe con ellas; Git las ignora |
@@ -47,6 +54,8 @@ python3 -m venv .venv
 .venv/bin/ruff format .
 .venv/bin/ruff check .
 .venv/bin/pytest
+# Interfaz: tipos, estilo y pruebas
+cd web && npm run typecheck && npm run lint && npm test
 ```
 
 ## Glosario de dominio

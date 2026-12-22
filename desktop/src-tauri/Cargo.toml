@@ -1,0 +1,17 @@
+[package]
+name = "suite-ofimatica-desktop"
+version = "0.1.0"
+description = "Ventana de escritorio de Suite Ofimática: abre la interfaz web y lanza la API de Python"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "=2.7.4", features = [] }
+
+[dependencies]
+# Misma versión que jacck_tauri, IvyBells y Venona: la compilación compartida se reutiliza.
+tauri = { version = "=2.12.5", features = [] }
+jacck_tauri = { path = "../../../jacck_common/rust/jacck_tauri" }
+# Diálogo nativo de Abrir y Guardar. Va aquí y no en jacck_tauri: tauri-build solo ve los
+# permisos de los plugins que la app declara directamente.
+tauri-plugin-dialog = "=2.8.4"
