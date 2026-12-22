@@ -46,8 +46,7 @@ export function paintOnce(
   [canvas.width, canvas.height] = [width * scale, height * scale];
   own.scale(scale, scale);
   const isComplete = paint(own, { ...box, left: margin, top: margin });
-  // Con la letra a medio cargar saldría la de reserva.
-  if (isComplete && document.fonts?.status !== "loading") {
+  if (isComplete) {
     sprites.set(shape, { canvas, width, height, scale });
   }
   pen.drawImage(canvas, ...place);

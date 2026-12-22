@@ -20,3 +20,4 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   horas, pesos y porcentajes, que toman su formato.
 - Deshacer, rehacer, borrar un rango y guardar, por la API local; la ventana aún no los muestra.
 - Ventana que abre un libro y muestra sus hojas, en tema claro u oscuro: `main.py ventana`.
+- Imágenes, grupos, formas y cuadros de texto en su sitio, como en Excel (solo se ven).

@@ -29,6 +29,8 @@ export function paintDrawings(
       const spill = spillOf(pen, shape, box);
       if (isInPane(box, spill, pane)) {
         paintOnce(pen, shape, box, spill, (own, place) => paintShape(own, shape, place, pictures));
+        // Directo y no en la copia: sobre un canvas transparente, WebKit engorda las letras.
+        paintShapeText(pen, shape, box);
       }
     }
   }
@@ -93,15 +95,7 @@ function paintShape(
   pictures: PictureStore,
 ): boolean {
   pen.save();
-  let place = box;
-  if (shape.degrees !== 0) {
-    const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-    pen.translate(x, y);
-    pen.rotate((shape.degrees * Math.PI) / 180);
-    pen.translate(-x, -y);
-    place = liesDown(shape.degrees) ? standing(box) : box;
-  }
-  pen.save();
+  const place = turn(pen, shape, box);
   if (shape.flip_across || shape.flip_down) {
     const [x, y] = [place.left + place.width / 2, place.top + place.height / 2];
     pen.translate(x, y);
@@ -110,11 +104,28 @@ function paintShape(
   }
   const isComplete = paintBody(pen, shape, place, pictures);
   pen.restore();
-  if (shape.text !== null) {
-    paintBoxText(pen, shape.text, place);
-  }
-  pen.restore();
   return isComplete;
+}
+
+/** El texto gira con la forma, pero no se voltea. */
+function paintShapeText(pen: CanvasRenderingContext2D, shape: Shape, box: Box): void {
+  if (shape.text !== null) {
+    pen.save();
+    paintBoxText(pen, shape.text, turn(pen, shape, box));
+    pen.restore();
+  }
+}
+
+/** Gira el lápiz con la forma y devuelve su rectángulo sin girar. */
+function turn(pen: CanvasRenderingContext2D, { degrees }: Shape, box: Box): Box {
+  if (degrees === 0) {
+    return box;
+  }
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  pen.translate(x, y);
+  pen.rotate((degrees * Math.PI) / 180);
+  pen.translate(-x, -y);
+  return liesDown(degrees) ? standing(box) : box;
 }
 
 /** Girada cerca de 90 o 270 grados, el ancla guarda lo que ocupa ya girada. */

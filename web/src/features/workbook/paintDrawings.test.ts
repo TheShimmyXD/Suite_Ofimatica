@@ -132,7 +132,13 @@ describe("paintDrawings", () => {
       wrap: true,
       clips: [true, true] as [boolean, boolean],
     };
-    const [[words, x, y]] = paint([drawing({ shapes: [{ ...SHAPE, text }] })]).fillText.mock.calls;
+    // La forma va en una copia, y el texto directo en la hoja: en la copia saldría más grueso.
+    const copy = { scale: vi.fn(), save: vi.fn(), restore: vi.fn(), fillText: vi.fn() };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValueOnce(copy as never);
+    const pen = paint([drawing({ shapes: [{ ...SHAPE, text }] })]);
+    expect(pen.drawImage).toHaveBeenCalledOnce();
+    expect(copy.fillText).not.toHaveBeenCalled();
+    const [[words, x, y]] = pen.fillText.mock.calls;
     expect([words, x]).toEqual(["abc", HEAD_WIDTH + 50 + 80 - 5 - 30]);
     expect(y).toBeCloseTo(HEAD_HEIGHT + 20 + 40 - 2 - 10 * 0.269);
   });
