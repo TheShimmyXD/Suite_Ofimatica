@@ -16,4 +16,5 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `comments.xlsx` | Una nota |
 | `activex.xlsx` | Un botón ActiveX sin macro |
 
-Pendiente: que Excel los abra sin pedir reparación.
+Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 8 sin reparar nada y ve la forma, la
+imagen, el gráfico, las 2 reglas, la nota y el control.
