@@ -16,6 +16,7 @@ from paths import FIXTURES_DIR
 from services.ooxml.styles_reader import BUILTIN_FORMATS
 
 BANK = json.loads((FIXTURES_DIR.parent / "excel_typing.json").read_text(encoding="utf-8"))
+BREAKS = json.loads((FIXTURES_DIR.parent / "excel_breaks.json").read_text(encoding="utf-8"))
 # El día en que Excel leyó 5/3 sin año.
 TODAY = date.fromisoformat(BANK["date"])
 GENERAL = CellStyle()
@@ -58,6 +59,19 @@ def stored(entry: Entry) -> object:
     if isinstance(content, CellError):
         return {"error": content.code}
     return pytest.approx(content, rel=1e-15) if isinstance(content, float) else content
+
+
+def test_with_a_line_break_everything_but_a_formula_is_text():
+    for case in BREAKS["keyed"]:
+        text, seen = case["texts"][0].removeprefix("edit:"), case["seen"][0]
+        # Con formato de porcentaje Excel mete el signo mientras se teclea.
+        if "\n" not in text or case.get("form") == "0%":
+            continue
+        content = read_entry(text, style_of(case.get("form", "General")), TODAY).content
+        assert isinstance(content, Formula) == seen[3], text
+        if not isinstance(content, Formula):
+            assert content == seen[0]
+            assert entry_text(content, GENERAL) == ("'" + content if content[0] == "=" else content)
 
 
 def test_typed_values_are_stored_as_in_excel():

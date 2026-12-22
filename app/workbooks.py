@@ -9,7 +9,7 @@ from pathlib import Path
 
 from app.calculation import Calculation, load_calculation
 from domain.formulas.inspection import linked_books_in
-from domain.sheets.cells import Cell, Formula, Sheet, Value
+from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Value
 from domain.sheets.editing import (
     EditError,
     blocks_of,
@@ -18,7 +18,10 @@ from domain.sheets.editing import (
     set_cell,
     shared_group,
 )
-from domain.sheets.history import Cells, Change
+from domain.sheets.fonts import measure
+from domain.sheets.history import Cells, Change, Heights, Snapshot
+from domain.sheets.row_height import fits_itself, fitted_height, refits_row
+from domain.sheets.styles import CellStyle
 from domain.sheets.workbook import WorkbookInfo
 from services.files.workbook_files import (
     WorkbookFileError,
@@ -37,7 +40,7 @@ from services.ooxml.recalculation import (
 from services.ooxml.sheet_reader import read_sheet
 from services.ooxml.sheet_writer import patch_sheet
 from services.ooxml.styles_reader import BUILTIN_FORMATS
-from services.ooxml.styles_writer import add_number_formats
+from services.ooxml.styles_writer import AddedFormat, add_cell_formats
 from services.ooxml.workbook_reader import (
     read_shared_strings,
     read_tables,
@@ -60,9 +63,11 @@ class OpenWorkbook:
         self._sheets: dict[int, Sheet] = {}
         # Por hoja, las celdas que ya no están como en el paquete, con lo que él tiene.
         self._saved: dict[int, Cells] = {}
-        # Estilos agregados: el que se copió y su formato de número, con la posición que recibió.
-        self._styles: dict[tuple[int, int], int] = {}
-        self._unsaved_styles: list[tuple[int, int]] = []
+        # Lo mismo con las filas que cambiaron de alto.
+        self._saved_heights: dict[int, dict[int, float | None]] = {}
+        # Estilos agregados, con la posición que recibió cada uno.
+        self._styles: dict[AddedFormat, int] = {}
+        self._unsaved_styles: list[AddedFormat] = []
         # El motor carga el libro como se abrió, y después recibe las celdas editadas.
         self._opened = package
         self._calculation: Calculation | None = None
@@ -118,13 +123,52 @@ class OpenWorkbook:
                     self._track(index, olds)
                     self._unsent.add((index, row, column))
         except EditError:
-            self.put_cells(index, before)
+            self.put_back(index, Snapshot(before))
             raise
-        return Change(index, before, {spot: sheet.cell(*spot) for spot in before})
+        after = {spot: sheet.cell(*spot) for spot in before}
+        heights = self._fit_rows(index, before)
+        new_heights = {row: _height(sheet, row) for row in heights}
+        return Change(index, Snapshot(before, heights), Snapshot(after, new_heights))
 
-    def put_cells(self, index: int, cells: Cells) -> None:
-        """Deja esas celdas tal cual, para deshacer o rehacer. None quita la celda."""
-        sheet = self.sheet(index)
+    def _fit_rows(self, index: int, cells: Cells) -> Heights:
+        """
+        Ajusta a su texto las filas de las celdas editadas, como Excel. Devuelve el alto que
+        tenían las que cambiaron.
+        """
+        sheet, styles, old = self.sheet(index), self.info.styles, {}
+        for row in self._fitting_rows(sheet, cells):
+            height = fitted_height(sheet, row, styles, measure(self.info.normal_font))
+            if height != _height(sheet, row):
+                old[row] = _height(sheet, row)
+                self._set_height(index, row, height)
+        return old
+
+    def _fitting_rows(self, sheet: Sheet, cells: Cells) -> list[int]:
+        """Las filas de esas celdas a las que Excel les mediría el alto otra vez."""
+        styles = self.info.styles
+        rows = {
+            row
+            for row, column in cells
+            if refits_row(sheet.cell(row, column), styles[sheet.style_at(row, column)])
+        }
+        return sorted(row for row in rows if fits_itself(sheet.row_formats.get(row)))
+
+    def _set_height(self, index: int, row: int, height: float | None) -> None:
+        sheet, saved = self.sheet(index), self._saved_heights.setdefault(index, {})
+        saved.setdefault(row, _height(sheet, row))
+        new = replace(sheet.row_formats.pop(row, RowFormat()), height=height)
+        if new != RowFormat():
+            sheet.row_formats[row] = new
+        if saved[row] == height:
+            del saved[row]
+        if not saved:
+            del self._saved_heights[index]
+
+    def put_back(self, index: int, snapshot: Snapshot) -> None:
+        """Deja esas celdas y esas filas tal cual, para deshacer o rehacer. None quita la celda."""
+        sheet, cells = self.sheet(index), snapshot.cells
+        for row, height in snapshot.heights.items():
+            self._set_height(index, row, height)
         olds = {spot: sheet.cell(*spot) for spot in cells}
         for (row, column), cell in cells.items():
             if cell is None:
@@ -153,10 +197,6 @@ class OpenWorkbook:
 
     def style_with_format(self, style: int, number_format: int) -> int:
         """Posición de un estilo igual a ese, con otro formato de número de fábrica."""
-        if (style, number_format) in self._styles:
-            return self._styles[style, number_format]
-        if styles_part(self._package) is None:
-            return style
         styles = self.info.styles
         # El libro puede haber redefinido ese número.
         same = next((item for item in styles if item.number_format_id == number_format), None)
@@ -167,10 +207,27 @@ class OpenWorkbook:
             number_format=code,
             number_format_is_builtin=same is None or same.number_format_is_builtin,
         )
-        self.info = replace(self.info, styles=(*styles, new))
-        self._styles[style, number_format] = len(styles)
-        self._unsaved_styles.append((style, number_format))
-        return len(styles)
+        return self._add_style(AddedFormat(style, number_format), new)
+
+    def style_with_wrap(self, style: int) -> int:
+        """Posición de un estilo igual a ese, con ajuste de texto."""
+        old = self.info.styles[style]
+        if old.alignment.wrap:
+            return style
+        new = replace(old, alignment=replace(old.alignment, wrap=True))
+        return self._add_style(AddedFormat(style, wraps=True), new)
+
+    def _add_style(self, added: AddedFormat, style: CellStyle) -> int:
+        """El que ya se agregó igual, o uno nuevo. Sin parte de estilos queda el que había."""
+        if added in self._styles:
+            return self._styles[added]
+        if styles_part(self._package) is None:
+            return added.base
+        position = len(self.info.styles)
+        self.info = replace(self.info, styles=(*self.info.styles, style))
+        self._styles[added] = position
+        self._unsaved_styles.append(added)
+        return position
 
     def _check_formula(self, text: str) -> None:
         """EditError si, con esa fórmula guardada, Excel no abriría el libro."""
@@ -225,7 +282,7 @@ class OpenWorkbook:
 
     @property
     def has_changes(self) -> bool:
-        return bool(self._saved)
+        return bool(self._saved or self._saved_heights)
 
     def save(self) -> None:
         """Guarda sobre el mismo archivo, con respaldo. Sin ediciones no toca el disco."""
@@ -247,6 +304,7 @@ class OpenWorkbook:
     def _mark_saved(self, package: Package) -> None:
         self._package = package
         self._saved.clear()
+        self._saved_heights.clear()
         self._unsaved_styles.clear()
 
     def _patched(self, target: Path) -> Package:
@@ -259,22 +317,30 @@ class OpenWorkbook:
     def _apply_changes(self) -> Package:
         package = Package(dict(self._package.parts))
         moved = False
-        for index, saved in self._saved.items():
+        for index in sorted({*self._saved, *self._saved_heights}):
+            saved = self._saved.get(index, {})
             name, sheet = self.info.sheets[index].part, self._sheets[index]
             part = package.parts[name]
             # Una celda que se quitó queda vacía: el archivo aún la tiene.
             cells = {spot: sheet.cell(*spot) or Cell(style=sheet.style_at(*spot)) for spot in saved}
-            package.parts[name] = replace(part, data=patch_sheet(part.data, cells))
+            # También las que siguen igual de altas: Excel puede medir el texto nuevo distinto.
+            rows = {*self._fitting_rows(sheet, cells), *self._saved_heights.get(index, {})}
+            heights = {row: _height(sheet, row) for row in sorted(rows)}
+            package.parts[name] = replace(part, data=patch_sheet(part.data, cells, heights))
             moved |= any(_has_formula(saved[spot]) != _has_formula(cells[spot]) for spot in saved)
         if self._unsaved_styles and (name := styles_part(package)):
             part = package.parts[name]
-            data = add_number_formats(part.data, self._unsaved_styles)
+            data = add_cell_formats(part.data, self._unsaved_styles)
             package.parts[name] = replace(part, data=data)
         if moved:
             drop_calculation_chain(package)
         if self._saved and has_formulas(package):
             request_recalculation(package)
         return package
+
+
+def _height(sheet: Sheet, row: int) -> float | None:
+    return sheet.row_formats.get(row, RowFormat()).height
 
 
 def _has_formula(cell: Cell | None) -> bool:

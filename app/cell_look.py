@@ -5,14 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from domain.sheets.colors import Palette, mix
-from domain.sheets.fonts import DEFAULT_FAMILY, DEFAULT_SIZE, measure
+from domain.sheets.display import indent_pixels
+from domain.sheets.fonts import DEFAULT_FAMILY, DEFAULT_SIZE, FontMeasure, measure
 from domain.sheets.styles import CellStyle, Fill, Font, Side
 from domain.sheets.workbook import WorkbookInfo
 
 _PIXELS_PER_POINT = 96 / 72
 _BLACK, _WHITE = "#000000", "#ffffff"
-# Una sangría son 3 espacios de la fuente normal (ECMA-376, parte 1, 18.8.1).
-_SPACES_PER_INDENT = 3
 # Qué parte de la celda cubre la trama con su primer color (ECMA-376, parte 1, 18.18.55). La
 # trama se pinta como un color liso con esa mezcla.
 _COVERAGE = {
@@ -73,11 +72,11 @@ class StyleView:
 
 def style_views(info: WorkbookInfo) -> list[StyleView]:
     """Un estilo por cada formato de celda, en el orden del libro."""
-    space = measure(info.normal_font).text(" ")
-    return [_view(style, info.palette, space) for style in info.styles]
+    normal = measure(info.normal_font)
+    return [_view(style, info.palette, normal) for style in info.styles]
 
 
-def _view(style: CellStyle, palette: Palette, space: int) -> StyleView:
+def _view(style: CellStyle, palette: Palette, normal: FontMeasure) -> StyleView:
     font, border, alignment = style.font, style.border, style.alignment
     return StyleView(
         family=font.name or DEFAULT_FAMILY,
@@ -98,7 +97,7 @@ def _view(style: CellStyle, palette: Palette, space: int) -> StyleView:
         vertical=alignment.vertical,
         wrap=alignment.wrap,
         shrink=alignment.shrink,
-        indent=alignment.indent * _SPACES_PER_INDENT * space,
+        indent=indent_pixels(style, normal),
     )
 
 

@@ -89,6 +89,9 @@ def read_entry(text: str, style: CellStyle, today: date, uses_1904: bool = False
         return Entry(text)
     if formula := _formula(text, today):
         return Entry(formula, _allowed(_formula_format(formula.text), style))
+    if "\n" in text:
+        # Con un salto de línea todo es texto, también un número solo.
+        return Entry(text)
     logical = text_to_logical(text)
     if logical is not None:
         return Entry(logical)

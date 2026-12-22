@@ -21,7 +21,7 @@ from domain.sheets.display import (
 from domain.sheets.editing import own_formula
 from domain.sheets.entry import entry_text, formula_text, read_entry
 from domain.sheets.fonts import FontMeasure, measure
-from domain.sheets.history import Cells, Change, History
+from domain.sheets.history import Change, History, Snapshot
 from domain.sheets.navigation import edge_of_data
 from domain.sheets.references import Area
 from domain.sheets.workbook import Visibility
@@ -64,13 +64,15 @@ class BookView:
 class Edited:
     """
     Qué dejó un cambio: en qué hojas cambió algo y qué área tocó, para mostrarla. sheet y area
-    son None si no cambió nada. styles es cuántos estilos tiene ya el libro.
+    son None si no cambió nada. styles es cuántos estilos tiene ya el libro; resized, si alguna
+    fila cambió de alto.
     """
 
     sheets: list[int]
     sheet: int | None
     area: Area | None
     styles: int
+    resized: bool
     state: EditState
 
 
@@ -215,6 +217,8 @@ class WorkbookDesk:
             found = read_entry(text, book.info.styles[style], date.today(), uses_1904)
             if found.number_format is not None:
                 style = book.style_with_format(style, found.number_format)
+            if isinstance(found.content, str) and "\n" in found.content:
+                style = book.style_with_wrap(style)
             return self._change(book, index, {(row, column): (found.content, style)})
 
     def clear(self, index: int, area: Area) -> Edited:
@@ -256,28 +260,28 @@ class WorkbookDesk:
 
     def _change(self, book: OpenWorkbook, index: int, contents: dict) -> Edited:
         change = book.change_cells(index, contents)
-        if not change.before:
+        if not change.before.cells:
             return self._edited(book, [], None)
         try:
             sheets = _changed_sheets(book, index)
         except WorkbookFileError:
             # Si no se pudo calcular, el cambio no queda a medias.
-            book.put_cells(index, change.before)
+            book.put_back(index, change.before)
             raise
         self._history.add(change)
         return self._edited(book, sheets, change)
 
-    def _put(self, book: OpenWorkbook, change: Change, cells: Cells) -> list[int]:
-        book.put_cells(change.sheet, cells)
+    def _put(self, book: OpenWorkbook, change: Change, snapshot: Snapshot) -> list[int]:
+        book.put_back(change.sheet, snapshot)
         return _changed_sheets(book, change.sheet)
 
     def _edited(self, book: OpenWorkbook, sheets: list[int], change: Change | None) -> Edited:
         styles, state = len(book.info.styles), self._state(book)
         if change is None:
-            return Edited(sheets, None, None, styles, state)
-        rows, columns = zip(*change.before, strict=True)
+            return Edited(sheets, None, None, styles, False, state)
+        rows, columns = zip(*change.before.cells, strict=True)
         area = Area(min(rows), min(columns), max(rows), max(columns))
-        return Edited(sheets, change.sheet, area, styles, state)
+        return Edited(sheets, change.sheet, area, styles, change.resizes, state)
 
     def _state(self, book: OpenWorkbook) -> EditState:
         history = self._history

@@ -7,7 +7,7 @@ import math
 from domain.formulas.spanish import FALSE, TRUE, number_to_text
 from domain.sheets.cells import CellError, Sheet, Value
 from domain.sheets.fonts import FontMeasure, measure
-from domain.sheets.styles import Font
+from domain.sheets.styles import CellStyle, Font
 
 CALIBRI_11 = measure(Font())
 
@@ -20,6 +20,8 @@ _BASE_WIDTH = 10
 _DEFAULT_WIDTH_STEP = 8
 _DEFAULT_ROW_POINTS = 15.0
 _PIXELS_PER_POINT = 96 / 72
+# ECMA-376, parte 1, 18.8.1.
+_SPACES_PER_INDENT = 3
 
 
 def plain_text(value: Value) -> str:
@@ -41,6 +43,15 @@ def width_pixels(width: float, font: FontMeasure = CALIBRI_11) -> int:
 
 def height_pixels(points: float) -> int:
     return round(points * _PIXELS_PER_POINT)
+
+
+def pixels_height(pixels: int) -> float:
+    return pixels / _PIXELS_PER_POINT
+
+
+def indent_pixels(style: CellStyle, normal: FontMeasure) -> int:
+    """La sangría se cuenta en espacios de la fuente normal del libro."""
+    return style.alignment.indent * _SPACES_PER_INDENT * normal.text(" ")
 
 
 def column_pixels(sheet: Sheet, column: int, font: FontMeasure = CALIBRI_11) -> int:

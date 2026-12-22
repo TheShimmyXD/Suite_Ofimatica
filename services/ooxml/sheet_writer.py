@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from xml.sax.saxutils import escape
 
 from domain.sheets.cells import Cell, CellError, FormulaKind
@@ -12,6 +13,7 @@ from services.ooxml.xml_names import MAIN
 from services.ooxml.xml_splice import (
     Splice,
     apply_splices,
+    drop_prefixed_attribute,
     is_empty_tag,
     parse_utf8,
     prefix_of,
@@ -25,13 +27,19 @@ _DIGITS = "0123456789"
 _RX_ESCAPE = re.compile(r"[\x00-\x08\x0b-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
 
 Cells = dict[tuple[int, int], Cell]
+# Por fila, en puntos; None es el alto por defecto.
+Heights = Mapping[int, float | None]
 
 
-def patch_sheet(data: bytes, cells: Cells) -> bytes:
-    """La parte de la hoja con esas celdas cambiadas o agregadas en su sitio."""
-    if not cells:
+def patch_sheet(data: bytes, cells: Cells, heights: Heights | None = None) -> bytes:
+    """
+    La parte de la hoja con esas celdas cambiadas o agregadas en su sitio.
+
+    heights son las filas que se ajustan a su texto. Excel les vuelve a medir el alto al abrir.
+    """
+    if not cells and not heights:
         return data
-    patcher = _Patcher(data, cells)
+    patcher = _Patcher(data, cells, heights or {})
     parse_utf8(data, patcher.start, patcher.end)
     return apply_splices(data, patcher.finish())
 
@@ -83,11 +91,21 @@ def _text(text: str) -> str:
     return escape(_RX_ESCAPE.sub(lambda match: f"_x{ord(match.group()):04X}_", text))
 
 
+def _with_height(tag: bytes, height: float | None) -> bytes:
+    """
+    La etiqueta de una fila que se ajusta a su texto. Sin dyDescent, Excel no se fía del alto
+    guardado y lo mide él (medido el 2026-12-22).
+    """
+    tag = set_attribute(tag, "ht", None if height is None else f"{height:g}")
+    return drop_prefixed_attribute(tag, "dyDescent")
+
+
 class _Patcher:
     """Recorre la hoja y anota qué bytes cambian."""
 
-    def __init__(self, data: bytes, cells: Cells) -> None:
+    def __init__(self, data: bytes, cells: Cells, heights: Heights) -> None:
         self._data = data
+        self._heights = heights
         self._splices: list[Splice] = []
         # Pendientes por fila, en orden de columna. Se vacía a medida que se colocan.
         self._pending: dict[int, dict[int, Cell]] = {}
@@ -165,9 +183,9 @@ class _Patcher:
         tag = tag_at(self._data, self._row_start)
         # spans dice entre qué columnas hay celdas. Es opcional: mejor ninguno que uno falso.
         new_tag = set_attribute(tag, "spans", None) if waiting or self._row_columns else tag
-        if is_empty_tag(tag):
-            if not waiting:
-                return
+        if self._row in self._heights:
+            new_tag = _with_height(new_tag, self._heights[self._row])
+        if is_empty_tag(tag) and waiting:
             inside = b"".join(
                 cell_xml(self._prefix, self._row, column, cell) for column, cell in waiting.items()
             )
@@ -188,7 +206,8 @@ class _Patcher:
         for row in rows:
             cells = self._pending.pop(row)
             inside = b"".join(cell_xml(self._prefix, row, c, cell) for c, cell in cells.items())
-            xml += f'<{self._prefix}row r="{row}">'.encode() + inside
+            tag = f'<{self._prefix}row r="{row}">'.encode()
+            xml += (_with_height(tag, self._heights[row]) if row in self._heights else tag) + inside
             xml += f"</{self._prefix}row>".encode()
         return xml
 

@@ -20,9 +20,8 @@ _PIXELS_PER_POINT = 96 / 72
 _THOUSAND = 1000
 # Arial Narrow es Arial al 82 %.
 _NARROW = 0.82
-# Alto de línea sobre el tamaño de la letra, y lo que Excel le suma en píxeles.
-_LINE_RATIOS = {"calibri": 1.221, "arial": 1.149}
-_LINE_EXTRA = 1.6
+# Alto de línea: sobre el tamaño de la letra, y lo que Excel le suma en píxeles.
+_LINES = {"calibri": (1.268, 1.0), "arial": (1.228, 1.05)}
 # Los que no están en la tabla (tildes, símbolos) se cuentan como una cifra.
 _LIKE_A_DIGIT = "0"
 
@@ -68,7 +67,8 @@ def measure(font: Font) -> FontMeasure:
     if family == "calibri" and size == DEFAULT_SIZE:
         # La única medida que se sale de la regla: daría 8.
         digit = 7
-    line = _round(_LINE_RATIOS[family] * pixels + _LINE_EXTRA)
+    ratio, extra = _LINES[family]
+    line = _round(ratio * pixels + extra)
     return FontMeasure(pixels, max(1, digit), line, widths, scale)
 
 

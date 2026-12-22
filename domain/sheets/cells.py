@@ -53,9 +53,13 @@ class Cell:
 
 @dataclass(frozen=True, slots=True)
 class RowFormat:
-    """height va en puntos; None es el alto por defecto de la hoja."""
+    """
+    height va en puntos; None es el alto por defecto de la hoja. is_fixed es que lo puso el
+    autor: si no, Excel lo ajusta al texto.
+    """
 
     height: float | None = None
+    is_fixed: bool = False
     hidden: bool = False
     style: int | None = None
 

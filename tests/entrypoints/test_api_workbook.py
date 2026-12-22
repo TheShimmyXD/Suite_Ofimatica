@@ -76,7 +76,9 @@ def test_edit_undo_and_save_by_http(client, tmp_path):
     assert client.post("/api/workbook/undo").json()["state"]["can_redo"]
     assert client.post("/api/workbook/redo").json()["sheet"] == 0
     cleared = client.post("/api/workbook/sheets/0/clear", json={"area": "F9:F9"}).json()
-    assert cleared["sheets"] == [0]
+    assert (cleared["sheets"], cleared["resized"]) == ([0], False)
+    broken = {**body, "text": "uno\ndos"}
+    assert client.post("/api/workbook/sheets/0/edit", json=broken).json()["resized"]
     answer = client.post("/api/workbook/sheets/0/edit", json={**body, "text": "=LARGO()"})
     assert answer.status_code == 400
     assert "Faltan argumentos" in answer.json()["detail"]

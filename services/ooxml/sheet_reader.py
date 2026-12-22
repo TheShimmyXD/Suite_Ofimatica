@@ -115,6 +115,7 @@ class _SheetReader:
         has_style = is_true(attributes.get("customFormat"))
         row_format = RowFormat(
             height=float(height) if height else None,
+            is_fixed=is_true(attributes.get("customHeight")),
             hidden=is_true(attributes.get("hidden")),
             style=int(attributes.get("s", "0")) if has_style else None,
         )

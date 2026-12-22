@@ -74,6 +74,21 @@ def test_values_survive(value):
         assert found.cell(4, 2) == cell
 
 
+def test_a_row_that_fits_its_text_leaves_the_height_to_excel():
+    """Con dyDescent, Excel se fía del alto del archivo; sin él, mide el texto al abrir."""
+    rows = (
+        '<sheetData><row r="2" ht="20" x14ac:dyDescent="0.25" hidden="0"><c r="B2"/></row>'
+        '<row r="3" ht="20" x14ac:dyDescent="0.25"/><row r="4" ht="9" x14ac:dyDescent="0.2"/>'
+        "</sheetData>"
+    )
+    before = sheet(rows).replace(b"<worksheet", b'<worksheet xmlns:x14ac="urn:x"')
+    cells = {(2, 2): Cell("a\nb"), (7, 1): Cell("c\nd")}
+    after = patch_sheet(before, cells, {2: 41.25, 3: None, 7: 30.0}).decode()
+    assert '<row r="2" ht="41.25" hidden="0"><c r="B2" ' in after
+    assert '<row r="3"/><row r="4" ht="9" x14ac:dyDescent="0.2"/>' in after
+    assert '<row r="7" ht="30"><c r="A7" ' in after
+
+
 def test_prefixed_sheet():
     data = f'<x:worksheet xmlns:x="{NS}"><x:sheetData><x:row r="1"/></x:sheetData></x:worksheet>'
     after = patch_sheet(data.encode(), {(1, 1): Cell("a")})

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import replace
 
 import pytest
 
 from app.desk import WorkbookDesk
 from app.workbooks import EditError, open_workbook
-from domain.sheets.cells import FormulaKind
+from domain.sheets.cells import FormulaKind, RowFormat
 from domain.sheets.references import Area
 from paths import FIXTURES_DIR
 from services.files.workbook_files import read_workbook
@@ -93,6 +94,78 @@ def test_undo_after_saving_is_a_change_to_save(desk):
     desk.save()
     sheet = open_workbook(desk._book.path).sheet(0)
     assert sheet.cell(20, 10) is None or sheet.cell(20, 10).value is None
+
+
+def row_height(desk: WorkbookDesk, row: int) -> int:
+    layout = desk.layout(0)
+    found = [band.size for band in layout.row_bands if band.first <= row <= band.last]
+    return found[0] if found else layout.row_size
+
+
+def test_line_break_wraps_the_cell_and_grows_its_row(desk):
+    size, before = row_height(desk, 12), desk._book.sheet(0).style_at(12, 6)
+    edited = write(desk, "F12", "uno\ndos\ntres")
+    style = desk.styles()[desk._book.sheet(0).style_at(12, 6)]
+    assert (edited.resized, style.wrap, row_height(desk, 12)) == (True, True, 3 * size)
+    assert entry(desk, "F12") == "uno\ndos\ntres"
+    desk.save()
+    again = open_workbook(desk._book.path)
+    assert again.sheet(0) == desk._book.sheet(0)
+    assert again.info.styles == desk._book.info.styles
+    # De vuelta a una línea la celda sigue ajustada, como en Excel.
+    assert write(desk, "F12", "uno").resized
+    assert (row_height(desk, 12), write(desk, "F12", "dos").resized) == (size, False)
+    for expected in (size, 3 * size, size):
+        desk.undo()
+        assert row_height(desk, 12) == expected
+    assert desk._book.sheet(0).style_at(12, 6) == before
+    desk.redo()
+    assert row_height(desk, 12) == 3 * size
+
+
+def test_undoing_a_line_break_leaves_nothing_to_save(desk):
+    before = read_workbook(desk._book.path)
+    write(desk, "A1", "uno\ndos")
+    assert not desk.undo().state.unsaved
+    desk.save()
+    assert read_workbook(desk._book.path) == before
+
+
+def test_a_row_with_its_own_height_does_not_grow(desk):
+    formats = desk._book.sheet(0).row_formats
+    formats[12] = RowFormat(height=60, is_fixed=True)
+    formats[13] = RowFormat(hidden=True)
+    assert not write(desk, "F12", "uno\ndos").resized
+    assert not write(desk, "F13", "uno\ndos").resized
+    assert row_height(desk, 12) == 80
+
+
+def test_a_formula_with_a_line_break_is_not_wrapped(desk):
+    before = desk._book.sheet(0).style_at(12, 6)
+    assert not write(desk, "F12", "=1+\n1").resized
+    assert (shown(desk, "F12"), desk._book.sheet(0).style_at(12, 6)) == ("2", before)
+
+
+def test_wrapping_keeps_the_rest_of_the_format(tmp_path):
+    """En un libro con toda clase de estilos, solo cambia el ajuste."""
+    desk = desk_for("styles.xlsx", tmp_path)
+    sheet, styles = desk._book.sheet(0), desk._book.info.styles
+    count, looks = len(styles), {}
+    for row, cells in list(sheet.rows.items()):
+        for column, cell in list(cells.items()):
+            if cell.style not in looks and cell.formula is None:
+                try:
+                    desk.edit(0, row, column, "a\nb")
+                except EditError:
+                    continue
+                looks[cell.style] = sheet.style_at(row, column)
+    assert len(desk._book.info.styles) > count
+    desk.save()
+    again = open_workbook(desk._book.path).info.styles
+    assert again == desk._book.info.styles
+    for old, new in looks.items():
+        wrapped = replace(styles[old].alignment, wrap=True)
+        assert again[new] == replace(styles[old], alignment=wrapped)
 
 
 def test_same_text_is_not_an_edit(desk):

@@ -53,9 +53,18 @@ def prefix_of(tag: bytes) -> bytes:
     return prefix + colon
 
 
+def _attribute(name: bytes) -> re.Pattern[bytes]:
+    return re.compile(rb"\s+" + name + rb"""\s*=\s*("[^"]*"|'[^']*')""")
+
+
+def drop_prefixed_attribute(tag: bytes, name: str) -> bytes:
+    """La etiqueta sin ese atributo de una extensión, con el prefijo que lleve en el archivo."""
+    return _attribute(rb"[^\s=:\"'/>]+:" + re.escape(name.encode())).sub(b"", tag, count=1)
+
+
 def set_attribute(tag: bytes, name: str, value: str | None) -> bytes:
     """La etiqueta con el atributo cambiado o agregado al final; None lo quita."""
-    attribute = re.compile(rb"\s+" + re.escape(name.encode()) + rb"""\s*=\s*("[^"]*"|'[^']*')""")
+    attribute = _attribute(re.escape(name.encode()))
     new = b"" if value is None else f' {name}="{value}"'.encode()
     if attribute.search(tag):
         return attribute.sub(lambda _: new, tag, count=1)
