@@ -1,4 +1,4 @@
-"""Calcula las fórmulas de un libro con Formualizer. Nadie más importa esa librería."""
+"""Calcula las fórmulas de un libro con Formualizer. Solo services/formulas importa esa librería."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from domain.formulas.inspection import (
 )
 from domain.sheets.cells import CellError, Formula, Value
 from domain.sheets.references import Area
+from services.formulas.excel_rules import CALLBACKS, to_engine
 
 _ERROR_CODES = {
     "Div": "#DIV/0!",
@@ -37,13 +38,19 @@ class FormulaEngineError(Exception):
 
 
 class FormulaEngine:
-    """Un libro cargado en el motor. Las hojas van por nombre; filas y columnas, desde 1."""
+    """
+    Un libro cargado en el motor. Las hojas van por nombre; filas y columnas, desde 1.
+
+    Sus fórmulas deben venir ya pasadas por to_engine.
+    """
 
     def __init__(self, raw: bytes) -> None:
         try:
             self._book = fz.Workbook.from_bytes(raw)
             # Las fechas salen como número de serie, igual que en las celdas del libro.
             self._book.set_temporal_egress("serial")
+            for name, callback in CALLBACKS.items():
+                self._book.register_function(name, callback)
         except (OSError, RuntimeError, ValueError, fz.ExcelEvaluationError) as exc:
             raise FormulaEngineError(f"el motor no pudo cargar las fórmulas: {exc}") from exc
 
@@ -59,7 +66,7 @@ class FormulaEngine:
         """Cambia una celda. Lo que depende de ella queda pendiente hasta calculate."""
         try:
             if isinstance(content, Formula):
-                self._book.set_formula(sheet, row, column, f"={content.text}")
+                self._book.set_formula(sheet, row, column, f"={to_engine(content.text)}")
             else:
                 self._book.set_value(sheet, row, column, _to_engine(content))
         except (RuntimeError, ValueError, fz.ExcelEvaluationError) as exc:

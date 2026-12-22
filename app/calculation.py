@@ -11,6 +11,8 @@ from domain.sheets.cells import Cell, CellError, FormulaKind, Sheet
 from domain.sheets.references import Area
 from domain.sheets.workbook import SheetInfo
 from services.formulas.engine import FormulaEngine, SupportCheck
+from services.formulas.excel_rules import to_engine
+from services.ooxml.formula_text import rewrite_formulas
 from services.ooxml.package import Package
 from services.ooxml.sheet_writer import patch_sheet
 
@@ -119,14 +121,14 @@ def load_calculation(
     """
     check = SupportCheck()
     kept = _find_kept(sheets, check)
-    engine = FormulaEngine(_without(package, infos, sheets, kept).to_bytes())
+    engine = FormulaEngine(_for_engine(package, infos, sheets, kept))
     if engine.broken_names:
         # Qué nombres fallan solo se sabe tras cargar; si alguna fórmula los usa, se repite.
         check = SupportCheck(engine.broken_names)
         again = _find_kept(sheets, check)
         if again != kept:
             kept = again
-            engine = FormulaEngine(_without(package, infos, sheets, kept).to_bytes())
+            engine = FormulaEngine(_for_engine(package, infos, sheets, kept))
     loaded = sum(
         engine.has_formula(infos[index].name, *position)
         for index, sheet in sheets.items()
@@ -156,18 +158,18 @@ def _find_kept(sheets: dict[int, Sheet], check: SupportCheck) -> dict[int, Posit
     return {index: find_unsupported(sheet, check) for index, sheet in sheets.items()}
 
 
-def _without(
+def _for_engine(
     package: Package,
     infos: tuple[SheetInfo, ...],
     sheets: dict[int, Sheet],
     kept: dict[int, Positions],
-) -> Package:
-    """Copia del paquete donde esas fórmulas ya son solo su valor."""
+) -> bytes:
+    """Copia del libro con las reglas de Excel puestas y con esas fórmulas como su valor."""
     result = Package(dict(package.parts))
     for index, positions in kept.items():
-        if positions:
-            name = infos[index].part
-            part, rows = result.parts[name], sheets[index].rows
-            cells = {(r, c): replace(rows[r][c], formula=None) for r, c in positions}
-            result.parts[name] = replace(part, data=patch_sheet(part.data, cells))
-    return result
+        name = infos[index].part
+        part, rows = result.parts[name], sheets[index].rows
+        cells = {(r, c): replace(rows[r][c], formula=None) for r, c in positions}
+        data = rewrite_formulas(patch_sheet(part.data, cells), to_engine)
+        result.parts[name] = replace(part, data=data)
+    return result.to_bytes()

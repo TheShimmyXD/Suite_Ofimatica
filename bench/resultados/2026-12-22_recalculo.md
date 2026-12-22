@@ -18,6 +18,20 @@ quiere decir que ninguna de las celdas probadas alimenta una fórmula.
 
 Aparte, solo el motor: una cadena de 100 000 fórmulas se recalcula entera en 60 ms.
 
+## Con las reglas de Excel puestas
+
+La misma medida el 2026-12-22, después de pasar las fórmulas por `excel_rules.py`: los argumentos
+que Excel convierte van por una función de Python (28 us por fórmula para reescribirla).
+
+| Libro | Fórmulas | Cargar el motor | Fórmulas que cambian | Editar y recalcular |
+|---|---|---|---|---|
+| 2 | 2 323 | 0,156 s | 13 | 2,2 ms |
+| 3 | 1 139 | 0,119 s | 16 | 1,8 ms |
+| 5 | 4 | 0,611 s | 0 | 0,1 ms |
+
+Contra los valores que guardó Excel (`python -m bench.compare_with_excel`): de 3 471 fórmulas
+difieren 1, la de `TODAY`; antes eran 148. En los 551 casos calculados por Excel difieren 5.
+
 ## Referencias circulares en Excel 2024
 
 Medido en Excel 2024 (16.0.17932) el 2026-12-22, con el cálculo iterativo apagado. Excel no pone

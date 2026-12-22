@@ -179,3 +179,14 @@ def test_unrelated_edit_leaves_every_result_alone(source):
     # Sin el contenido del libro en el mensaje si falla.
     wrong = sum(a[spot] != b[spot] for a, b in zip(after, before, strict=True) for spot in b)
     assert wrong == 0
+
+
+def test_edited_formula_follows_the_rules_of_excel_and_keeps_its_text(book, tmp_path):
+    put(book, "J1", 2.5)
+    put(book, "J2", Formula('J1&"-"&(J1>2)'))
+    put(book, "J3", Formula('MAX("2,5",MINA({TRUE,7}))'))
+    book.recalculate()
+    assert (value(book, "J2"), value(book, "J3")) == ("2,5-VERDADERO", 7)
+    book.save_as(tmp_path / "reglas.xlsx")
+    saved = open_workbook(tmp_path / "reglas.xlsx").sheet(0).cell(*parse_cell("J2"))
+    assert saved.formula == Formula('J1&"-"&(J1>2)')
