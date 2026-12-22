@@ -1,0 +1,67 @@
+"""Los libros de prueba son los del generador, están bien formados y traen lo que dicen."""
+
+from __future__ import annotations
+
+import re
+import zipfile
+from posixpath import dirname, join, normpath
+from xml.etree import ElementTree
+
+import openpyxl
+import pytest
+
+from paths import FIXTURES_DIR
+from tests.fixtures.build_xlsx import BOOKS
+from tests.fixtures.xlsx_package import build_parts
+
+# Lo que distingue a cada libro: parte y texto que debe aparecer en ella.
+FEATURES = {
+    "cells": ("xl/worksheets/sheet1.xml", b'<f t="shared"'),
+    "shapes": ("xl/drawings/drawing1.xml", b"<xdr:sp "),
+    "images": ("xl/media/image1.png", b"PNG"),
+    "charts": ("xl/charts/chart1.xml", b"<c:barChart>"),
+    "conditional_formats": ("xl/worksheets/sheet1.xml", b"<x14:cfRule "),
+    "validations": ("xl/worksheets/sheet1.xml", b"<x14:dataValidation "),
+    "comments": ("xl/comments1.xml", b"<comment "),
+    "activex": ("xl/activeX/activeX1.xml", b"<ax:ocx "),
+}
+
+
+def read_parts(name: str) -> dict[str, bytes]:
+    with zipfile.ZipFile(FIXTURES_DIR / f"{name}.xlsx") as book:
+        return {item: book.read(item) for item in book.namelist()}
+
+
+@pytest.mark.parametrize("name", BOOKS)
+def test_saved_book_matches_generator(name):
+    assert read_parts(name) == build_parts(BOOKS[name]())
+
+
+@pytest.mark.parametrize("name", BOOKS)
+def test_book_has_its_feature(name):
+    part, text = FEATURES[name]
+    assert text in read_parts(name)[part]
+
+
+@pytest.mark.parametrize("name", BOOKS)
+def test_xml_is_well_formed_and_links_exist(name):
+    parts = read_parts(name)
+    for part, data in parts.items():
+        if part.endswith((".xml", ".rels", ".vml")):
+            ElementTree.fromstring(data)
+        if part.endswith(".rels"):
+            base = dirname(dirname(part))
+            for target in re.findall(r'Target="([^"]+)"', data.decode("utf-8")):
+                assert normpath(join(base, target)) in parts
+
+
+@pytest.mark.parametrize("name", BOOKS)
+def test_book_has_no_author_data(name):
+    assert not [part for part in read_parts(name) if part.startswith("docProps/")]
+
+
+# openpyxl avisa de que no conoce las extensiones x14: es lo esperado.
+@pytest.mark.filterwarnings("ignore:.*extension is not supported:UserWarning")
+@pytest.mark.parametrize("name", BOOKS)
+def test_openpyxl_opens_book(name):
+    assert openpyxl.load_workbook(FIXTURES_DIR / f"{name}.xlsx").sheetnames[0] == "Hoja1"

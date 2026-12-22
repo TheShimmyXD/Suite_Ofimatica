@@ -13,7 +13,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9", "ruff>=0.17", "httpx>=0.28"]
+# openpyxl: por ahora solo lo usan las pruebas.
+dev = ["pytest>=9", "ruff>=0.17", "httpx>=0.28", "openpyxl>=3.1.5"]
 
 [tool.setuptools]
 # Solo se instalan las dependencias; el código se ejecuta desde la carpeta.

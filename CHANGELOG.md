@@ -8,3 +8,4 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ### Agregado
 - Estructura inicial del proyecto.
+- Libros de prueba propios, uno por característica, con su generador.

@@ -1,0 +1,19 @@
+# Libros de prueba
+
+Creados el 2026-12-22 con `tests/fixtures/build_xlsx.py`, con XML escrito a mano según
+ECMA-376 y, para el botón ActiveX, MS-OFORMS. Todo el texto es inventado: ninguno sale de un
+libro real. No se editan a mano; se cambia el generador y se corre
+`.venv/bin/python -m tests.fixtures.build_xlsx`.
+
+| Libro | Qué tiene |
+|---|---|
+| `cells.xlsx` | Textos compartidos, fecha, combinadas, anchos, paneles fijos y fórmula compartida |
+| `shapes.xlsx` | Cuadro de texto |
+| `images.xlsx` | Imagen PNG |
+| `charts.xlsx` | Gráfico de barras |
+| `conditional_formats.xlsx` | Una regla normal y una barra de datos `x14` |
+| `validations.xlsx` | Una lista normal y una lista `x14` que apunta a otra hoja |
+| `comments.xlsx` | Una nota |
+| `activex.xlsx` | Un botón ActiveX sin macro |
+
+Pendiente: que Excel los abra sin pedir reparación.
