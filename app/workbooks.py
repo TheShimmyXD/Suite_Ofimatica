@@ -42,26 +42,30 @@ class OpenWorkbook:
         # Celdas editadas desde el último guardado, por hoja.
         self._changed: dict[int, set[tuple[int, int]]] = {}
         self._formulas_moved = False
+        # El motor carga el libro como se abrió, y después recibe las celdas editadas.
+        self._opened = package
+        self._calculation: Calculation | None = None
+        self._unsent: set[tuple[int, int, int]] = set()
         self.info: WorkbookInfo = read_workbook_info(package)
 
     def sheet(self, index: int) -> Sheet:
         """Hoja por su posición entre las pestañas, desde 0. Una de gráfico sale vacía."""
         if index not in self._sheets:
-            self._sheets[index] = self._read(index)
+            self._sheets[index] = self._read(index, self._package)
         return self._sheets[index]
 
-    def _read(self, index: int) -> Sheet:
+    def _read(self, index: int, package: Package) -> Sheet:
         info = self.info.sheets[index]
         if not info.has_cells:
             return Sheet()
-        part = self._package.parts.get(info.part)
+        part = package.parts.get(info.part)
         try:
             if part is None:
                 raise PackageError("falta el contenido de una hoja")
             if self._strings is None:
-                self._strings = read_shared_strings(self._package)
+                self._strings = read_shared_strings(package)
             sheet = read_sheet(part.data, self._strings)
-            sheet.tables = read_tables(self._package, info.part)
+            sheet.tables = read_tables(package, info.part)
             return sheet
         except PackageError as exc:
             raise WorkbookFileError(f"No se pudo leer la hoja {info.name}: {exc}.") from exc
@@ -77,14 +81,37 @@ class OpenWorkbook:
         if changed:
             self._changed.setdefault(index, set()).update(changed)
             self._formulas_moved |= had_formula != isinstance(content, Formula)
+            self._unsent.add((index, row, column))
 
     def load_formulas(self) -> Calculation:
-        """Lee todas las hojas y pasa el libro, con sus ediciones, al motor de fórmulas."""
-        sheets = {i: self.sheet(i) for i, info in enumerate(self.info.sheets) if info.has_cells}
+        """El motor de fórmulas con las ediciones puestas. La primera vez lee todas las hojas."""
         try:
-            return load_calculation(self._apply_changes(), self.info.sheets, sheets)
+            if self._calculation is None:
+                self._calculation = self._start_calculation()
+            for index, row, column in self._unsent:
+                cell = self._sheets[index].rows[row][column]
+                self._calculation.edit(index, row, column, cell)
         except (FormulaEngineError, PackageError) as exc:
             raise WorkbookFileError(f"No se pudo calcular {self.path.name}: {exc}.") from exc
+        self._unsent.clear()
+        return self._calculation
+
+    def recalculate(self) -> dict[int, set[tuple[int, int]]]:
+        """Recalcula lo que depende de las celdas editadas. Devuelve qué fórmulas cambiaron."""
+        calculation = self.load_formulas()
+        try:
+            return calculation.recalculate(self._sheets)
+        except FormulaEngineError as exc:
+            raise WorkbookFileError(f"No se pudo calcular {self.path.name}: {exc}.") from exc
+
+    def _start_calculation(self) -> Calculation:
+        edited = {index for index, _, _ in self._unsent}
+        sheets = {
+            i: self._read(i, self._opened) if i in edited else self.sheet(i)
+            for i, info in enumerate(self.info.sheets)
+            if info.has_cells
+        }
+        return load_calculation(self._opened, self.info.sheets, sheets)
 
     @property
     def has_changes(self) -> bool:

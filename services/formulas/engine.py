@@ -12,7 +12,8 @@ from domain.formulas.inspection import (
     shown_name,
     uses_other_workbook,
 )
-from domain.sheets.cells import CellError, Value
+from domain.sheets.cells import CellError, Formula, Value
+from domain.sheets.references import Area
 
 _ERROR_CODES = {
     "Div": "#DIV/0!",
@@ -25,6 +26,10 @@ _ERROR_CODES = {
     "Spill": "#SPILL!",
     "Calc": "#CALC!",
 }
+_ERROR_KINDS = {code: kind for kind, code in _ERROR_CODES.items()}
+_CIRCULAR = "Circ"
+# Sin tope: al pasarse, el motor solo diría en qué hojas hubo cambios.
+_NO_LIMIT = 2**40
 
 
 class FormulaEngineError(Exception):
@@ -50,15 +55,35 @@ class FormulaEngine:
     def has_formula(self, sheet: str, row: int, column: int) -> bool:
         return bool(self._book.get_formula(sheet, row, column))
 
-    def calculate(self) -> None:
-        """Calcula lo pendiente; la primera vez, todo."""
+    def edit(self, sheet: str, row: int, column: int, content: Value | Formula) -> None:
+        """Cambia una celda. Lo que depende de ella queda pendiente hasta calculate."""
         try:
-            self._book.evaluate_all()
+            if isinstance(content, Formula):
+                self._book.set_formula(sheet, row, column, f"={content.text}")
+            else:
+                self._book.set_value(sheet, row, column, _to_engine(content))
+        except (RuntimeError, ValueError, fz.ExcelEvaluationError) as exc:
+            raise FormulaEngineError(f"el motor no aceptó el cambio de una celda: {exc}") from exc
+
+    def calculate(self) -> list[tuple[str, Area]]:
+        """
+        Calcula lo pendiente; la primera vez, todo.
+
+        Devuelve por hoja las áreas de fórmulas cuyo resultado cambió.
+        """
+        try:
+            delta = self._book.evaluate_all_with_delta(max_delta_records=_NO_LIMIT)
         except (RuntimeError, fz.ExcelEvaluationError) as exc:
             raise FormulaEngineError(f"el motor no pudo calcular el libro: {exc}") from exc
+        return [(sheet, Area(*corners)) for sheet, *corners in delta.changed]
 
     def value(self, sheet: str, row: int, column: int) -> Value:
         return _to_value(self._book.get_value(sheet, row, column))
+
+    def is_circular(self, sheet: str, row: int, column: int) -> bool:
+        """True si la fórmula depende de sí misma, o de otra que lo hace."""
+        result = self._book.get_value(sheet, row, column)
+        return isinstance(result, dict) and result.get("kind") == _CIRCULAR
 
 
 class SupportCheck:
@@ -103,9 +128,15 @@ class SupportCheck:
         return self._known[function]
 
 
+def _to_engine(value: Value) -> object:
+    if isinstance(value, CellError):
+        return fz.LiteralValue.error(_ERROR_KINDS.get(value.code, "Value"), value.code)
+    return value
+
+
 def _to_value(result: object) -> Value:
     if isinstance(result, dict):
-        # Un error propio del motor, como una referencia circular, no existe en Excel.
+        # Los errores propios del motor no existen en Excel; el circular se mira aparte.
         return CellError(_ERROR_CODES.get(result.get("kind", ""), "#VALUE!"))
     if isinstance(result, int | float) and not isinstance(result, bool):
         return float(result)

@@ -1,13 +1,14 @@
-"""Pasa un libro al motor de fórmulas y dice cuáles se quedan sin calcular."""
+"""Pasa un libro al motor de fórmulas, recalcula tras cada edición y dice qué no se calcula."""
 
 from __future__ import annotations
 
 import logging
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from domain.formulas.inspection import Unsupported, find_unsupported, formulas_in
-from domain.sheets.cells import Sheet
+from domain.sheets.cells import Cell, CellError, FormulaKind, Sheet
+from domain.sheets.references import Area
 from domain.sheets.workbook import SheetInfo
 from services.formulas.engine import FormulaEngine, SupportCheck
 from services.ooxml.package import Package
@@ -15,17 +16,92 @@ from services.ooxml.sheet_writer import patch_sheet
 
 logger = logging.getLogger(__name__)
 
-Positions = dict[tuple[int, int], Unsupported]
+Position = tuple[int, int]
+Positions = dict[Position, Unsupported]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class Calculation:
-    """El motor con el libro dentro. Las hojas van por su posición, desde 0."""
+    """El motor con el libro dentro, ya calculado. Las hojas van por su posición, desde 0."""
 
+    infos: tuple[SheetInfo, ...]
     engine: FormulaEngine
+    check: SupportCheck
     # Fórmulas que el motor ve como un número o un texto fijo: el último valor de Excel.
     kept: dict[int, Positions]
+    # Fórmulas en el motor al cargar el libro.
     loaded: int
+    # Fórmulas que dependen de sí mismas: conservan su valor y la ventana debe avisar.
+    circular: set[tuple[int, Position]] = field(default_factory=set)
+    # Editadas desde el último cálculo: el motor calla las que dan lo mismo que había antes.
+    _edited: set[tuple[int, Position]] = field(default_factory=set)
+
+    def edit(self, index: int, row: int, column: int, cell: Cell) -> None:
+        """Pasa al motor una celda editada; una fórmula sin soporte entra como su valor."""
+        kept = self.kept.setdefault(index, {})
+        kept.pop((row, column), None)
+        self.circular.discard((index, (row, column)))
+        self._edited.add((index, (row, column)))
+        content = cell.formula or cell.value
+        if cell.formula is not None and (reason := self.check(cell.formula.text)):
+            kept[row, column] = reason
+            content = cell.value
+        self.engine.edit(self.infos[index].name, row, column, content)
+
+    def recalculate(self, sheets: dict[int, Sheet]) -> dict[int, set[Position]]:
+        """
+        Calcula lo que depende de lo editado y pone los resultados en las hojas.
+
+        Devuelve las celdas con fórmula que cambiaron, por hoja. Las demás conservan el valor
+        que guardó Excel, aunque el motor diera otro al cargar el libro.
+        """
+        indexes = {info.name: index for index, info in enumerate(self.infos)}
+        spots = {
+            (indexes[name], (row, column))
+            for name, area in self.engine.calculate()
+            for row in range(area.top, area.bottom + 1)
+            for column in range(area.left, area.right + 1)
+        }
+        arrays: dict[int, list[Area]] = {}
+        changed: dict[int, set[Position]] = {}
+        for index, position in spots | self._edited:
+            sheet = sheets[index]
+            cell = sheet.cell(*position)
+            if cell is None or cell.formula is None:
+                # Sin fórmula propia solo cuenta si recibe un resultado de una matriz.
+                if index not in arrays:
+                    arrays[index] = _array_areas(sheet)
+                spot = Area(*position, *position)
+                if not any(area.overlaps(spot) for area in arrays[index]):
+                    continue
+            elif position in self.kept.get(index, {}):
+                continue
+            self._update(index, sheet, *position)
+            changed.setdefault(index, set()).add(position)
+        self._edited.clear()
+        return changed
+
+    def _update(self, index: int, sheet: Sheet, row: int, column: int) -> None:
+        """Pone en su celda el resultado del motor."""
+        cell = sheet.cell(row, column)
+        name, spot = self.infos[index].name, (index, (row, column))
+        value = self.engine.value(name, row, column)
+        self.circular.discard(spot)
+        if isinstance(value, CellError) and self.engine.is_circular(name, row, column):
+            # Como Excel: el valor que tenía, o 0 si la fórmula es nueva.
+            self.circular.add(spot)
+            value = 0.0 if cell is None or cell.value is None else cell.value
+        old = cell or Cell(style=sheet.style_at(row, column))
+        sheet.rows.setdefault(row, {})[column] = replace(old, value=value)
+
+    def find_circular(self, sheets: dict[int, Sheet]) -> None:
+        """Marca las que ya eran circulares en el libro, sin tocar sus valores."""
+        self.circular = {
+            (index, position)
+            for index, sheet in sheets.items()
+            for position, _, _ in formulas_in(sheet)
+            if self.engine.is_circular(self.infos[index].name, *position)
+        }
 
     def reasons(self) -> Counter[str]:
         """Cuántas fórmulas quedan sin calcular por cada motivo."""
@@ -36,16 +112,18 @@ def load_calculation(
     package: Package, infos: tuple[SheetInfo, ...], sheets: dict[int, Sheet]
 ) -> Calculation:
     """
-    Carga las fórmulas en el motor.
+    Carga las fórmulas en el motor y las calcula.
 
     Las que no se pueden calcular entran con el último valor que guardó Excel, para que las
     que dependen de ellas sigan bien. El paquete que se guarda en el disco no cambia.
     """
-    kept = _find_kept(sheets, SupportCheck())
+    check = SupportCheck()
+    kept = _find_kept(sheets, check)
     engine = FormulaEngine(_without(package, infos, sheets, kept).to_bytes())
     if engine.broken_names:
         # Qué nombres fallan solo se sabe tras cargar; si alguna fórmula los usa, se repite.
-        again = _find_kept(sheets, SupportCheck(engine.broken_names))
+        check = SupportCheck(engine.broken_names)
+        again = _find_kept(sheets, check)
         if again != kept:
             kept = again
             engine = FormulaEngine(_without(package, infos, sheets, kept).to_bytes())
@@ -56,7 +134,22 @@ def load_calculation(
         if position not in kept[index]
     )
     logger.info("Fórmulas: %d en el motor, %d sin soporte", loaded, sum(map(len, kept.values())))
-    return Calculation(engine, kept, loaded)
+    calculation = Calculation(infos, engine, check, kept, loaded)
+    engine.calculate()
+    calculation.find_circular(sheets)
+    return calculation
+
+
+def _array_areas(sheet: Sheet) -> list[Area]:
+    """Dónde pone sus resultados cada fórmula matricial de la hoja."""
+    return [
+        cell.formula.area
+        for cells in sheet.rows.values()
+        for cell in cells.values()
+        if cell.formula is not None
+        and cell.formula.kind is FormulaKind.ARRAY
+        and cell.formula.area is not None
+    ]
 
 
 def _find_kept(sheets: dict[int, Sheet], check: SupportCheck) -> dict[int, Positions]:

@@ -13,3 +13,4 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Lectura de celdas, textos, fórmulas, estilos, combinadas, anchos y altos: `main.py ver`.
 - Edición de celdas (valor, fórmula o borrar) que cambia solo su hoja y lo que depende de ella.
 - Mensajes claros para lo que no es un libro: `.xls` antiguo, con contraseña, página web, zip dañado.
+- Recálculo de lo que depende de cada celda editada, con las referencias circulares como en Excel.
