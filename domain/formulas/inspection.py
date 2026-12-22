@@ -51,6 +51,12 @@ def uses_other_workbook(text: str) -> bool:
     return _RX_OTHER_WORKBOOK.search(_RX_TEXT.sub('""', text)) is not None
 
 
+def linked_books_in(text: str) -> set[int]:
+    """Números de los libros enlazados que usa: [2]Hoja1!A1 es el segundo."""
+    found = _RX_OTHER_WORKBOOK.findall(_RX_TEXT.sub('""', text))
+    return {int(match[match.index("[") + 1 : match.index("]")]) for match in found}
+
+
 def shown_name(function: str) -> str:
     """La función como la escribe el usuario: _XLFN.XLOOKUP es XLOOKUP."""
     return _RX_NEWER.sub("", function)

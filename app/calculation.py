@@ -7,7 +7,7 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
-from domain.formulas.inspection import Unsupported, find_unsupported, formulas_in
+from domain.formulas.inspection import Problem, Unsupported, find_unsupported, formulas_in
 from domain.sheets.cells import Cell, CellError, FormulaKind, Sheet
 from domain.sheets.references import Area
 from domain.sheets.workbook import SheetInfo
@@ -33,7 +33,8 @@ class Calculation:
     infos: tuple[SheetInfo, ...]
     engine: FormulaEngine
     check: SupportCheck
-    # Fórmulas que el motor ve como un número o un texto fijo: el último valor de Excel.
+    # Fórmulas que el motor ve como un número o un texto fijo: el último valor de Excel, o un
+    # error si se acaban de escribir. La ventana debe marcarlas.
     kept: dict[int, Positions]
     # Fórmulas en el motor al cargar el libro.
     loaded: int
@@ -43,7 +44,10 @@ class Calculation:
     _edited: set[tuple[int, Position]] = field(default_factory=set)
 
     def edit(self, index: int, row: int, column: int, cell: Cell) -> None:
-        """Pasa al motor una celda editada; una fórmula sin soporte entra como su valor."""
+        """
+        Pasa al motor una celda editada. Una fórmula sin soporte recién escrita no tiene un valor
+        de Excel: entra como error, para que lo que depende de ella no la tome por vacía.
+        """
         kept = self.kept.setdefault(index, {})
         kept.pop((row, column), None)
         self.circular.discard((index, (row, column)))
@@ -51,7 +55,7 @@ class Calculation:
         content = cell.formula or cell.value
         if cell.formula is not None and (reason := self.check(cell.formula.text)):
             kept[row, column] = reason
-            content = cell.value
+            content = cell.value if cell.value is not None else _value_until_excel(reason)
         self.engine.edit(self.infos[index].name, row, column, content)
 
     def recalculate(
@@ -82,7 +86,7 @@ class Calculation:
                 spot = Area(*position, *position)
                 if not any(area.overlaps(spot) for area in arrays[index]):
                     continue
-            elif position in self.kept.get(index, {}):
+            elif position in self.kept.get(index, {}) and (index, position) not in self._edited:
                 continue
             # El motor anuncia siempre las que dependen del rango de INDIRECT, aunque den igual.
             if self._update(index, sheet, *position) or (index, position) in self._edited:
@@ -153,6 +157,11 @@ def load_calculation(
     engine.calculate(saved_at or _LONG_AGO)
     calculation.find_circular(sheets)
     return calculation
+
+
+def _value_until_excel(reason: Unsupported) -> CellError:
+    """Lo que muestra una fórmula nueva que solo Excel sabrá calcular."""
+    return CellError("#REF!" if reason.problem is Problem.OTHER_WORKBOOK else "#NAME?")
 
 
 def _array_areas(sheet: Sheet) -> list[Area]:

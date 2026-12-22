@@ -40,7 +40,8 @@ def read_workbook_info(package: Package) -> WorkbookInfo:
     properties = root.find(f"{MAIN}workbookPr")
     uses_1904 = properties is not None and is_true(properties.get("date1904"))
     styles = _styles(package, relations)
-    return WorkbookInfo(tuple(sheets), styles, uses_1904, _saved_at(package))
+    links = root.findall(f"{MAIN}externalReferences/{MAIN}externalReference")
+    return WorkbookInfo(tuple(sheets), styles, uses_1904, _saved_at(package), len(links))
 
 
 def read_shared_strings(package: Package) -> list[str]:

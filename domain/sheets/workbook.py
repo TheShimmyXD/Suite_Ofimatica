@@ -34,3 +34,5 @@ class WorkbookInfo:
     uses_1904_dates: bool = False
     # Cuándo se guardó por última vez: de ese día son los valores de TODAY que trae.
     saved_at: datetime | None = None
+    # Cuántos libros enlaza: [1] en una fórmula es el primero.
+    linked_books: int = 0

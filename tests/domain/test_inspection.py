@@ -10,6 +10,7 @@ from domain.formulas.inspection import (
     find_unsupported,
     formulas_in,
     functions_in,
+    linked_books_in,
     names_in,
     shown_name,
     uses_other_workbook,
@@ -71,3 +72,8 @@ def test_data_table_is_never_calculated():
     formula = Formula("", FormulaKind.DATA_TABLE, Area(1, 1, 2, 2))
     sheet = Sheet(rows={1: {1: Cell(1.0, formula)}})
     assert find_unsupported(sheet, lambda text: None) == {(1, 1): Unsupported(Problem.DATA_TABLE)}
+
+
+def test_linked_books():
+    text = "[1]Hoja1!A1+'[12]Otra hoja'!B2+Ventas[3]+LEN(\"[4]Hoja1!A1\")"
+    assert linked_books_in(text) == {1, 12}

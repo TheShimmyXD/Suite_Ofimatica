@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from app.calculation import Calculation, load_calculation
+from domain.formulas.inspection import linked_books_in
 from domain.sheets.cells import Formula, Sheet, Value
 from domain.sheets.editing import EditError, set_cell
 from domain.sheets.workbook import WorkbookInfo
@@ -17,6 +18,7 @@ from services.files.workbook_files import (
     write_new_workbook,
 )
 from services.formulas.engine import FormulaEngineError
+from services.formulas.syntax import FormulaSyntaxError, check_syntax
 from services.ooxml.package import Package, PackageError
 from services.ooxml.recalculation import (
     drop_calculation_chain,
@@ -75,6 +77,8 @@ class OpenWorkbook:
         """Edita una celda en memoria; EditError si no se puede. None borra su contenido."""
         if not self.info.sheets[index].has_cells:
             raise EditError("Una hoja de gráfico no tiene celdas.")
+        if isinstance(content, Formula) and content.text.strip():
+            self._check_formula(content.text)
         sheet = self.sheet(index)
         old = sheet.cell(row, column)
         had_formula = old is not None and old.formula is not None
@@ -83,6 +87,15 @@ class OpenWorkbook:
             self._changed.setdefault(index, set()).update(changed)
             self._formulas_moved |= had_formula != isinstance(content, Formula)
             self._unsent.add((index, row, column))
+
+    def _check_formula(self, text: str) -> None:
+        """EditError si, con esa fórmula guardada, Excel no abriría el libro."""
+        try:
+            check_syntax(text)
+        except FormulaSyntaxError as exc:
+            raise EditError(str(exc)) from exc
+        if any(not 1 <= number <= self.info.linked_books for number in linked_books_in(text)):
+            raise EditError("La fórmula usa un libro enlazado que este libro no tiene.")
 
     def load_formulas(self) -> Calculation:
         """El motor de fórmulas con las ediciones puestas. La primera vez lee todas las hojas."""

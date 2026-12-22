@@ -65,9 +65,3 @@ def test_edits_reach_the_engine():
     calculation.engine.calculate()
     assert calculation.engine.value("Hoja1", 1, 2) == 16
     assert calculation.engine.value("Hoja1", 10, 2) == 32
-
-
-def test_badly_written_formula_is_listed():
-    book = open_workbook(FORMULAS)
-    book.set_cell(0, 10, 2, Formula("SUM(A1:A3"))
-    assert book.load_formulas().reasons()["fórmula mal escrita"] == 1
