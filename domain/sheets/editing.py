@@ -18,24 +18,37 @@ class EditError(ValueError):
     """La edición no se puede hacer. El mensaje se muestra tal cual."""
 
 
-def set_cell(sheet: Sheet, row: int, column: int, content: Value | Formula) -> set[tuple[int, int]]:
+def set_cell(
+    sheet: Sheet,
+    row: int,
+    column: int,
+    content: Value | Formula,
+    style: int | None = None,
+    blocks: list[Area] | None = None,
+) -> set[tuple[int, int]]:
     """
-    Pone un valor o una fórmula conservando el estilo; None borra el contenido.
+    Pone un valor o una fórmula; None borra el contenido. Sin style conserva el que tenía.
+
+    blocks son las de blocks_of, si ya se tienen: buscarlas recorre la hoja entera.
 
     Devuelve las posiciones que cambiaron: puede haber más de una si la celda era la que
     guardaba la fórmula de un grupo compartido.
     """
-    _check_position(sheet, row, column)
+    _check_position(sheet, row, column, blocks_of(sheet) if blocks is None else blocks)
     _check_content(content)
     old = sheet.cell(row, column)
     if old is None and content is None:
         return set()
     changed = {(row, column)}
     formula = old.formula if old is not None else None
+    if isinstance(content, Formula) and formula is not None and formula.kind is FormulaKind.ARRAY:
+        # Guardada como una corriente, Excel le daría otro resultado.
+        raise EditError("Todavía no se puede cambiar una fórmula matricial; sí borrarla.")
     # Solo la primera celda del grupo trae el texto: sin ella, las demás lo perderían.
     if formula is not None and formula.kind is FormulaKind.SHARED and formula.text:
         changed |= _split_group(sheet, row, column, formula)
-    style = sheet.style_at(row, column)
+    if style is None:
+        style = sheet.style_at(row, column)
     if isinstance(content, Formula):
         cell = Cell(None, content, style)
     else:
@@ -44,7 +57,77 @@ def set_cell(sheet: Sheet, row: int, column: int, content: Value | Formula) -> s
     return changed
 
 
-def _check_position(sheet: Sheet, row: int, column: int) -> None:
+def shared_group(sheet: Sheet, row: int, column: int) -> dict[tuple[int, int], Cell]:
+    """Las celdas cuya fórmula depende de esta: su grupo, si es la que guarda el texto."""
+    cell = sheet.cell(row, column)
+    formula = cell.formula if cell else None
+    if formula is None or formula.kind is not FormulaKind.SHARED or not formula.text:
+        return {}
+    return {
+        (r, c): other
+        for r, c, other in sheet.cells_in(formula.area or Area(1, 1, 0, 0))
+        if other.formula is not None
+        and other.formula.kind is FormulaKind.SHARED
+        and other.formula.group == formula.group
+    }
+
+
+def rejoin_groups(sheet: Sheet, originals: dict[tuple[int, int], Cell | None]) -> None:
+    """
+    Vuelve a unir las fórmulas compartidas que se separaron y que ya están como al principio.
+
+    originals son las celdas que cambiaron, como estaban. Un grupo del que cambió la celda que
+    guarda el texto se une entero o no se une.
+    """
+    groups: dict[int | None, dict[tuple[int, int], Cell]] = {}
+    for spot, cell in originals.items():
+        if cell and cell.formula and cell.formula.kind is FormulaKind.SHARED:
+            groups.setdefault(cell.formula.group, {})[spot] = cell
+    for group, cells in groups.items():
+        first = next((spot for spot, cell in cells.items() if cell.formula.text), None)
+        whole = first is not None
+        if first is None:
+            first = _first_of_group(sheet, group)
+            if first is None:
+                continue
+        text = (cells.get(first) or sheet.rows[first[0]][first[1]]).formula.text
+        back = {}
+        for spot, cell in cells.items():
+            now = sheet.cell(*spot)
+            own = Formula(translate(text, spot[0] - first[0], spot[1] - first[1]))
+            if now is not None and now.style == cell.style and now.formula in (own, cell.formula):
+                back[spot] = replace(cell, value=now.value)
+        if whole and len(back) < len(cells):
+            continue
+        for (row, column), cell in back.items():
+            sheet.rows[row][column] = cell
+
+
+def _first_of_group(sheet: Sheet, group: int | None) -> tuple[int, int] | None:
+    """La celda que guarda el texto de un grupo compartido."""
+    for row, cells in sheet.rows.items():
+        for column, cell in cells.items():
+            found = cell.formula
+            if found and found.kind is FormulaKind.SHARED and found.text and found.group == group:
+                return row, column
+    return None
+
+
+def own_formula(sheet: Sheet, row: int, column: int) -> Formula | None:
+    """La fórmula de una celda con su propio texto, también si es de un grupo compartido."""
+    cell = sheet.cell(row, column)
+    if cell is None or cell.formula is None or cell.formula.kind is not FormulaKind.SHARED:
+        return cell.formula if cell else None
+    if cell.formula.text:
+        return Formula(cell.formula.text)
+    first = _first_of_group(sheet, cell.formula.group)
+    if first is None:
+        return None
+    text = sheet.rows[first[0]][first[1]].formula.text
+    return Formula(translate(text, row - first[0], column - first[1]))
+
+
+def _check_position(sheet: Sheet, row: int, column: int, blocks: list[Area]) -> None:
     if not (1 <= row <= MAX_ROW and 1 <= column <= MAX_COLUMN):
         raise EditError("Esa celda no existe en la hoja.")
     spot = Area(row, column, row, column)
@@ -57,12 +140,12 @@ def _check_position(sheet: Sheet, row: int, column: int) -> None:
                 f"La celda es del encabezado o de los totales de la tabla {table.area}, "
                 "que todavía no se pueden editar."
             )
-    for area in _blocks(sheet):
+    for area in blocks:
         if area.overlaps(spot) and (area.top, area.left) != (area.bottom, area.right):
             raise EditError(f"No se puede cambiar parte de la matriz {area}.")
 
 
-def _blocks(sheet: Sheet) -> list[Area]:
+def blocks_of(sheet: Sheet) -> list[Area]:
     """Áreas que se calculan juntas: matrices y tablas de datos."""
     kinds = (FormulaKind.ARRAY, FormulaKind.DATA_TABLE)
     return [
@@ -93,11 +176,8 @@ def _is_number(content: object) -> bool:
 def _split_group(sheet: Sheet, row: int, column: int, master: Formula) -> set[tuple[int, int]]:
     """Da a cada celda del grupo su propia fórmula. Los valores no cambian."""
     changes = {}
-    for other_row, other_column, cell in sheet.cells_in(master.area or Area(1, 1, 0, 0)):
-        formula = cell.formula
-        if formula is None or formula.kind is not FormulaKind.SHARED:
-            continue
-        if formula.group != master.group or (other_row, other_column) == (row, column):
+    for (other_row, other_column), cell in shared_group(sheet, row, column).items():
+        if (other_row, other_column) == (row, column):
             continue
         try:
             text = translate(master.text, other_row - row, other_column - column)

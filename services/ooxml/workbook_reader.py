@@ -83,6 +83,11 @@ def workbook_part(package: Package) -> str:
     return target
 
 
+def styles_part(package: Package) -> str | None:
+    """Nombre de la parte con los formatos de celda, si la hay."""
+    return _target(read_relations(package, workbook_part(package)), "styles")
+
+
 def _saved_at(package: Package) -> datetime | None:
     """La fecha del último guardado. Si falta o está mal escrita, el libro se abre igual."""
     kinds = {relation.kind: relation.target for relation in read_relations(package).values()}

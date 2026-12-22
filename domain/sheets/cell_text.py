@@ -20,7 +20,7 @@ from domain.sheets.styles import CellStyle
 _GENERAL = "General"
 _HASH = "#"
 # Del 1 de enero de 1900 al de 1904, contando el 29 de febrero de 1900 que Excel inventa.
-_DAYS_TO_1904 = 1462
+DAYS_TO_1904 = 1462
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,7 +44,7 @@ def cell_text(value: Value, style: CellStyle, width: int, uses_1904: bool = Fals
     if isinstance(value, CellError):
         # Ni ;;; esconde un error.
         return _fitted(CellText(ERROR_TEXTS.get(value.code, value.code)), style, font, width)
-    parsed = _parsed(style)
+    parsed = parsed_format(style)
     if isinstance(value, str):
         return _split(*write_value(value, parsed))
     if isinstance(value, bool):
@@ -61,7 +61,7 @@ def format_code(style: CellStyle) -> str:
     return style.number_format
 
 
-def _parsed(style: CellStyle) -> FormatCode:
+def parsed_format(style: CellStyle) -> FormatCode:
     try:
         return parse_format(to_local(format_code(style)) or _GENERAL)
     except FormatError:
@@ -80,7 +80,7 @@ def _number(
     try:
         text, section = write_value(value, parsed)
         if uses_1904 and section is not None and section.is_date:
-            text, section = write_value(value + _DAYS_TO_1904, parsed)
+            text, section = write_value(value + DAYS_TO_1904, parsed)
     except FormatError:
         # Una fecha negativa, o un número que ninguna sección acepta, llena la celda.
         return CellText(_HASH * _room(font, width))

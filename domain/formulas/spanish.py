@@ -24,7 +24,7 @@ ERROR_TEXTS = {
     "#REF!": "#¡REF!",
     "#VALUE!": "#¡VALOR!",
 }
-_ERROR_CODES = {shown: code for code, shown in ERROR_TEXTS.items()}
+ERROR_CODES = {shown: code for code, shown in ERROR_TEXTS.items()}
 
 # Excel guarda 15 cifras, y al pasar a texto escribe hasta 18 decimales sin exponente.
 DIGITS = 15
@@ -108,8 +108,8 @@ def criterion_to_engine(text: str) -> str:
     logical = text_to_logical(rest)
     if logical is not None:
         return operator + str(logical).upper()
-    if rest.upper() in _ERROR_CODES:
-        return operator + _ERROR_CODES[rest.upper()]
+    if rest.upper() in ERROR_CODES:
+        return operator + ERROR_CODES[rest.upper()]
     number = text_to_number(rest)
     if number is not None:
         return operator + (str(int(number)) if number.is_integer() else repr(number))

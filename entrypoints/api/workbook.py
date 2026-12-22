@@ -10,12 +10,22 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.desk import DeskError, WorkbookDesk
-from app.workbooks import WorkbookFileError
+from app.workbooks import EditError, WorkbookFileError
 from domain.sheets.references import Area
 
 
 class OpenRequest(BaseModel):
     path: str
+
+
+class CellRequest(BaseModel):
+    row: int
+    column: int
+    text: str
+
+
+class AreaRequest(BaseModel):
+    area: str
 
 
 def workbook_router(desk: WorkbookDesk) -> APIRouter:
@@ -48,13 +58,41 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
 
     @router.get("/api/workbook/sheets/{index}/cells")
     def cells(index: int, area: str) -> dict:
-        try:
-            wanted = Area.parse(area)
-        except ValueError as exc:
-            raise DeskError("El rango pedido no es válido.") from exc
-        return {"cells": [asdict(cell) for cell in desk.cells(index, wanted)]}
+        return {"cells": [asdict(cell) for cell in desk.cells(index, _area(area))]}
+
+    @router.get("/api/workbook/sheets/{index}/entry")
+    def entry(index: int, cell: str) -> dict:
+        spot = _area(cell)
+        return asdict(desk.entry(index, spot.top, spot.left))
+
+    @router.post("/api/workbook/sheets/{index}/edit")
+    def edit(index: int, body: CellRequest) -> dict:
+        return asdict(desk.edit(index, body.row, body.column, body.text))
+
+    @router.post("/api/workbook/sheets/{index}/clear")
+    def clear(index: int, body: AreaRequest) -> dict:
+        return asdict(desk.clear(index, _area(body.area)))
+
+    @router.post("/api/workbook/undo")
+    def undo() -> dict:
+        return asdict(desk.undo())
+
+    @router.post("/api/workbook/redo")
+    def redo() -> dict:
+        return asdict(desk.redo())
+
+    @router.post("/api/workbook/save")
+    def save() -> dict:
+        return asdict(desk.save())
 
     return router
+
+
+def _area(text: str) -> Area:
+    try:
+        return Area.parse(text)
+    except ValueError as exc:
+        raise DeskError("El rango pedido no es válido.") from exc
 
 
 def add_error_answers(api: FastAPI) -> None:
@@ -62,5 +100,6 @@ def add_error_answers(api: FastAPI) -> None:
 
     @api.exception_handler(WorkbookFileError)
     @api.exception_handler(DeskError)
+    @api.exception_handler(EditError)
     def explain(_request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse({"detail": str(exc)}, status_code=400)

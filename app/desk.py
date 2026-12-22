@@ -5,10 +5,11 @@ from __future__ import annotations
 import logging
 import threading
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from app.cell_look import StyleView, style_views
-from app.workbooks import OpenWorkbook, open_workbook
+from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
 from domain.sheets.cell_text import cell_text
 from domain.sheets.cells import Cell, CellError, RowFormat, Sheet, Value
 from domain.sheets.display import (
@@ -17,7 +18,10 @@ from domain.sheets.display import (
     default_row_pixels,
     height_pixels,
 )
+from domain.sheets.editing import own_formula
+from domain.sheets.entry import entry_text, formula_text, read_entry
 from domain.sheets.fonts import FontMeasure, measure
+from domain.sheets.history import Cells, Change, History
 from domain.sheets.references import Area
 from domain.sheets.workbook import Visibility
 
@@ -41,10 +45,40 @@ class SheetTab:
 
 
 @dataclass(frozen=True, slots=True)
+class EditState:
+    unsaved: bool
+    can_undo: bool
+    can_redo: bool
+
+
+@dataclass(frozen=True, slots=True)
 class BookView:
     name: str
     path: str
     tabs: list[SheetTab]
+    state: EditState
+
+
+@dataclass(frozen=True, slots=True)
+class Edited:
+    """
+    Qué dejó un cambio: en qué hojas cambió algo y qué área tocó, para mostrarla. sheet y area
+    son None si no cambió nada. styles es cuántos estilos tiene ya el libro.
+    """
+
+    sheets: list[int]
+    sheet: int | None
+    area: Area | None
+    styles: int
+    state: EditState
+
+
+@dataclass(frozen=True, slots=True)
+class CellEntry:
+    """Lo que muestra la barra. note dice por qué la suite no calcula la fórmula."""
+
+    text: str
+    note: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +144,7 @@ class WorkbookDesk:
         # El libro con que se lanzó la ventana. Lo abre ella, y así un error se ve en la pantalla.
         self.requested = requested
         self._book: OpenWorkbook | None = None
+        self._history = History()
         self._lock = threading.Lock()
 
     def open(self, path: Path) -> BookView:
@@ -117,12 +152,13 @@ class WorkbookDesk:
         book = open_workbook(path)
         with self._lock:
             self._book = book
+            self._history = History()
             self.requested = None
-            return _book_view(book)
+            return self._view(book)
 
     def current(self) -> BookView | None:
         with self._lock:
-            return _book_view(self._book) if self._book else None
+            return self._view(self._book) if self._book else None
 
     def layout(self, index: int) -> SheetLayout:
         with self._lock:
@@ -146,6 +182,101 @@ class WorkbookDesk:
             changed = self._open_book().recalculate()
         return sorted(index for index, positions in changed.items() if positions)
 
+    def entry(self, index: int, row: int, column: int) -> CellEntry:
+        """Lo que muestra la barra de una celda, listo para editarlo."""
+        with self._lock:
+            book, sheet = self._open_book(), self._sheet(index)
+            text = _entry_text(book, sheet, row, column)
+            return CellEntry(text, book.why_not_calculated(index, row, column))
+
+    def edit(self, index: int, row: int, column: int, text: str) -> Edited:
+        """Escribe en una celda y recalcula. EditError si Excel no admitiría lo escrito."""
+        with self._lock:
+            book, sheet = self._open_book(), self._sheet(index)
+            if text == _entry_text(book, sheet, row, column):
+                # Volver a guardar una fórmula igual podría cambiar cómo está escrita.
+                return self._edited(book, [], None)
+            style = sheet.style_at(row, column)
+            uses_1904 = book.info.uses_1904_dates
+            found = read_entry(text, book.info.styles[style], date.today(), uses_1904)
+            if found.number_format is not None:
+                style = book.style_with_format(style, found.number_format)
+            return self._change(book, index, {(row, column): (found.content, style)})
+
+    def clear(self, index: int, area: Area) -> Edited:
+        """Borra el contenido del área; los estilos quedan."""
+        with self._lock:
+            book, sheet = self._open_book(), self._sheet(index)
+            filled = {
+                (row, column): (None, None)
+                for row, column, cell in sheet.cells_in(area)
+                if cell.value is not None or cell.formula is not None
+            }
+            return self._change(book, index, filled)
+
+    def undo(self) -> Edited:
+        with self._lock:
+            book, history = self._open_book(), self._history
+            if not history.done:
+                return self._edited(book, [], None)
+            change = history.done[-1]
+            edited = self._put(book, change, change.before)
+            history.undone.append(history.done.pop())
+            return self._edited(book, edited, change)
+
+    def redo(self) -> Edited:
+        with self._lock:
+            book, history = self._open_book(), self._history
+            if not history.undone:
+                return self._edited(book, [], None)
+            change = history.undone[-1]
+            edited = self._put(book, change, change.after)
+            history.done.append(history.undone.pop())
+            return self._edited(book, edited, change)
+
+    def save(self) -> EditState:
+        with self._lock:
+            book = self._open_book()
+            book.save()
+            return self._state(book)
+
+    def _change(self, book: OpenWorkbook, index: int, contents: dict) -> Edited:
+        change = book.change_cells(index, contents)
+        if not change.before:
+            return self._edited(book, [], None)
+        try:
+            sheets = _changed_sheets(book, index)
+        except WorkbookFileError:
+            # Si no se pudo calcular, el cambio no queda a medias.
+            book.put_cells(index, change.before)
+            raise
+        self._history.add(change)
+        return self._edited(book, sheets, change)
+
+    def _put(self, book: OpenWorkbook, change: Change, cells: Cells) -> list[int]:
+        book.put_cells(change.sheet, cells)
+        return _changed_sheets(book, change.sheet)
+
+    def _edited(self, book: OpenWorkbook, sheets: list[int], change: Change | None) -> Edited:
+        styles, state = len(book.info.styles), self._state(book)
+        if change is None:
+            return Edited(sheets, None, None, styles, state)
+        rows, columns = zip(*change.before, strict=True)
+        area = Area(min(rows), min(columns), max(rows), max(columns))
+        return Edited(sheets, change.sheet, area, styles, state)
+
+    def _state(self, book: OpenWorkbook) -> EditState:
+        history = self._history
+        return EditState(book.has_changes, bool(history.done), bool(history.undone))
+
+    def _view(self, book: OpenWorkbook) -> BookView:
+        tabs = [
+            SheetTab(index, sheet.name, sheet.has_cells)
+            for index, sheet in enumerate(book.info.sheets)
+            if sheet.visibility is Visibility.VISIBLE
+        ]
+        return BookView(book.path.name, str(book.path), tabs, self._state(book))
+
     def _open_book(self) -> OpenWorkbook:
         if self._book is None:
             raise DeskError("No hay un libro abierto.")
@@ -158,13 +289,18 @@ class WorkbookDesk:
         return book.sheet(index)
 
 
-def _book_view(book: OpenWorkbook) -> BookView:
-    tabs = [
-        SheetTab(index, sheet.name, sheet.has_cells)
-        for index, sheet in enumerate(book.info.sheets)
-        if sheet.visibility is Visibility.VISIBLE
-    ]
-    return BookView(book.path.name, str(book.path), tabs)
+def _changed_sheets(book: OpenWorkbook, index: int) -> list[int]:
+    """Recalcula. Las hojas donde cambió algo, contando la editada."""
+    return sorted({index} | {i for i, positions in book.recalculate().items() if positions})
+
+
+def _entry_text(book: OpenWorkbook, sheet: Sheet, row: int, column: int) -> str:
+    formula = own_formula(sheet, row, column)
+    if formula is not None and formula.text:
+        return formula_text(formula.text)
+    cell = sheet.cell(row, column)
+    style = book.info.styles[sheet.style_at(row, column)]
+    return entry_text(cell.value if cell else None, style, book.info.uses_1904_dates)
 
 
 def _cell_views(book: OpenWorkbook, sheet: Sheet, area: Area) -> list[CellView]:

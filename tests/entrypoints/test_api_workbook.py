@@ -55,3 +55,23 @@ def test_errors_reach_the_window_with_their_message(client, tmp_path):
     assert "página web" in answer.json()["detail"]
     answer = client.get("/api/workbook/sheets/0/cells", params={"area": "nada"})
     assert (answer.status_code, answer.json()["detail"]) == (400, "El rango pedido no es válido.")
+
+
+def test_edit_undo_and_save_by_http(client, tmp_path):
+    path = tmp_path / "copia.xlsx"
+    path.write_bytes(BOOK.read_bytes())
+    client.post("/api/workbook/open", json={"path": str(path)})
+    body = {"row": 9, "column": 6, "text": "=SUMA(1;2)"}
+    edited = client.post("/api/workbook/sheets/0/edit", json=body).json()
+    assert edited["area"] == {"top": 9, "left": 6, "bottom": 9, "right": 6}
+    assert edited["state"] == {"unsaved": True, "can_undo": True, "can_redo": False}
+    entry = client.get("/api/workbook/sheets/0/entry", params={"cell": "F9"}).json()
+    assert entry == {"text": "=SUM(1;2)", "note": None}
+    assert client.post("/api/workbook/save").json()["unsaved"] is False
+    assert client.post("/api/workbook/undo").json()["state"]["can_redo"]
+    assert client.post("/api/workbook/redo").json()["sheet"] == 0
+    cleared = client.post("/api/workbook/sheets/0/clear", json={"area": "F9:F9"}).json()
+    assert cleared["sheets"] == [0]
+    answer = client.post("/api/workbook/sheets/0/edit", json={**body, "text": "=LARGO()"})
+    assert answer.status_code == 400
+    assert "Faltan argumentos" in answer.json()["detail"]

@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
 from app.calculation import Calculation, load_calculation
 from domain.formulas.inspection import linked_books_in
-from domain.sheets.cells import Formula, Sheet, Value
-from domain.sheets.editing import EditError, set_cell
+from domain.sheets.cells import Cell, Formula, Sheet, Value
+from domain.sheets.editing import (
+    EditError,
+    blocks_of,
+    own_formula,
+    rejoin_groups,
+    set_cell,
+    shared_group,
+)
+from domain.sheets.history import Cells, Change
 from domain.sheets.workbook import WorkbookInfo
 from services.files.workbook_files import (
     WorkbookFileError,
@@ -27,7 +36,14 @@ from services.ooxml.recalculation import (
 )
 from services.ooxml.sheet_reader import read_sheet
 from services.ooxml.sheet_writer import patch_sheet
-from services.ooxml.workbook_reader import read_shared_strings, read_tables, read_workbook_info
+from services.ooxml.styles_reader import BUILTIN_FORMATS
+from services.ooxml.styles_writer import add_number_formats
+from services.ooxml.workbook_reader import (
+    read_shared_strings,
+    read_tables,
+    read_workbook_info,
+    styles_part,
+)
 
 __all__ = ["EditError", "OpenWorkbook", "WorkbookFileError", "copy_workbook", "open_workbook"]
 
@@ -42,9 +58,11 @@ class OpenWorkbook:
         self._backed_up = False
         self._strings: list[str] | None = None
         self._sheets: dict[int, Sheet] = {}
-        # Celdas editadas desde el último guardado, por hoja.
-        self._changed: dict[int, set[tuple[int, int]]] = {}
-        self._formulas_moved = False
+        # Por hoja, las celdas que ya no están como en el paquete, con lo que él tiene.
+        self._saved: dict[int, Cells] = {}
+        # Estilos agregados: el que se copió y su formato de número, con la posición que recibió.
+        self._styles: dict[tuple[int, int], int] = {}
+        self._unsaved_styles: list[tuple[int, int]] = []
         # El motor carga el libro como se abrió, y después recibe las celdas editadas.
         self._opened = package
         self._calculation: Calculation | None = None
@@ -75,18 +93,84 @@ class OpenWorkbook:
 
     def set_cell(self, index: int, row: int, column: int, content: Value | Formula) -> None:
         """Edita una celda en memoria; EditError si no se puede. None borra su contenido."""
+        self.change_cells(index, {(row, column): (content, None)})
+
+    def change_cells(
+        self, index: int, contents: Mapping[tuple[int, int], tuple[Value | Formula, int | None]]
+    ) -> Change:
+        """
+        Edita varias celdas de una hoja, todas o ninguna. Cada una con su estilo; None conserva
+        el que tenía.
+        """
         if not self.info.sheets[index].has_cells:
             raise EditError("Una hoja de gráfico no tiene celdas.")
-        if isinstance(content, Formula) and content.text.strip():
-            self._check_formula(content.text)
+        sheet, before = self.sheet(index), {}
+        blocks = blocks_of(sheet)
+        try:
+            for (row, column), (content, style) in contents.items():
+                if isinstance(content, Formula) and content.text.strip():
+                    self._check_formula(content.text)
+                old = sheet.cell(row, column)
+                independent = _independent(sheet, row, column)
+                olds = {**shared_group(sheet, row, column), (row, column): old}
+                if set_cell(sheet, row, column, content, style, blocks):
+                    before[row, column] = independent
+                    self._track(index, olds)
+                    self._unsent.add((index, row, column))
+        except EditError:
+            self.put_cells(index, before)
+            raise
+        return Change(index, before, {spot: sheet.cell(*spot) for spot in before})
+
+    def put_cells(self, index: int, cells: Cells) -> None:
+        """Deja esas celdas tal cual, para deshacer o rehacer. None quita la celda."""
         sheet = self.sheet(index)
-        old = sheet.cell(row, column)
-        had_formula = old is not None and old.formula is not None
-        changed = set_cell(sheet, row, column, content)
-        if changed:
-            self._changed.setdefault(index, set()).update(changed)
-            self._formulas_moved |= had_formula != isinstance(content, Formula)
+        olds = {spot: sheet.cell(*spot) for spot in cells}
+        for (row, column), cell in cells.items():
+            if cell is None:
+                sheet.rows.get(row, {}).pop(column, None)
+            else:
+                sheet.rows.setdefault(row, {})[column] = cell
             self._unsent.add((index, row, column))
+        self._track(index, olds)
+        if index in self._saved:
+            rejoin_groups(sheet, self._saved[index])
+            self._track(index, {})
+
+    def _track(self, index: int, olds: Cells) -> None:
+        """
+        Anota lo que ya no está como en el paquete, y olvida lo que volvió a estarlo. Sin olds
+        revisa todo lo anotado.
+        """
+        saved, sheet = self._saved.setdefault(index, {}), self.sheet(index)
+        for spot, old in olds.items():
+            saved.setdefault(spot, old)
+        for spot in list(olds or saved):
+            if _is_same(saved[spot], sheet.cell(*spot)):
+                del saved[spot]
+        if not saved:
+            del self._saved[index]
+
+    def style_with_format(self, style: int, number_format: int) -> int:
+        """Posición de un estilo igual a ese, con otro formato de número de fábrica."""
+        if (style, number_format) in self._styles:
+            return self._styles[style, number_format]
+        if styles_part(self._package) is None:
+            return style
+        styles = self.info.styles
+        # El libro puede haber redefinido ese número.
+        same = next((item for item in styles if item.number_format_id == number_format), None)
+        code = same.number_format if same else BUILTIN_FORMATS.get(number_format, "General")
+        new = replace(
+            styles[style],
+            number_format_id=number_format,
+            number_format=code,
+            number_format_is_builtin=same is None or same.number_format_is_builtin,
+        )
+        self.info = replace(self.info, styles=(*styles, new))
+        self._styles[style, number_format] = len(styles)
+        self._unsaved_styles.append((style, number_format))
+        return len(styles)
 
     def _check_formula(self, text: str) -> None:
         """EditError si, con esa fórmula guardada, Excel no abriría el libro."""
@@ -103,7 +187,7 @@ class OpenWorkbook:
             if self._calculation is None:
                 self._calculation = self._start_calculation()
             for index, row, column in self._unsent:
-                cell = self._sheets[index].rows[row][column]
+                cell = self._sheets[index].cell(row, column) or Cell()
                 self._calculation.edit(index, row, column, cell)
         except (FormulaEngineError, PackageError) as exc:
             raise WorkbookFileError(f"No se pudo calcular {self.path.name}: {exc}.") from exc
@@ -121,6 +205,15 @@ class OpenWorkbook:
         except FormulaEngineError as exc:
             raise WorkbookFileError(f"No se pudo calcular {self.path.name}: {exc}.") from exc
 
+    def why_not_calculated(self, index: int, row: int, column: int) -> str | None:
+        """Por qué el resultado de una fórmula no es de la suite; None si lo es."""
+        if self._calculation is None:
+            return None
+        if (index, (row, column)) in self._calculation.circular:
+            return "La fórmula depende de sí misma: conserva el valor que tenía."
+        reason = self._calculation.kept.get(index, {}).get((row, column))
+        return reason and f"La suite no la calcula ({reason}): muestra el último valor guardado."
+
     def _start_calculation(self) -> Calculation:
         edited = {index for index, _, _ in self._unsent}
         sheets = {
@@ -132,7 +225,7 @@ class OpenWorkbook:
 
     @property
     def has_changes(self) -> bool:
-        return bool(self._changed)
+        return bool(self._saved)
 
     def save(self) -> None:
         """Guarda sobre el mismo archivo, con respaldo. Sin ediciones no toca el disco."""
@@ -153,8 +246,8 @@ class OpenWorkbook:
 
     def _mark_saved(self, package: Package) -> None:
         self._package = package
-        self._changed.clear()
-        self._formulas_moved = False
+        self._saved.clear()
+        self._unsaved_styles.clear()
 
     def _patched(self, target: Path) -> Package:
         """El paquete con las ediciones puestas. El que está abierto no cambia."""
@@ -165,16 +258,42 @@ class OpenWorkbook:
 
     def _apply_changes(self) -> Package:
         package = Package(dict(self._package.parts))
-        for index, positions in self._changed.items():
+        moved = False
+        for index, saved in self._saved.items():
             name, sheet = self.info.sheets[index].part, self._sheets[index]
             part = package.parts[name]
-            cells = {(row, column): sheet.rows[row][column] for row, column in positions}
+            # Una celda que se quitó queda vacía: el archivo aún la tiene.
+            cells = {spot: sheet.cell(*spot) or Cell(style=sheet.style_at(*spot)) for spot in saved}
             package.parts[name] = replace(part, data=patch_sheet(part.data, cells))
-        if self._formulas_moved:
+            moved |= any(_has_formula(saved[spot]) != _has_formula(cells[spot]) for spot in saved)
+        if self._unsaved_styles and (name := styles_part(package)):
+            part = package.parts[name]
+            data = add_number_formats(part.data, self._unsaved_styles)
+            package.parts[name] = replace(part, data=data)
+        if moved:
             drop_calculation_chain(package)
-        if self._changed and has_formulas(package):
+        if self._saved and has_formulas(package):
             request_recalculation(package)
         return package
+
+
+def _has_formula(cell: Cell | None) -> bool:
+    return cell is not None and cell.formula is not None
+
+
+def _independent(sheet: Sheet, row: int, column: int) -> Cell | None:
+    """La celda con su propia fórmula: deshacer no puede contar con que su grupo siga ahí."""
+    cell = sheet.cell(row, column)
+    return cell and replace(cell, formula=own_formula(sheet, row, column))
+
+
+def _is_same(old: Cell | None, new: Cell | None) -> bool:
+    """Si en el archivo quedarían iguales: de una fórmula no se escribe el resultado."""
+    if old is None or new is None:
+        return old is new
+    if old.formula is not None:
+        return (old.formula, old.style) == (new.formula, new.style)
+    return old == new and type(old.value) is type(new.value)
 
 
 def open_workbook(path: Path) -> OpenWorkbook:

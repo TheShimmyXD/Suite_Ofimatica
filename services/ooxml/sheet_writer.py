@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from xml.sax.saxutils import escape
 
-from domain.sheets.cells import Cell, CellError
+from domain.sheets.cells import Cell, CellError, FormulaKind
 from domain.sheets.references import Area, column_letters, column_number
 from services.ooxml.package import PackageError
 from services.ooxml.xml_names import MAIN
@@ -55,7 +55,10 @@ def _content(prefix: str, cell: Cell) -> tuple[str, str]:
     """Tipo de la celda (vacío si es un número) y lo que va dentro."""
     value, formula = cell.value, ""
     if cell.formula is not None:
-        formula = f"<{prefix}f>{_text(cell.formula.text)}</{prefix}f>"
+        array = ""
+        if cell.formula.kind is FormulaKind.ARRAY:
+            array = f' t="array" ref="{cell.formula.area}"'
+        formula = f"<{prefix}f{array}>{_text(cell.formula.text)}</{prefix}f>"
     if value is None:
         return "", formula
     if isinstance(value, str):

@@ -16,4 +16,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Recálculo de lo que depende de cada celda editada, con las referencias circulares como en Excel.
 - Las fórmulas que la suite no calcula conservan su texto y su valor al guardar, y se rechaza la que
   impediría a Excel abrir el libro, con un mensaje que dice qué corregir.
+- Fórmulas y valores escritos como en el Excel en español: `=SUMA(A1;2,5)`, `=SUM(A1;2,5)`, fechas,
+  horas, pesos y porcentajes, que toman su formato.
+- Deshacer, rehacer, borrar un rango y guardar, por la API local; la ventana aún no los muestra.
 - Ventana que abre un libro y muestra sus hojas, en tema claro u oscuro: `main.py ventana`.
