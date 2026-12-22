@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Axis } from "./axis";
-import { stripsOf } from "./panes";
+import { indexAt, scrollToShow, stripsOf } from "./panes";
 
 // 100 filas de 20 píxeles, con un encabezado de 22 y una vista de 222.
 const axis = new Axis(100, 20, []);
@@ -31,5 +31,29 @@ describe("stripsOf", () => {
 
   it("si lo fijo no cabe, solo se ve lo fijo", () => {
     expect(strips(50, 0)).toEqual([{ first: 1, last: 11, from: 22, to: 222 }]);
+  });
+});
+
+describe("indexAt", () => {
+  it("lo fijo no cuenta el desplazamiento y lo demás sí", () => {
+    expect([indexAt(axis, 2, 100, 30), indexAt(axis, 2, 100, 45)]).toEqual([2, 8]);
+  });
+
+  it("al arrastrar por encima del borde sigue hacia lo que no se ve", () => {
+    expect(indexAt(axis, 0, 100, -10)).toBe(5);
+  });
+});
+
+describe("scrollToShow", () => {
+  // Caben 200 píxeles; con dos filas fijas quedan 160 para las demás.
+  it("no se mueve si ya se ve, y si no, lo justo", () => {
+    expect(scrollToShow(axis, 0, 5, 40, 200)).toBe(40);
+    expect(scrollToShow(axis, 0, 12, 0, 200)).toBe(40);
+    expect(scrollToShow(axis, 0, 2, 100, 200)).toBe(20);
+  });
+
+  it("con filas fijas deja la elegida debajo de ellas", () => {
+    expect(scrollToShow(axis, 2, 3, 100, 200)).toBe(0);
+    expect(scrollToShow(axis, 2, 1, 100, 200)).toBe(100);
   });
 });

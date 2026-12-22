@@ -6,3 +6,8 @@ export function columnLetters(column: number): string {
   }
   return letters;
 }
+
+/** El nombre de una celda: fila 3 y columna 2 es B3. */
+export function cellName(row: number, column: number): string {
+  return `${columnLetters(column)}${row}`;
+}

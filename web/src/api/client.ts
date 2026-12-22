@@ -1,11 +1,14 @@
 // El único lugar que habla con el Python.
-import { columnLetters } from "../shared/references";
+import { cellName } from "../shared/references";
 import type {
   ApiSession,
   Area,
   BookView,
+  CellEntry,
   CellView,
   CurrentBook,
+  Edited,
+  EditState,
   SheetLayout,
   StyleView,
 } from "./types";
@@ -52,6 +55,9 @@ async function request<T>(session: ApiSession, path: string, body?: unknown): Pr
   return (await response.json()) as T;
 }
 
+const rangeName = (area: Area) =>
+  `${cellName(area.top, area.left)}:${cellName(area.bottom, area.right)}`;
+
 export const workbookApi = {
   current: (session: ApiSession) => request<CurrentBook>(session, ""),
   open: (session: ApiSession, path: string) => request<BookView>(session, "/open", { path }),
@@ -62,9 +68,17 @@ export const workbookApi = {
     (await request<{ styles: StyleView[] }>(session, "/styles")).styles,
   layout: (session: ApiSession, sheet: number) => request<SheetLayout>(session, `/sheets/${sheet}`),
   cells: async (session: ApiSession, sheet: number, area: Area) => {
-    const first = `${columnLetters(area.left)}${area.top}`;
-    const last = `${columnLetters(area.right)}${area.bottom}`;
-    const path = `/sheets/${sheet}/cells?area=${first}:${last}`;
+    const path = `/sheets/${sheet}/cells?area=${rangeName(area)}`;
     return (await request<{ cells: CellView[] }>(session, path)).cells;
   },
+  /** Lo que muestra la barra de una celda, listo para editarlo. */
+  entry: (session: ApiSession, sheet: number, row: number, column: number) =>
+    request<CellEntry>(session, `/sheets/${sheet}/entry?cell=${cellName(row, column)}`),
+  edit: (session: ApiSession, sheet: number, row: number, column: number, text: string) =>
+    request<Edited>(session, `/sheets/${sheet}/edit`, { row, column, text }),
+  clear: (session: ApiSession, sheet: number, area: Area) =>
+    request<Edited>(session, `/sheets/${sheet}/clear`, { area: rangeName(area) }),
+  undo: (session: ApiSession) => request<Edited>(session, "/undo", {}),
+  redo: (session: ApiSession) => request<Edited>(session, "/redo", {}),
+  save: (session: ApiSession) => request<EditState>(session, "/save", {}),
 };

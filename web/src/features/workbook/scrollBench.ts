@@ -76,7 +76,8 @@ class ScrollBench {
       const start = performance.now();
       const response = await send(input, init);
       const url = input instanceof Request ? input.url : String(input);
-      const sheet = Number(/sheets\/(\d+)/.exec(url)?.[1]);
+      // La ruta que termina en la hoja es la de sus medidas.
+      const sheet = Number(/sheets\/(\d+)$/.exec(url)?.[1]);
       const first = /area=([A-Z]+\d+):/.exec(url)?.[1];
       if (first !== undefined) {
         void response

@@ -1,0 +1,120 @@
+// Lo elegido en la hoja y cómo se mueve con el teclado. Sin React ni píxeles.
+import type { Area } from "../../api/types";
+import type { Axis } from "./axis";
+import type { Hit } from "./panes";
+
+export interface Cell {
+  row: number;
+  column: number;
+}
+
+export interface Selection {
+  /** Donde empezó: la celda activa sale de ella. */
+  anchor: Cell;
+  /** La esquina opuesta del rango. */
+  corner: Cell;
+  /** Filas o columnas enteras: no crece con las combinadas que toca. */
+  whole?: boolean;
+  /** Columna donde empezó una fila escrita con Tab: Enter vuelve a ella. */
+  tabStart?: number;
+}
+
+/** Lo que hace falta de una hoja para moverse por ella. */
+export interface Ground {
+  rows: Axis;
+  columns: Axis;
+  merged: Area[];
+}
+
+export const selectionAt = (cell: Cell): Selection => ({ anchor: cell, corner: cell });
+
+/** La combinada que tapa la celda, o ella sola. */
+export function areaAt(merged: Area[], { row, column }: Cell): Area {
+  const found = merged.find(
+    ({ top, left, bottom, right }) =>
+      top <= row && row <= bottom && left <= column && column <= right,
+  );
+  return found ?? { top: row, left: column, bottom: row, right: column };
+}
+
+/** Donde se escribe: en una combinada, su primera celda. */
+export function activeCell(merged: Area[], selection: Selection): Cell {
+  const { top, left } = areaAt(merged, selection.anchor);
+  return { row: top, column: left };
+}
+
+/** El rango elegido. Como en Excel, crece hasta no cortar ninguna combinada. */
+export function rangeOf(merged: Area[], { anchor, corner, whole }: Selection): Area {
+  let range = {
+    top: Math.min(anchor.row, corner.row),
+    left: Math.min(anchor.column, corner.column),
+    bottom: Math.max(anchor.row, corner.row),
+    right: Math.max(anchor.column, corner.column),
+  };
+  for (let grew = !whole; grew;) {
+    grew = false;
+    for (const area of merged) {
+      const next = union(range, area);
+      if (overlaps(range, area) && !same(next, range)) {
+        range = next;
+        grew = true;
+      }
+    }
+  }
+  return range;
+}
+
+/** La celda a tantos pasos. Salta lo oculto y sale entera de una combinada. */
+export function moved(ground: Ground, from: Cell, down: number, right: number): Cell {
+  const area = areaAt(ground.merged, from);
+  return {
+    row: step(ground.rows, from.row, area.top, area.bottom, down),
+    column: step(ground.columns, from.column, area.left, area.right, right),
+  };
+}
+
+function step(axis: Axis, from: number, first: number, last: number, by: number): number {
+  if (by === 0) {
+    return from;
+  }
+  const toward = Math.sign(by);
+  let index = Math.min(Math.max((by < 0 ? first : last) + by, 1), axis.count);
+  while (index >= 1 && index <= axis.count && axis.size(index) === 0) {
+    index += toward;
+  }
+  // Si hasta el borde todo está oculto, se queda donde estaba.
+  return index < 1 || index > axis.count ? from : index;
+}
+
+/** Lo que se elige con un clic; con extend, hasta dónde llega el rango que ya había. */
+export function pointed(ground: Ground, now: Selection, hit: Hit, extend: boolean): Selection {
+  const { rows, columns } = ground;
+  const first = { row: hit.row ?? 1, column: hit.column ?? 1 };
+  if (hit.row === null || hit.column === null) {
+    const corner = { row: hit.row ?? rows.count, column: hit.column ?? columns.count };
+    return { anchor: extend ? now.anchor : first, corner, whole: true };
+  }
+  return extend ? { anchor: now.anchor, corner: first } : selectionAt(first);
+}
+
+const same = (one: Area, other: Area) =>
+  one.top === other.top &&
+  one.left === other.left &&
+  one.bottom === other.bottom &&
+  one.right === other.right;
+
+const union = (one: Area, other: Area): Area => ({
+  top: Math.min(one.top, other.top),
+  left: Math.min(one.left, other.left),
+  bottom: Math.max(one.bottom, other.bottom),
+  right: Math.max(one.right, other.right),
+});
+
+export function overlaps(one: Area, other: Area): boolean {
+  return (
+    one.top <= other.bottom &&
+    one.bottom >= other.top &&
+    one.left <= other.right &&
+    one.right >= other.left
+  );
+}

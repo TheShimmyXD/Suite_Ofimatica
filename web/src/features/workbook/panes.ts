@@ -49,7 +49,7 @@ export function stripsOf(
   end: number,
 ): Strip[] {
   const strips: Strip[] = [];
-  const edge = frozen > 0 ? axis.start(frozen) + axis.size(frozen) : 0;
+  const edge = edgeOf(axis, frozen);
   if (edge > 0) {
     const last = Math.min(frozen, axis.at(end - head));
     strips.push(strip(axis, 1, last, head, head, Math.min(head + edge, end)));
@@ -68,6 +68,60 @@ export function panesOf(view: View): Pane[] {
   return stripsOf(rows, layout.frozen_rows, view.scrollTop, HEAD_HEIGHT, view.height).flatMap(
     (down) => across.map((side) => ({ rows: down, columns: side })),
   );
+}
+
+/** El rectángulo de un área en la pantalla, con el desplazamiento de ese panel. */
+export function boxOf({ rows, columns }: Pick<View, "rows" | "columns">, pane: Pane, area: Area) {
+  const left = columns.start(area.left) + pane.columns.shift;
+  const top = rows.start(area.top) + pane.rows.shift;
+  const right = columns.start(area.right) + columns.size(area.right) + pane.columns.shift;
+  const bottom = rows.start(area.bottom) + rows.size(area.bottom) + pane.rows.shift;
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+/** Dónde se hizo clic. null en un eje es que fue sobre su encabezado. */
+export interface Hit {
+  row: number | null;
+  column: number | null;
+}
+
+/** Lo que hay en un punto de la pantalla, contado desde la esquina de la cuadrícula. */
+export function hitAt(view: View, x: number, y: number): Hit {
+  const { rows, columns, layout, scrollTop, scrollLeft } = view;
+  const [right, down] = [x - HEAD_WIDTH, y - HEAD_HEIGHT];
+  return {
+    row: down < 0 ? null : indexAt(rows, layout.frozen_rows, scrollTop, down),
+    column: right < 0 ? null : indexAt(columns, layout.frozen_columns, scrollLeft, right),
+  };
+}
+
+/** Fuera de la vista sigue contando: al arrastrar más allá del borde, la hoja se desplaza. */
+export function indexAt(axis: Axis, frozen: number, scroll: number, pixel: number): number {
+  const isFixed = frozen > 0 && pixel < edgeOf(axis, frozen);
+  return axis.at(isFixed ? pixel : pixel + scroll);
+}
+
+/** El desplazamiento más cercano al actual con el que se ve esa fila o columna. */
+export function scrollToShow(
+  axis: Axis,
+  frozen: number,
+  index: number,
+  scroll: number,
+  room: number,
+): number {
+  if (index <= frozen) {
+    return scroll;
+  }
+  const edge = edgeOf(axis, frozen);
+  const start = axis.start(index) - edge;
+  const enough = start + axis.size(index) - (room - edge);
+  // Si no cabe entera, manda su comienzo.
+  return Math.min(start, Math.max(scroll, enough));
+}
+
+/** Dónde termina lo fijo de un eje, en píxeles. */
+function edgeOf(axis: Axis, frozen: number): number {
+  return frozen > 0 ? axis.start(frozen) + axis.size(frozen) : 0;
 }
 
 export function areaOf({ rows, columns }: Pane): Area {

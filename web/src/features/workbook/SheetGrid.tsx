@@ -1,112 +1,158 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import type { SheetLayout, StyleView } from "../../api/types";
 import type { Theme } from "../../shared/theme/useTheme";
 import { axesOf } from "./axis";
-import { BLOCK_COLUMNS, BLOCK_ROWS, type CellStore } from "./cellStore";
-import { isInSight, paintSheet, type Scene } from "./paintSheet";
-import { areaOf, HEAD_HEIGHT, HEAD_WIDTH, type Pane } from "./panes";
+import type { CellStore } from "./cellStore";
+import { HEAD_HEIGHT, HEAD_WIDTH, hitAt, scrollToShow, type Hit } from "./panes";
+import { areaAt } from "./selection";
+import type { CellEditing } from "./useCellEditing";
+import { useSheetPainter } from "./useSheetPainter";
 
 interface Props {
   layout: SheetLayout;
   styles: StyleView[];
   store: CellStore;
   theme: Theme;
+  editing: CellEditing;
 }
 
-/** Pide lo que se ve y después un bloque alrededor: al desplazarse ya está. */
-function requestCells(store: CellStore, layout: SheetLayout, panes: Pane[]): void {
-  const areas = panes.map(areaOf);
-  areas.forEach((area) => store.request(area));
-  for (const { top, left, bottom, right } of layout.merged) {
-    // El contenido de una combinada está en su primera celda, que puede quedar fuera de la vista.
-    if (
-      areas.some((a) => top <= a.bottom && bottom >= a.top && left <= a.right && right >= a.left)
-    ) {
-      store.request({ top, left, bottom: top, right: left });
-    }
-  }
-  for (const { top, left, bottom, right } of areas) {
-    store.request({
-      top: top - BLOCK_ROWS,
-      left: left - BLOCK_COLUMNS,
-      bottom: Math.min(bottom + BLOCK_ROWS, Math.max(layout.rows, bottom)),
-      right: Math.min(right + BLOCK_COLUMNS, Math.max(layout.columns, right)),
-    });
-  }
-}
-
-/** Las cuatro formas de Carlito. En las pruebas no hay fuentes que cargar. */
-function loadFonts(): Promise<unknown> {
-  const looks = ["", "bold ", "italic ", "italic bold "];
-  return Promise.all(looks.map((look) => document.fonts?.load(`${look}14px Carlito`)));
-}
-
-/** La hoja: un área que se desplaza y un canvas fijo encima que pinta solo lo que se ve. */
-export function SheetGrid({ layout, styles, store, theme }: Props) {
+/** La hoja: un área que se desplaza, un canvas que pinta lo que se ve y, encima, el editor. */
+export function SheetGrid({ layout, styles, store, theme, editing }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
+  const marks = useRef<HTMLCanvasElement>(null);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  // Hasta dónde va el arrastre; null si el botón no está oprimido.
+  const drag = useRef<Hit | null>(null);
   const { rows, columns } = useMemo(() => axesOf(layout), [layout]);
+  const { draft, range, active, selection } = editing;
 
+  useSheetPainter(
+    { box, paper, marks, editor },
+    { rows, columns, layout, styles, store, theme },
+    { range, active: areaAt(layout.merged, active), text: draft?.text ?? null },
+  );
+
+  // Lo elegido siempre a la vista. Con filas o columnas enteras la hoja no se mueve.
+  const { corner, whole } = selection;
+  const isOpen = draft !== null;
+  const target = isOpen ? active : corner;
+  const [row, column] = [target.row, target.column];
   useEffect(() => {
     const scroller = box.current;
-    const canvas = paper.current;
-    if (scroller === null || canvas === null) {
+    if (scroller === null || (whole && !isOpen)) {
       return;
     }
-    let pending = 0;
-    // Lo que está pintado; null si ya no sirve y hay que pintar todo.
-    let painted: Scene | null = null;
-    let panes: Pane[] = [];
-    const draw = () => {
-      pending = 0;
-      const scene = {
-        rows,
-        columns,
-        layout,
-        styles,
-        store,
-        scrollTop: Math.round(scroller.scrollTop),
-        scrollLeft: Math.round(scroller.scrollLeft),
-        width: scroller.clientWidth,
-        height: scroller.clientHeight,
-      };
-      panes = paintSheet(canvas, scene, painted);
-      painted = scene;
-      requestCells(store, layout, panes);
+    const { frozen_rows: fixedRows, frozen_columns: fixedColumns } = layout;
+    const { scrollTop, scrollLeft, clientWidth, clientHeight } = scroller;
+    const [width, height] = [clientWidth - HEAD_WIDTH, clientHeight - HEAD_HEIGHT];
+    scroller.scrollTop = scrollToShow(rows, fixedRows, row, scrollTop, height);
+    scroller.scrollLeft = scrollToShow(columns, fixedColumns, column, scrollLeft, width);
+  }, [rows, columns, layout, row, column, whole, isOpen]);
+
+  // Las teclas llegan siempre al editor, salvo cuando se escribe en la barra.
+  const inBar = draft?.place === "bar";
+  useEffect(() => {
+    if (!inBar) {
+      editor.current?.focus({ preventScroll: true });
+    }
+  }, [inBar, selection]);
+
+  // Al corregir, el cursor empieza al final.
+  const corrects = draft?.place === "cell" && draft.mode === "edit";
+  useEffect(() => {
+    const field = editor.current;
+    if (corrects && field !== null) {
+      field.setSelectionRange(field.value.length, field.value.length);
+    }
+  }, [corrects]);
+
+  /** null si el punto cae en una barra de desplazamiento. */
+  const hitOf = (event: PointerEvent<HTMLDivElement>, inside: boolean): Hit | null => {
+    const scroller = event.currentTarget;
+    const { clientWidth: width, clientHeight: height, scrollTop, scrollLeft } = scroller;
+    const corner = scroller.getBoundingClientRect();
+    const [x, y] = [event.clientX - corner.left, event.clientY - corner.top];
+    if (inside && (x >= width || y >= height)) {
+      return null;
+    }
+    return hitAt({ rows, columns, layout, scrollTop, scrollLeft, width, height }, x, y);
+  };
+
+  const press = (event: PointerEvent<HTMLDivElement>) => {
+    const hit = event.button === 0 ? hitOf(event, true) : null;
+    if (hit !== null) {
+      drag.current = hit;
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      editing.point(hit, event.shiftKey);
+    }
+  };
+
+  const dragTo = (event: PointerEvent<HTMLDivElement>) => {
+    const start = drag.current;
+    const hit = start && hitOf(event, false);
+    if (!start || !hit) {
+      return;
+    }
+    // Lo que empezó en un encabezado sigue siendo de filas o columnas enteras.
+    const next = {
+      row: start.row === null ? null : (hit.row ?? 1),
+      column: start.column === null ? null : (hit.column ?? 1),
     };
-    // Varios avisos en el mismo cuadro se pintan una sola vez.
-    const schedule = () => {
-      pending ||= requestAnimationFrame(draw);
-    };
-    const repaint = () => {
-      painted = null;
-      schedule();
-    };
-    const unsubscribe = store.subscribe((block) => {
-      if (isInSight(block, layout, panes)) {
-        repaint();
-      }
-    });
-    const observer = new ResizeObserver(schedule);
-    observer.observe(scroller);
-    scroller.addEventListener("scroll", schedule, { passive: true });
-    schedule();
-    // El canvas no espera a que cargue la letra: se pinta otra vez cuando llegue.
-    void loadFonts().then(repaint);
-    return () => {
-      cancelAnimationFrame(pending);
-      unsubscribe();
-      observer.disconnect();
-      scroller.removeEventListener("scroll", schedule);
-    };
-    // El tema no se usa aquí, pero al cambiar hay que repintar los encabezados.
-  }, [rows, columns, layout, styles, store, theme]);
+    if (next.row !== start.row || next.column !== start.column) {
+      drag.current = next;
+      editing.point(next, true);
+    }
+  };
+
+  const release = () => {
+    drag.current = null;
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Mientras se compone una letra con tilde, las teclas son del editor.
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+    const height = (box.current?.clientHeight ?? 0) - HEAD_HEIGHT;
+    const page = Math.max(Math.floor(height / (layout.row_size || 20)) - 1, 1);
+    if (editing.press(event, page)) {
+      event.preventDefault();
+    }
+  };
 
   return (
-    <div className="grid" ref={box} data-testid="grid">
-      <div style={{ width: HEAD_WIDTH + columns.total, height: HEAD_HEIGHT + rows.total }}>
-        <canvas ref={paper} />
+    <div className="sheet">
+      <div
+        className="grid"
+        ref={box}
+        data-testid="grid"
+        onPointerDown={press}
+        onPointerMove={dragTo}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onDoubleClick={() => void editing.begin("cell")}
+        // El editor no pierde el teclado al hacer clic en la hoja.
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        <div style={{ width: HEAD_WIDTH + columns.total, height: HEAD_HEIGHT + rows.total }}>
+          <canvas ref={paper} />
+        </div>
       </div>
+      <canvas className="marks" ref={marks} />
+      <textarea
+        className="editor"
+        ref={editor}
+        aria-label="Celda"
+        rows={1}
+        spellCheck={false}
+        value={draft?.text ?? ""}
+        onChange={(event) => editing.type(event.target.value, "cell")}
+        onKeyDown={onKeyDown}
+        onFocus={() => inBar && void editing.begin("cell")}
+        // Todavía no se pega en la hoja, solo dentro de lo que se escribe.
+        onPaste={(event) => draft === null && event.preventDefault()}
+      />
     </div>
   );
 }

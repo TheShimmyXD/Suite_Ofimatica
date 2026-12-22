@@ -1,0 +1,304 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+import { workbookApi } from "./api/client";
+import type { BookView, Edited, SheetLayout } from "./api/types";
+
+const { askForFile, askWhatToDo, windowCalls } = vi.hoisted(() => ({
+  askForFile: vi.fn(),
+  askWhatToDo: vi.fn(),
+  windowCalls: { close: null as ((event: { preventDefault: () => void }) => unknown) | null },
+}));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: askForFile, message: askWhatToDo }));
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({
+    onCloseRequested: (handler: typeof windowCalls.close) => {
+      windowCalls.close = handler;
+      return Promise.resolve(() => {});
+    },
+  }),
+}));
+vi.mock("./api/session", () => ({
+  waitForSession: () => Promise.resolve({ port: 1, token: "t", error: null }),
+  runsInDesktop: () => true,
+}));
+
+const CLEAN = { unsaved: false, can_undo: false, can_redo: false };
+const CHANGED = { unsaved: true, can_undo: true, can_redo: false };
+const BOOK: BookView = {
+  name: "obra.xlsx",
+  path: "/tmp/obra.xlsx",
+  tabs: [
+    { index: 0, name: "Precios", has_cells: true },
+    { index: 1, name: "Avance", has_cells: true },
+  ],
+  state: CLEAN,
+};
+// B2:C3 es una combinada.
+const LAYOUT: SheetLayout = {
+  rows: 10,
+  columns: 6,
+  row_size: 20,
+  column_size: 64,
+  row_bands: [],
+  column_bands: [],
+  merged: [{ top: 2, left: 2, bottom: 3, right: 3 }],
+  row_styles: [],
+  column_styles: [],
+  frozen_rows: 0,
+  frozen_columns: 0,
+  shows_grid: true,
+};
+const edited = (sheet: number, row: number, column: number): Edited => ({
+  sheets: [sheet],
+  sheet,
+  area: { top: row, left: column, bottom: row, right: column },
+  styles: 0,
+  state: CHANGED,
+});
+
+const editor = () => screen.getByRole("textbox", { name: "Celda" });
+const bar = () => screen.getByRole("textbox", { name: "Barra de fórmulas" });
+const cellName = () => screen.getByRole("status", { name: "Celda activa" }).textContent;
+const press = (key: string, held = {}) =>
+  fireEvent.keyDown(document.activeElement!, { key, ...held });
+const write = (text: string) =>
+  fireEvent.change(document.activeElement!, { target: { value: text } });
+/** Lo que se mandó a escribir: hoja, fila, columna y texto. */
+const written = () => vi.mocked(workbookApi.edit).mock.calls.map((call) => call.slice(1));
+/** Deja terminar las órdenes que están en la fila. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+async function openBook() {
+  render(<App />);
+  await screen.findByRole("tab", { name: "Precios" });
+  await settle();
+}
+
+/** El centro de una celda en la pantalla, sin desplazar: 48 y 22 son los encabezados. */
+const spotOf = (row: number, column: number) => ({
+  clientX: 48 + (column - 0.5) * 64,
+  clientY: 22 + (row - 0.5) * 20,
+});
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  askForFile.mockReset();
+  askWhatToDo.mockReset();
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+  vi.spyOn(workbookApi, "current").mockResolvedValue({ book: BOOK, requested: null });
+  vi.spyOn(workbookApi, "open").mockResolvedValue(BOOK);
+  vi.spyOn(workbookApi, "styles").mockResolvedValue([]);
+  vi.spyOn(workbookApi, "layout").mockResolvedValue(LAYOUT);
+  vi.spyOn(workbookApi, "cells").mockResolvedValue([]);
+  vi.spyOn(workbookApi, "recalculate").mockResolvedValue([]);
+  vi.spyOn(workbookApi, "entry").mockImplementation((_session, _sheet, row, column) =>
+    Promise.resolve({ text: `=F${row}C${column}`, note: null }),
+  );
+  vi.spyOn(workbookApi, "edit").mockImplementation((_session, sheet, row, column) =>
+    Promise.resolve(edited(sheet, row, column)),
+  );
+  vi.spyOn(workbookApi, "clear").mockResolvedValue(edited(0, 1, 1));
+  vi.spyOn(workbookApi, "undo").mockResolvedValue(edited(0, 1, 1));
+  vi.spyOn(workbookApi, "redo").mockResolvedValue(edited(0, 1, 1));
+  vi.spyOn(workbookApi, "save").mockResolvedValue({ ...CHANGED, unsaved: false });
+});
+
+describe("elegir", () => {
+  it("con las flechas, y la barra muestra lo que tiene la celda", async () => {
+    await openBook();
+    expect(editor()).toHaveFocus();
+    press("ArrowDown");
+    press("ArrowRight");
+    await settle();
+    // Entró en la combinada B2:C3: se escribe en su primera celda.
+    expect(cellName()).toBe("B2");
+    expect(bar()).toHaveValue("=F2C2");
+    press("ArrowRight");
+    expect(cellName()).toBe("D2");
+  });
+
+  it("con el ratón, y arrastrando se elige el rango que borra Supr", async () => {
+    await openBook();
+    const grid = screen.getByTestId("grid");
+    fireEvent.pointerDown(grid, spotOf(5, 4));
+    fireEvent.pointerMove(grid, spotOf(7, 5));
+    fireEvent.pointerUp(grid);
+    expect(cellName()).toBe("D5");
+    press("Delete");
+    await settle();
+    expect(vi.mocked(workbookApi.clear).mock.calls[0].slice(1)).toEqual([
+      0,
+      { top: 5, left: 4, bottom: 7, right: 5 },
+    ]);
+  });
+
+  it("Mayús con las flechas extiende sin mover la celda activa", async () => {
+    await openBook();
+    press("ArrowDown", { shiftKey: true });
+    expect(cellName()).toBe("A1");
+    press("Delete");
+    await settle();
+    expect(vi.mocked(workbookApi.clear).mock.calls[0][2]).toMatchObject({ bottom: 2, right: 1 });
+  });
+});
+
+describe("escribir", () => {
+  it("encima de la celda, y Enter tras Tab vuelve a la columna donde empezó", async () => {
+    await openBook();
+    write("5");
+    press("Tab");
+    write("6");
+    press("Enter");
+    expect(cellName()).toBe("A2");
+    await settle();
+    expect(written()).toEqual([
+      [0, 1, 1, "5"],
+      [0, 1, 2, "6"],
+    ]);
+  });
+
+  it("F2 corrige lo que había y Escape lo deja como estaba", async () => {
+    await openBook();
+    press("F2");
+    await settle();
+    expect(editor()).toHaveValue("=F1C1");
+    write("=F1C1+1");
+    press("Escape");
+    expect(editor()).toHaveValue("");
+    press("F2");
+    await settle();
+    write("=2");
+    press("Enter");
+    await settle();
+    expect(written()).toEqual([[0, 1, 1, "=2"]]);
+  });
+
+  it("en la barra, y el teclado vuelve a la hoja", async () => {
+    await openBook();
+    act(() => bar().focus());
+    await settle();
+    write("=SUM(A2;A3)");
+    expect(editor()).toHaveValue("=SUM(A2;A3)");
+    press("Enter");
+    await settle();
+    expect(written()).toEqual([[0, 1, 1, "=SUM(A2;A3)"]]);
+    expect(editor()).toHaveFocus();
+    expect(cellName()).toBe("A2");
+  });
+
+  it("si no se admite, dice por qué y devuelve el texto a su celda", async () => {
+    vi.spyOn(workbookApi, "edit").mockRejectedValue(new Error("Falta un paréntesis."));
+    await openBook();
+    write("=SUM(");
+    press("Enter");
+    await settle();
+    expect(screen.getByRole("alert")).toHaveTextContent("Falta un paréntesis.");
+    expect(cellName()).toBe("A1");
+    expect(editor()).toHaveValue("=SUM(");
+    press("Escape");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("vuelve a pedir las medidas solo si se escribió fuera de lo usado", async () => {
+    await openBook();
+    const layout = vi.mocked(workbookApi.layout);
+    write("5");
+    press("Enter");
+    await settle();
+    expect(layout).toHaveBeenCalledTimes(1);
+    vi.spyOn(workbookApi, "edit").mockResolvedValue(edited(0, 40, 1));
+    write("5");
+    press("Enter");
+    await settle();
+    expect(layout).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("deshacer, rehacer y guardar", () => {
+  it("los botones siguen al libro, y deshacer lleva a la hoja y la celda del cambio", async () => {
+    await openBook();
+    expect(screen.getByRole("button", { name: "Deshacer" })).toBeDisabled();
+    write("5");
+    press("Enter");
+    await settle();
+    vi.spyOn(workbookApi, "undo").mockResolvedValue(edited(1, 4, 5));
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+    await settle();
+    expect(screen.getByRole("tab", { name: "Avance" })).toHaveAttribute("aria-selected", "true");
+    expect(cellName()).toBe("E4");
+  });
+
+  it("Ctrl+Z y Ctrl+Y son del texto con el editor abierto", async () => {
+    await openBook();
+    press("z", { ctrlKey: true });
+    press("y", { ctrlKey: true });
+    await settle();
+    write("5");
+    press("z", { ctrlKey: true });
+    await settle();
+    expect(workbookApi.undo).toHaveBeenCalledTimes(1);
+    expect(workbookApi.redo).toHaveBeenCalledTimes(1);
+  });
+
+  it("Ctrl+S deja primero lo que se estaba escribiendo", async () => {
+    await openBook();
+    write("5");
+    expect(screen.getByText("Sin guardar")).toBeInTheDocument();
+    press("s", { ctrlKey: true });
+    await settle();
+    expect(written()).toEqual([[0, 1, 1, "5"]]);
+    expect(workbookApi.save).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Sin guardar")).toBeNull();
+  });
+});
+
+describe("salir sin guardar", () => {
+  const close = async () => {
+    const preventDefault = vi.fn();
+    await act(async () => {
+      await windowCalls.close?.({ preventDefault });
+    });
+    return preventDefault.mock.calls.length === 0;
+  };
+
+  it("sin cambios cierra sin preguntar", async () => {
+    await openBook();
+    expect(await close()).toBe(true);
+    expect(askWhatToDo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Guardar", true, 1],
+    ["No guardar", true, 0],
+    ["Cancelar", false, 0],
+  ])("con algo a medio escribir pregunta, y «%s» hace lo suyo", async (answer, closes, saves) => {
+    askWhatToDo.mockResolvedValue(answer);
+    await openBook();
+    write("5");
+    expect(await close()).toBe(closes);
+    expect(written()).toHaveLength(1);
+    expect(workbookApi.save).toHaveBeenCalledTimes(saves);
+  });
+
+  it("si no se pudo guardar, la ventana sigue abierta", async () => {
+    askWhatToDo.mockResolvedValue("Guardar");
+    vi.spyOn(workbookApi, "save").mockRejectedValue(new Error("El archivo está abierto."));
+    await openBook();
+    write("5");
+    expect(await close()).toBe(false);
+    expect(screen.getByRole("alert")).toHaveTextContent("El archivo está abierto.");
+  });
+
+  it("antes de abrir otro libro también pregunta", async () => {
+    askForFile.mockResolvedValue("/tmp/otro.xlsx");
+    askWhatToDo.mockResolvedValue("Cancelar");
+    await openBook();
+    write("5");
+    fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    await settle();
+    expect(askWhatToDo).toHaveBeenCalledTimes(1);
+    expect(workbookApi.open).not.toHaveBeenCalled();
+  });
+});

@@ -5,13 +5,15 @@ export const BLOCK_ROWS = 64;
 export const BLOCK_COLUMNS = 16;
 
 type Load = (area: Area) => Promise<CellView[]>;
-/** Recibe el bloque que llegó. */
-type Listener = (block: Area) => void;
+/** Recibe el bloque que llegó, o null si hay que volver a pedir lo que se ve. */
+type Listener = (block: Area | null) => void;
 
 /** Las celdas de una hoja. Si la hoja cambia, se empieza con un almacén nuevo. */
 export class CellStore {
   private readonly cells = new Map<string, CellView>();
   private readonly asked = new Set<string>();
+  // Sube con cada cambio del libro: lo que se pidió antes ya no sirve.
+  private age = 0;
   private readonly listeners = new Set<Listener>();
 
   constructor(
@@ -36,6 +38,13 @@ export class CellStore {
     }
   }
 
+  /** El libro cambió. Lo que hay se sigue viendo hasta que llegue lo nuevo: así no parpadea. */
+  refresh(): void {
+    this.age += 1;
+    this.asked.clear();
+    this.listeners.forEach((listener) => listener(null));
+  }
+
   /** Devuelve con qué dejar de escuchar. */
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -50,18 +59,36 @@ export class CellStore {
       return;
     }
     this.asked.add(key);
+    const { age } = this;
     const block = { top, left, bottom: top + BLOCK_ROWS - 1, right: left + BLOCK_COLUMNS - 1 };
     try {
-      for (const cell of await this.load(block)) {
-        this.cells.set(`${cell.row},${cell.column}`, cell);
+      const cells = await this.load(block);
+      if (age !== this.age) {
+        return;
       }
+      this.replace(block, cells);
     } catch (error) {
+      if (age !== this.age) {
+        return;
+      }
       // Se olvida para volver a pedirlo la próxima vez que se vea.
       this.asked.delete(key);
       this.onError(error);
       return;
     }
     this.listeners.forEach((listener) => listener(block));
+  }
+
+  /** Una celda que se borró no viene en la respuesta: hay que quitar las que había. */
+  private replace(block: Area, cells: CellView[]): void {
+    for (let row = block.top; row <= block.bottom; row += 1) {
+      for (let column = block.left; column <= block.right; column += 1) {
+        this.cells.delete(`${row},${column}`);
+      }
+    }
+    for (const cell of cells) {
+      this.cells.set(`${cell.row},${cell.column}`, cell);
+    }
   }
 }
 

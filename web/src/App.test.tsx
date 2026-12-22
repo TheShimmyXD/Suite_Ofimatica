@@ -5,9 +5,10 @@ import { workbookApi } from "./api/client";
 import type { BookView, SheetLayout } from "./api/types";
 
 const { askForFile } = vi.hoisted(() => ({ askForFile: vi.fn() }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: askForFile }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: askForFile, message: vi.fn() }));
 vi.mock("./api/session", () => ({
   waitForSession: () => Promise.resolve({ port: 1, token: "t", error: null }),
+  runsInDesktop: () => false,
 }));
 
 const BOOK: BookView = {
@@ -18,6 +19,7 @@ const BOOK: BookView = {
     { index: 2, name: "Precios", has_cells: true },
     { index: 3, name: "Avance", has_cells: true },
   ],
+  state: { unsaved: false, can_undo: false, can_redo: false },
 };
 const LAYOUT: SheetLayout = {
   rows: 3,
@@ -41,6 +43,7 @@ beforeEach(() => {
   vi.spyOn(workbookApi, "layout").mockResolvedValue(LAYOUT);
   vi.spyOn(workbookApi, "cells").mockResolvedValue([]);
   vi.spyOn(workbookApi, "recalculate").mockResolvedValue([]);
+  vi.spyOn(workbookApi, "entry").mockResolvedValue({ text: "", note: null });
 });
 
 describe("App", () => {

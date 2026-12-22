@@ -18,6 +18,24 @@ describe("workbookApi", () => {
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer abc");
   });
 
+  it("escribe y borra con la celda y el rango que tocan", async () => {
+    const fetched = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() => Promise.resolve(new Response("{}")));
+    await workbookApi.edit(SESSION, 2, 5, 3, "=A1*2");
+    await workbookApi.clear(SESSION, 2, { top: 1, left: 2, bottom: 4, right: 28 });
+    await workbookApi.entry(SESSION, 2, 5, 3);
+    const sent = fetched.mock.calls.map(([url, init]) => [
+      String(url).split("/api/workbook")[1],
+      init?.body,
+    ]);
+    expect(sent).toEqual([
+      ["/sheets/2/edit", '{"row":5,"column":3,"text":"=A1*2"}'],
+      ["/sheets/2/clear", '{"area":"B1:AB4"}'],
+      ["/sheets/2/entry?cell=C5", undefined],
+    ]);
+  });
+
   it("muestra el motivo que escribió la API", async () => {
     answer({ detail: "El archivo es una página web." }, 400);
     await expect(workbookApi.open(SESSION, "/tmp/a.xlsx")).rejects.toThrow("página web");

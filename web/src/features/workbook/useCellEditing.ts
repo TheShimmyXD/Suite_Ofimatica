@@ -1,0 +1,225 @@
+import { useEffect, useMemo, useState } from "react";
+import { workbookApi } from "../../api/client";
+import type { ApiSession, BookView, CellEntry, Edited } from "../../api/types";
+import { axesOf } from "./axis";
+import { actionOf, type Keystroke } from "./keys";
+import type { Hit } from "./panes";
+import {
+  activeCell,
+  moved,
+  pointed,
+  rangeOf,
+  selectionAt,
+  type Cell,
+  type Ground,
+  type Selection,
+} from "./selection";
+import type { Workbook } from "./useWorkbook";
+
+/** Dónde está el cursor: sobre la celda o en la barra de fórmulas. */
+export type Place = "cell" | "bar";
+
+/** Lo que se está escribiendo, y dónde quedará. */
+export interface Draft {
+  text: string;
+  place: Place;
+  /** enter: se escribe encima de lo que había. edit: se corrige, y las flechas mueven el cursor. */
+  mode: "enter" | "edit";
+  sheet: number;
+  cell: Cell;
+}
+
+/** Lo elegido en cada hoja. Es de un libro: con otro se empieza de nuevo. */
+interface Marks {
+  book: BookView | null;
+  bySheet: Record<number, Selection>;
+}
+
+const START = selectionAt({ row: 1, column: 1 });
+
+/** Lo elegido en la hoja y lo que se escribe en ella. */
+export function useCellEditing(workbook: Workbook) {
+  const { book, sheet, revision, readEntry, change } = workbook;
+  const [marks, setMarks] = useState<Marks>({ book: null, bySheet: {} });
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [entry, setEntry] = useState<(CellEntry & { of: string }) | null>(null);
+
+  const index = sheet?.index ?? -1;
+  const layout = sheet?.layout;
+  const ground = useMemo<Ground | null>(
+    () => (layout ? { ...axesOf(layout), merged: layout.merged } : null),
+    [layout],
+  );
+  const selection = (marks.book === book && marks.bySheet[index]) || START;
+  const merged = ground?.merged ?? [];
+  // Con el editor abierto manda su celda: es donde quedará lo escrito.
+  const { row, column } = draft?.sheet === index ? draft.cell : activeCell(merged, selection);
+  const active: Cell = { row, column };
+
+  // Lo que muestra la barra es de esta celda y de esta versión del libro.
+  const wanted = `${revision}:${index}:${row}:${column}`;
+  useEffect(() => {
+    if (index < 0) {
+      return;
+    }
+    let left = false;
+    void readEntry(index, { row, column }).then((found) => {
+      if (found !== null && !left) {
+        setEntry({ ...found, of: wanted });
+      }
+    });
+    return () => {
+      left = true;
+    };
+  }, [readEntry, book, index, row, column, wanted]);
+
+  const select = (next: Selection, on = index) =>
+    setMarks((now) => ({
+      book,
+      bySheet: { ...(now.book === book ? now.bySheet : {}), [on]: next },
+    }));
+
+  /** Deja lo escrito en su celda. false si no se admitió: vuelve a quedar en el editor. */
+  const finish = async (): Promise<boolean> => {
+    if (draft === null) {
+      return true;
+    }
+    const { sheet: on, cell, text } = draft;
+    setDraft(null);
+    const edited = await change((api) => workbookApi.edit(api, on, cell.row, cell.column, text));
+    if (edited === null) {
+      select(selectionAt(cell), on);
+      setDraft({ ...draft, mode: "edit" });
+    }
+    return edited !== null;
+  };
+
+  const cancel = () => {
+    setDraft(null);
+    workbook.clearError();
+  };
+
+  /** Abre el editor con lo que tiene la celda; si ya estaba abierto, lleva el cursor. */
+  const begin = async (place: Place) => {
+    if (draft !== null) {
+      setDraft({ ...draft, place, mode: "edit" });
+      return;
+    }
+    const found = entry?.of === wanted ? entry : await readEntry(index, active);
+    if (found !== null) {
+      setDraft({ text: found.text, place, mode: "edit", sheet: index, cell: active });
+    }
+  };
+
+  /** Lo que se teclea. Sin editor abierto, se escribe encima de lo que había. */
+  const type = (text: string, place: Place) =>
+    setDraft(
+      draft ? { ...draft, text } : { text, place, mode: "enter", sheet: index, cell: active },
+    );
+
+  const advance = (down: number, right: number) => {
+    if (ground === null) {
+      return;
+    }
+    void finish();
+    if (right !== 0) {
+      const tabStart = selection.tabStart ?? column;
+      select({ ...selectionAt(moved(ground, active, 0, right)), tabStart });
+    } else {
+      select(selectionAt(moved(ground, { row, column: selection.tabStart ?? column }, down, 0)));
+    }
+  };
+
+  const move = (down: number, right: number, extend: boolean) => {
+    if (ground === null) {
+      return;
+    }
+    select(
+      extend
+        ? { anchor: selection.anchor, corner: moved(ground, selection.corner, down, right) }
+        : selectionAt(moved(ground, active, down, right)),
+    );
+  };
+
+  /** Devuelve si la tecla era de la hoja. page son las filas que caben en la vista. */
+  const press = (stroke: Keystroke, page: number): boolean => {
+    const action = actionOf(stroke, draft, page);
+    switch (action?.do) {
+      case undefined:
+        return false;
+      case "move":
+        move(action.down, action.right, action.extend);
+        break;
+      case "advance":
+        advance(action.down, action.right);
+        break;
+      case "home": {
+        const start = { row: action.toTop ? 1 : row, column: 1 };
+        select(action.extend ? { anchor: selection.anchor, corner: start } : selectionAt(start));
+        break;
+      }
+      case "edit":
+        void begin(draft?.place ?? "cell");
+        break;
+      case "rewrite":
+        type("", "cell");
+        break;
+      case "erase":
+        void change((api) => workbookApi.clear(api, index, rangeOf(merged, selection)));
+        break;
+      case "cancel":
+        cancel();
+    }
+    return true;
+  };
+
+  /** Un clic en la hoja, o hasta dónde se arrastra. */
+  const point = (hit: Hit, extend: boolean) => {
+    if (ground !== null) {
+      void finish();
+      select(pointed(ground, selection, hit, extend));
+    }
+  };
+
+  /** Lleva la vista a lo que se deshizo o se rehizo, aunque esté en otra hoja. */
+  const travel = async (order: (api: ApiSession) => Promise<Edited>) => {
+    const edited = draft === null ? await change(order) : null;
+    if (edited === null || edited.sheet === null || edited.area === null) {
+      return;
+    }
+    if (edited.sheet !== index) {
+      await workbook.choose(edited.sheet);
+    }
+    const { top, left, bottom, right } = edited.area;
+    const [anchor, corner] = [
+      { row: top, column: left },
+      { row: bottom, column: right },
+    ];
+    select({ anchor, corner }, edited.sheet);
+  };
+
+  return {
+    active,
+    selection,
+    range: rangeOf(merged, selection),
+    draft,
+    text: draft?.text ?? entry?.text ?? "",
+    note: draft === null && entry?.of === wanted ? entry.note : null,
+    begin,
+    type,
+    press,
+    point,
+    finish,
+    undo: () => travel(workbookApi.undo),
+    redo: () => travel(workbookApi.redo),
+    /** false si lo escrito no se admitió o no se pudo guardar. */
+    save: async () => (await finish()) && (await workbook.save()),
+    choose: async (next: number) => {
+      if (await finish()) {
+        await workbook.choose(next);
+      }
+    },
+  };
+}
+
+export type CellEditing = ReturnType<typeof useCellEditing>;

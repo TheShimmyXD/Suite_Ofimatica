@@ -13,10 +13,17 @@ export interface SheetTab {
   has_cells: boolean;
 }
 
+export interface EditState {
+  unsaved: boolean;
+  can_undo: boolean;
+  can_redo: boolean;
+}
+
 export interface BookView {
   name: string;
   path: string;
   tabs: SheetTab[];
+  state: EditState;
 }
 
 export interface CurrentBook {
@@ -31,6 +38,22 @@ export interface Area {
   left: number;
   bottom: number;
   right: number;
+}
+
+/** Lo que dejó un cambio: las hojas donde cambió algo y el área tocada; null si no cambió nada. */
+export interface Edited {
+  sheets: number[];
+  sheet: number | null;
+  area: Area | null;
+  /** Cuántos estilos tiene ya el libro. */
+  styles: number;
+  state: EditState;
+}
+
+/** Lo que muestra la barra de fórmulas. note dice por qué la suite no calcula la fórmula. */
+export interface CellEntry {
+  text: string;
+  note: string | null;
 }
 
 /** Filas o columnas seguidas con la misma medida en píxeles; 0 es que están ocultas. */

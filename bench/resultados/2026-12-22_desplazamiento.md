@@ -33,3 +33,9 @@ abajo y 490 de 635 cuadros de más de 50 ms. Había dos causas.
 Con `--comparar`, 189 comparaciones de píxeles en las 21 hojas: 183 idénticas. En las otras 6
 difiere el borde de una sola letra (6 x 7 píxeles), que WebKit redondea a otra fracción de píxel.
 Control: con la franja nueva 6 píxeles más corta salen 24 767 píxeles distintos en 2 hojas.
+
+## Con la selección y el editor encima (F3.4)
+
+Hojas 15 y 17, cuadrícula de 1280 x 663: mediana de 16 ms hacia abajo (922 cuadros, p99 19) y 16
+hacia la derecha (38 cuadros). Tras un salto, 28 ms de mediana y 77 como máximo. Con `--comparar`,
+18 comparaciones y ningún píxel distinto.

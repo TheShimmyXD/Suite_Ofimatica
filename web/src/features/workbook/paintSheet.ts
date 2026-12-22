@@ -6,6 +6,7 @@ import { Borders } from "./paintBorders";
 import { paintText, type Box, type FreeSpace } from "./paintText";
 import {
   areaOf,
+  boxOf,
   HEAD_HEIGHT,
   HEAD_WIDTH,
   narrow,
@@ -16,6 +17,7 @@ import {
   type Strip,
   type View,
 } from "./panes";
+import { overlaps } from "./selection";
 
 const HEAD_FONT = '12px "Ubuntu Sans", system-ui, sans-serif';
 // La hoja es blanca también en el tema oscuro: los colores del libro se ven como en Excel.
@@ -113,7 +115,7 @@ function uncovered(strip: Strip, moved: number): Strip {
 }
 
 /** Pone el canvas a la medida. Devuelve si hubo que cambiarla, que lo borra. */
-function fitCanvas(
+export function fitCanvas(
   canvas: HTMLCanvasElement,
   pen: CanvasRenderingContext2D,
   width: number,
@@ -135,7 +137,7 @@ function fitCanvas(
 
 type Range = Pick<Strip, "from" | "to">;
 
-function clipped(
+export function clipped(
   pen: CanvasRenderingContext2D,
   across: Range,
   down: Range,
@@ -210,12 +212,7 @@ class PanePainter {
   }
 
   private boxOf(area: Area): Box {
-    const { rows, columns } = this.scene;
-    const left = columns.start(area.left) + this.pane.columns.shift;
-    const top = rows.start(area.top) + this.pane.rows.shift;
-    const right = columns.start(area.right) + columns.size(area.right) + this.pane.columns.shift;
-    const bottom = rows.start(area.bottom) + rows.size(area.bottom) + this.pane.rows.shift;
-    return { left, top, width: right - left, height: bottom - top };
+    return boxOf(this.scene, this.pane, area);
   }
 
   private paintGrid(): void {
@@ -351,15 +348,6 @@ class PanePainter {
       return found;
     };
   }
-}
-
-function overlaps(one: Area, other: Area): boolean {
-  return (
-    one.top <= other.bottom &&
-    one.bottom >= other.top &&
-    one.left <= other.right &&
-    one.right >= other.left
-  );
 }
 
 function gradientOf(pen: CanvasRenderingContext2D, style: StyleView, box: Box): CanvasGradient {

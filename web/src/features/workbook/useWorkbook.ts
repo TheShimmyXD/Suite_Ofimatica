@@ -1,14 +1,27 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { workbookApi } from "../../api/client";
 import { waitForSession } from "../../api/session";
-import type { ApiSession, BookView, SheetLayout, StyleView } from "../../api/types";
+import type {
+  ApiSession,
+  BookView,
+  CellEntry,
+  Edited,
+  EditState,
+  SheetLayout,
+  StyleView,
+} from "../../api/types";
 import { CellStore } from "./cellStore";
+import type { Cell } from "./selection";
 
-interface OpenSheet {
+export interface OpenSheet {
   index: number;
   layout: SheetLayout;
+  store: CellStore;
 }
 
+type Order<T> = (api: ApiSession) => Promise<T>;
+
+const UNTOUCHED: EditState = { unsaved: false, can_undo: false, can_redo: false };
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** El libro abierto, su hoja elegida y las órdenes de la pantalla. */
@@ -17,28 +30,74 @@ export function useWorkbook() {
   const [book, setBook] = useState<BookView | null>(null);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [styles, setStyles] = useState<StyleView[]>([]);
-  // Sube cuando un recálculo cambia valores: las celdas ya traídas dejan de servir.
-  const [version, setVersion] = useState(0);
+  const [state, setState] = useState(UNTOUCHED);
+  // Sube con cada cambio del libro: lo que muestra la barra se vuelve a pedir.
+  const [revision, setRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const fail = useCallback((reason: unknown) => setError(messageOf(reason)), []);
+  // Lo último mostrado, para las órdenes que esperaron su turno: la pantalla pudo cambiar.
+  const shown = useRef({ sheet: null as OpenSheet | null, styles: 0, state: UNTOUCHED });
+  const turn = useRef<Promise<unknown>>(Promise.resolve());
 
-  const show = useCallback(async (api: ApiSession, opened: BookView) => {
-    const first = opened.tabs.find((tab) => tab.has_cells);
-    const [layout, looks] = await Promise.all([
-      first && workbookApi.layout(api, first.index),
-      workbookApi.styles(api),
-    ]);
-    setBook(opened);
-    setStyles(looks);
-    setSheet(first && layout ? { index: first.index, layout } : null);
-    setVersion((now) => now + 1);
-    setError(null);
-    // Las fórmulas que dependen del día se ponen al día con la hoja ya a la vista.
-    const changed = await workbookApi.recalculate(api);
-    if (changed.length > 0) {
-      setVersion((now) => now + 1);
-    }
+  const fail = useCallback((reason: unknown) => setError(messageOf(reason)), []);
+  const clearError = useCallback(() => setError(null), []);
+
+  const showSheet = useCallback((next: OpenSheet | null) => {
+    shown.current.sheet = next;
+    setSheet(next);
   }, []);
+  const showState = useCallback((next: EditState) => {
+    shown.current.state = next;
+    setState(next);
+  }, []);
+  const showStyles = useCallback((next: StyleView[]) => {
+    shown.current.styles = next.length;
+    setStyles(next);
+  }, []);
+
+  /** Las órdenes van en fila: lo que se teclea rápido llega en orden. null si falló. */
+  const inTurn = useCallback(
+    <T>(api: ApiSession, order: Order<T>): Promise<T | null> => {
+      const done = turn.current
+        .then(() => order(api))
+        .catch((reason: unknown) => {
+          fail(reason);
+          return null;
+        });
+      turn.current = done;
+      return done;
+    },
+    [fail],
+  );
+
+  const loadSheet = useCallback(
+    async (api: ApiSession, index: number): Promise<OpenSheet> => ({
+      index,
+      layout: await workbookApi.layout(api, index),
+      store: new CellStore((area) => workbookApi.cells(api, index, area), fail),
+    }),
+    [fail],
+  );
+
+  const show = useCallback(
+    async (api: ApiSession, opened: BookView) => {
+      const first = opened.tabs.find((tab) => tab.has_cells);
+      const [next, looks] = await Promise.all([
+        first ? loadSheet(api, first.index) : null,
+        workbookApi.styles(api),
+      ]);
+      setBook(opened);
+      showState(opened.state);
+      showStyles(looks);
+      showSheet(next);
+      clearError();
+      // Las fórmulas que dependen del día se ponen al día con la hoja ya a la vista.
+      const changed = await workbookApi.recalculate(api);
+      if (changed.length > 0) {
+        shown.current.sheet?.store.refresh();
+      }
+    },
+    [loadSheet, showSheet, showState, showStyles, clearError],
+  );
 
   useEffect(() => {
     let left = false;
@@ -51,62 +110,109 @@ export function useWorkbook() {
       const { book: current, requested } = await workbookApi.current(api);
       const opened = requested === null ? current : await workbookApi.open(api, requested);
       if (opened !== null && !left) {
-        await show(api, opened);
+        await inTurn(api, () => show(api, opened));
       }
     };
     start().catch(fail);
     return () => {
       left = true;
     };
-  }, [show, fail]);
+  }, [show, inTurn, fail]);
+
+  /** Una orden del autor. Si sale bien, el error de la anterior ya no se muestra. */
+  const command = useCallback(
+    async <T>(order: Order<T>): Promise<T | null> =>
+      session === null
+        ? null
+        : inTurn(session, async (api) => {
+            const done = await order(api);
+            clearError();
+            return done;
+          }),
+    [session, inTurn, clearError],
+  );
 
   const open = useCallback(
-    async (path: string) => {
-      if (session === null) {
-        return;
-      }
-      try {
-        await show(session, await workbookApi.open(session, path));
-      } catch (reason) {
-        fail(reason);
-      }
-    },
-    [session, show, fail],
+    (path: string) => command(async (api) => show(api, await workbookApi.open(api, path))),
+    [command, show],
   );
 
   const choose = useCallback(
-    async (index: number) => {
-      if (session === null) {
-        return;
-      }
-      try {
-        setSheet({ index, layout: await workbookApi.layout(session, index) });
-        setError(null);
-      } catch (reason) {
-        fail(reason);
-      }
-    },
-    [session, fail],
+    (index: number) => command(async (api) => showSheet(await loadSheet(api, index))),
+    [command, loadSheet, showSheet],
   );
 
-  const index = sheet?.index;
-  const store = useMemo(() => {
-    if (session === null || index === undefined) {
-      return null;
-    }
-    // La versión no viaja: solo obliga a empezar con un almacén vacío.
-    void version;
-    return new CellStore((area) => workbookApi.cells(session, index, area), fail);
-  }, [session, index, version, fail]);
+  /** Pide otra vez solo lo que el cambio dejó viejo. */
+  const refresh = useCallback(
+    async (api: ApiSession, edited: Edited) => {
+      if (edited.styles !== shown.current.styles) {
+        showStyles(await workbookApi.styles(api));
+      }
+      const now = shown.current.sheet;
+      if (now === null || !edited.sheets.includes(now.index)) {
+        return;
+      }
+      const { area } = edited;
+      const { rows, columns } = now.layout;
+      if (
+        edited.sheet === now.index &&
+        area !== null &&
+        (area.bottom > rows || area.right > columns)
+      ) {
+        showSheet({ ...now, layout: await workbookApi.layout(api, now.index) });
+      }
+      now.store.refresh();
+    },
+    [showSheet, showStyles],
+  );
+
+  /** Cambia el libro y pone la pantalla al día. null si no se pudo: el motivo queda a la vista. */
+  const change = useCallback(
+    (order: Order<Edited>) =>
+      command(async (api) => {
+        const edited = await order(api);
+        showState(edited.state);
+        setRevision((now) => now + 1);
+        await refresh(api, edited);
+        return edited;
+      }),
+    [command, refresh, showState],
+  );
+
+  const save = useCallback(
+    async () =>
+      (await command(async (api) => {
+        showState(await workbookApi.save(api));
+        return true;
+      })) ?? false,
+    [command, showState],
+  );
+
+  const readEntry = useCallback(
+    async (index: number, { row, column }: Cell): Promise<CellEntry | null> =>
+      session && inTurn(session, (api) => workbookApi.entry(api, index, row, column)),
+    [session, inTurn],
+  );
+
+  /** Lo que hay ahora, aunque la pantalla no se haya vuelto a pintar. */
+  const hasUnsaved = useCallback(() => shown.current.state.unsaved, []);
 
   return {
     ready: session !== null && session.port !== null,
     book,
     sheet,
     styles,
-    store,
+    state,
+    revision,
     error,
     open,
     choose,
+    change,
+    save,
+    readEntry,
+    hasUnsaved,
+    clearError,
   };
 }
+
+export type Workbook = ReturnType<typeof useWorkbook>;
