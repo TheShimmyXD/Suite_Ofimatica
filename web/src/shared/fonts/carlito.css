@@ -1,0 +1,28 @@
+/* Carlito: las medidas de Calibri, con licencia libre (OFL.txt). */
+@font-face {
+  font-family: "Carlito";
+  font-weight: 400;
+  font-style: normal;
+  src: url("./Carlito-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Carlito";
+  font-weight: 700;
+  font-style: normal;
+  src: url("./Carlito-Bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Carlito";
+  font-weight: 400;
+  font-style: italic;
+  src: url("./Carlito-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Carlito";
+  font-weight: 700;
+  font-style: italic;
+  src: url("./Carlito-BoldItalic.woff2") format("woff2");
+}
