@@ -2,8 +2,9 @@
 Cuántos argumentos admite cada función de Excel y cuáles deben ser un rango.
 
 Medido el 2026-12-22 escribiendo cada función en Excel 2024 con 0 a 20 argumentos y con
-253 a 255. Un archivo con una función que no cumpla esto no abre en Excel. No están las que se conectan a un
-servicio (WEBSERVICE, RTD, STOCKHISTORY...) ni LAMBDA. De LET solo se midió el mínimo.
+253 a 255. Un archivo con una función que no cumpla esto no abre en Excel. No están las que se
+conectan a un servicio (WEBSERVICE, RTD, STOCKHISTORY...) ni LAMBDA. De LET solo se midió el
+mínimo.
 """
 
 from __future__ import annotations
