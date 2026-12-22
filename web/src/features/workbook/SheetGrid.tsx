@@ -1,15 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { SheetLayout, StyleView } from "../../api/types";
 import type { Theme } from "../../shared/theme/useTheme";
-import { Axis } from "./axis";
+import { axesOf } from "./axis";
 import { BLOCK_COLUMNS, BLOCK_ROWS, type CellStore } from "./cellStore";
-import { paintSheet } from "./paintSheet";
+import { isInSight, paintSheet, type Scene } from "./paintSheet";
 import { areaOf, HEAD_HEIGHT, HEAD_WIDTH, type Pane } from "./panes";
-
-// Filas y columnas vacías que se ofrecen después de lo usado, y las de una hoja en blanco.
-const SPARE = 20;
-const MIN_ROWS = 100;
-const MIN_COLUMNS = 26;
 
 interface Props {
   layout: SheetLayout;
@@ -50,14 +45,7 @@ function loadFonts(): Promise<unknown> {
 export function SheetGrid({ layout, styles, store, theme }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
-  const rows = useMemo(
-    () => new Axis(Math.max(layout.rows + SPARE, MIN_ROWS), layout.row_size, layout.row_bands),
-    [layout],
-  );
-  const columns = useMemo(() => {
-    const count = Math.max(layout.columns + SPARE, MIN_COLUMNS);
-    return new Axis(count, layout.column_size, layout.column_bands);
-  }, [layout]);
+  const { rows, columns } = useMemo(() => axesOf(layout), [layout]);
 
   useEffect(() => {
     const scroller = box.current;
@@ -66,32 +54,45 @@ export function SheetGrid({ layout, styles, store, theme }: Props) {
       return;
     }
     let pending = 0;
+    // Lo que está pintado; null si ya no sirve y hay que pintar todo.
+    let painted: Scene | null = null;
+    let panes: Pane[] = [];
     const draw = () => {
       pending = 0;
-      const panes = paintSheet(canvas, {
+      const scene = {
         rows,
         columns,
         layout,
         styles,
         store,
-        scrollTop: scroller.scrollTop,
-        scrollLeft: scroller.scrollLeft,
+        scrollTop: Math.round(scroller.scrollTop),
+        scrollLeft: Math.round(scroller.scrollLeft),
         width: scroller.clientWidth,
         height: scroller.clientHeight,
-      });
+      };
+      panes = paintSheet(canvas, scene, painted);
+      painted = scene;
       requestCells(store, layout, panes);
     };
     // Varios avisos en el mismo cuadro se pintan una sola vez.
     const schedule = () => {
       pending ||= requestAnimationFrame(draw);
     };
-    const unsubscribe = store.subscribe(schedule);
+    const repaint = () => {
+      painted = null;
+      schedule();
+    };
+    const unsubscribe = store.subscribe((block) => {
+      if (isInSight(block, layout, panes)) {
+        repaint();
+      }
+    });
     const observer = new ResizeObserver(schedule);
     observer.observe(scroller);
     scroller.addEventListener("scroll", schedule, { passive: true });
     schedule();
     // El canvas no espera a que cargue la letra: se pinta otra vez cuando llegue.
-    void loadFonts().then(schedule);
+    void loadFonts().then(repaint);
     return () => {
       cancelAnimationFrame(pending);
       unsubscribe();

@@ -5,12 +5,14 @@ export const BLOCK_ROWS = 64;
 export const BLOCK_COLUMNS = 16;
 
 type Load = (area: Area) => Promise<CellView[]>;
+/** Recibe el bloque que llegó. */
+type Listener = (block: Area) => void;
 
 /** Las celdas de una hoja. Si la hoja cambia, se empieza con un almacén nuevo. */
 export class CellStore {
   private readonly cells = new Map<string, CellView>();
   private readonly asked = new Set<string>();
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Set<Listener>();
 
   constructor(
     private readonly load: Load,
@@ -29,20 +31,13 @@ export class CellStore {
 
   /** Pide los bloques del área que falten. Cuando llega uno, avisa para volver a pintar. */
   request(area: Area): void {
-    for (
-      let row = blockOf(Math.max(area.top, 1), BLOCK_ROWS);
-      row <= area.bottom;
-      row += BLOCK_ROWS
-    ) {
-      const first = blockOf(Math.max(area.left, 1), BLOCK_COLUMNS);
-      for (let column = first; column <= area.right; column += BLOCK_COLUMNS) {
-        void this.loadBlock(row, column);
-      }
+    for (const { top, left } of blocksOf(area)) {
+      void this.loadBlock(top, left);
     }
   }
 
   /** Devuelve con qué dejar de escuchar. */
-  subscribe(listener: () => void): () => void {
+  subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
@@ -55,10 +50,9 @@ export class CellStore {
       return;
     }
     this.asked.add(key);
-    const bottom = top + BLOCK_ROWS - 1;
-    const right = left + BLOCK_COLUMNS - 1;
+    const block = { top, left, bottom: top + BLOCK_ROWS - 1, right: left + BLOCK_COLUMNS - 1 };
     try {
-      for (const cell of await this.load({ top, left, bottom, right })) {
+      for (const cell of await this.load(block)) {
         this.cells.set(`${cell.row},${cell.column}`, cell);
       }
     } catch (error) {
@@ -67,8 +61,24 @@ export class CellStore {
       this.onError(error);
       return;
     }
-    this.listeners.forEach((listener) => listener());
+    this.listeners.forEach((listener) => listener(block));
   }
+}
+
+/** Dónde empieza cada bloque que toca el área. */
+export function blocksOf(area: Area): Pick<Area, "top" | "left">[] {
+  const blocks = [];
+  const first = blockOf(Math.max(area.left, 1), BLOCK_COLUMNS);
+  for (
+    let top = blockOf(Math.max(area.top, 1), BLOCK_ROWS);
+    top <= area.bottom;
+    top += BLOCK_ROWS
+  ) {
+    for (let left = first; left <= area.right; left += BLOCK_COLUMNS) {
+      blocks.push({ top, left });
+    }
+  }
+  return blocks;
 }
 
 /** Primera fila o columna del bloque donde cae index. */

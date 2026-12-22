@@ -5,6 +5,9 @@ import type { Axis } from "./axis";
 export const HEAD_WIDTH = 48;
 export const HEAD_HEIGHT = 22;
 
+/** Lo más que un borde o un relleno se sale de su celda, en píxeles. */
+export const SPILL = 3;
+
 export interface View {
   rows: Axis;
   columns: Axis;
@@ -69,6 +72,22 @@ export function panesOf(view: View): Pane[] {
 
 export function areaOf({ rows, columns }: Pane): Area {
   return { top: rows.first, left: columns.first, bottom: rows.last, right: columns.last };
+}
+
+/** La parte del tramo entre dos píxeles, con las filas o columnas que la tocan. */
+export function narrow(whole: Strip, from: number, to: number): Strip {
+  const spots = whole.spots.filter(
+    ({ start, size }) => start + size + SPILL > from && start - SPILL < to,
+  );
+  const [first, last] = [spots[0]?.index, spots[spots.length - 1]?.index];
+  return {
+    ...whole,
+    spots,
+    from: Math.max(from, whole.from),
+    to: Math.min(to, whole.to),
+    first: first ?? whole.first,
+    last: last ?? whole.last,
+  };
 }
 
 function strip(

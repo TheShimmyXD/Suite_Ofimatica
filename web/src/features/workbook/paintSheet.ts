@@ -1,5 +1,5 @@
 // Dibuja en el canvas la parte de la hoja que se ve.
-import type { Area, StyleView } from "../../api/types";
+import type { Area, SheetLayout, StyleView } from "../../api/types";
 import { columnLetters } from "../../shared/references";
 import type { CellStore } from "./cellStore";
 import { Borders } from "./paintBorders";
@@ -8,7 +8,9 @@ import {
   areaOf,
   HEAD_HEIGHT,
   HEAD_WIDTH,
+  narrow,
   panesOf,
+  SPILL,
   type Pane,
   type Spot,
   type Strip,
@@ -28,41 +30,107 @@ export interface Scene extends View {
   styles: StyleView[];
 }
 
-export function paintSheet(canvas: HTMLCanvasElement, scene: Scene): Pane[] {
+/**
+ * Pinta lo que se ve. Con la escena de antes, si solo cambió el desplazamiento, corre lo que ya
+ * está pintado y pinta la franja nueva.
+ */
+export function paintSheet(
+  canvas: HTMLCanvasElement,
+  scene: Scene,
+  before: Scene | null = null,
+): Pane[] {
   const panes = panesOf(scene);
   const pen = canvas.getContext("2d");
   if (pen === null) {
     return panes;
   }
   const { width, height } = scene;
-  fitCanvas(canvas, pen, width, height);
+  const erased = fitCanvas(canvas, pen, width, height);
   pen.textBaseline = "middle";
-  pen.fillStyle = PAPER;
-  pen.fillRect(0, 0, width, height);
-  for (const pane of panes) {
-    clipped(pen, pane.columns, pane.rows, () => new PanePainter(pen, scene, pane).paint());
+  const old = before !== null && !erased && onlyScrolled(before, scene) ? panesOf(before) : null;
+  const pieces = panes.flatMap((pane, i) => (old === null ? [pane] : slide(pen, pane, old[i])));
+  for (const { columns, rows } of pieces) {
+    clipped(pen, columns, rows, () => {
+      pen.fillStyle = PAPER;
+      pen.fillRect(columns.from, rows.from, columns.to - columns.from, rows.to - rows.from);
+      new PanePainter(pen, scene, { columns, rows }).paint();
+    });
   }
   paintFrozenLines(pen, scene, panes);
   paintHeaders(pen, panes);
   return panes;
 }
 
+/** Si lo que llegó puede cambiar lo que se ve: un texto entra desde columnas vecinas. */
+export function isInSight(block: Area, layout: SheetLayout, panes: Pane[]): boolean {
+  return panes.map(areaOf).some((area) => {
+    const near = { ...area, left: area.left - REACH, right: area.right + REACH };
+    // El contenido de una combinada está en su primera celda, que puede quedar lejos.
+    const origins = layout.merged.filter((item) => overlaps(item, area));
+    return (
+      overlaps(block, near) ||
+      origins.some(({ top, left }) => overlaps(block, { top, left, bottom: top, right: left }))
+    );
+  });
+}
+
+function onlyScrolled(before: Scene, scene: Scene): boolean {
+  const same = ["rows", "columns", "layout", "styles", "store", "width", "height"] as const;
+  // Con una escala como 1,25 lo corrido no cae en píxeles enteros y se vería borroso.
+  return Number.isInteger(window.devicePixelRatio) && same.every((k) => before[k] === scene[k]);
+}
+
+/** Corre lo pintado de un panel hasta su sitio nuevo y devuelve las franjas que faltan. */
+function slide(pen: CanvasRenderingContext2D, pane: Pane, old: Pane): Pane[] {
+  const { columns, rows } = pane;
+  const [across, down] = [columns.shift - old.columns.shift, rows.shift - old.rows.shift];
+  const width = columns.to - columns.from - Math.abs(across);
+  const height = rows.to - rows.from - Math.abs(down);
+  if (across === 0 && down === 0) {
+    return [];
+  }
+  if (width <= 0 || height <= 0) {
+    return [pane];
+  }
+  const [left, top] = [columns.from + Math.max(-across, 0), rows.from + Math.max(-down, 0)];
+  const [x, y, w, h] = [left, top, width, height].map((side) => side * window.devicePixelRatio);
+  pen.drawImage(pen.canvas, x, y, w, h, left + across, top + down, width, height);
+  const strips: Pane[] = [];
+  if (down !== 0) {
+    strips.push({ columns, rows: uncovered(rows, down) });
+  }
+  if (across !== 0) {
+    strips.push({ columns: uncovered(columns, across), rows });
+  }
+  return strips;
+}
+
+/** Lo que queda sin pintar tras correr el tramo, y un poco más: lo que se sale de su celda. */
+function uncovered(strip: Strip, moved: number): Strip {
+  return moved < 0
+    ? narrow(strip, strip.to + moved - SPILL, strip.to)
+    : narrow(strip, strip.from, strip.from + moved + SPILL);
+}
+
+/** Pone el canvas a la medida. Devuelve si hubo que cambiarla, que lo borra. */
 function fitCanvas(
   canvas: HTMLCanvasElement,
   pen: CanvasRenderingContext2D,
   width: number,
   height: number,
-): void {
+): boolean {
   const scale = window.devicePixelRatio;
   const [realWidth, realHeight] = [Math.round(width * scale), Math.round(height * scale)];
   // Cambiar el tamaño borra el canvas y cuesta: solo si de verdad cambió.
-  if (canvas.width !== realWidth || canvas.height !== realHeight) {
+  const erased = canvas.width !== realWidth || canvas.height !== realHeight;
+  if (erased) {
     canvas.width = realWidth;
     canvas.height = realHeight;
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
   }
   pen.setTransform(scale, 0, 0, scale, 0, 0);
+  return erased;
 }
 
 type Range = Pick<Strip, "from" | "to">;
@@ -152,19 +220,15 @@ class PanePainter {
 
   private paintGrid(): void {
     const { pen, pane } = this;
-    pen.strokeStyle = GRID_LINE;
-    pen.lineWidth = 1;
-    pen.beginPath();
-    // El medio píxel deja la línea nítida.
-    for (const { start, size } of pane.columns.spots) {
-      pen.moveTo(start + size - 0.5, pane.rows.from);
-      pen.lineTo(start + size - 0.5, pane.rows.to);
+    const { columns, rows } = pane;
+    pen.fillStyle = GRID_LINE;
+    // Rectángulos y no trazos: un trazo largo sale con una costura a mitad de camino.
+    for (const { start, size } of columns.spots) {
+      pen.fillRect(start + size - 1, rows.from, 1, rows.to - rows.from);
     }
-    for (const { start, size } of pane.rows.spots) {
-      pen.moveTo(pane.columns.from, start + size - 0.5);
-      pen.lineTo(pane.columns.to, start + size - 0.5);
+    for (const { start, size } of rows.spots) {
+      pen.fillRect(columns.from, start + size - 1, columns.to - columns.from, 1);
     }
-    pen.stroke();
   }
 
   /** Las celdas a la vista que no tapa una combinada. */

@@ -1,5 +1,10 @@
 // Dónde queda cada fila o columna, en píxeles. Sirve igual para los dos ejes.
-import type { Band } from "../../api/types";
+import type { Band, SheetLayout } from "../../api/types";
+
+// Filas y columnas vacías que se ofrecen después de lo usado, y las de una hoja en blanco.
+const SPARE = 20;
+const MIN_ROWS = 100;
+const MIN_COLUMNS = 26;
 
 interface Segment extends Band {
   start: number;
@@ -70,4 +75,14 @@ export class Axis {
     }
     return this.segments[low];
   }
+}
+
+/** Los dos ejes de una hoja. */
+export function axesOf(layout: SheetLayout): { rows: Axis; columns: Axis } {
+  const rows = Math.max(layout.rows + SPARE, MIN_ROWS);
+  const columns = Math.max(layout.columns + SPARE, MIN_COLUMNS);
+  return {
+    rows: new Axis(rows, layout.row_size, layout.row_bands),
+    columns: new Axis(columns, layout.column_size, layout.column_bands),
+  };
 }

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Area, CellView, SheetLayout, StyleView } from "../../api/types";
 import { Axis } from "./axis";
 import { CellStore } from "./cellStore";
-import { paintSheet } from "./paintSheet";
-import { HEAD_WIDTH } from "./panes";
+import { isInSight, paintSheet, type Scene } from "./paintSheet";
+import { HEAD_HEIGHT, HEAD_WIDTH, panesOf } from "./panes";
 
 const PLAIN: StyleView = {
   family: "Calibri",
@@ -86,7 +86,7 @@ async function paint(
 ) {
   const store = new CellStore((area: Area) => Promise.resolve(area.top === 1 ? cells : []));
   await new Promise<void>((done) => {
-    store.subscribe(done);
+    store.subscribe(() => done());
     store.request({ top: 1, left: 1, bottom: 1, right: 1 });
   });
   const { pen, texts, fills } = fakePen();
@@ -151,5 +151,71 @@ describe("paintSheet", () => {
   it("con columnas fijas, la fija se ve aunque la hoja se desplace", async () => {
     const { find } = await paint([cell(1, 1, { text: "fija" })], { frozen_columns: 1 }, [], 100);
     expect(find("fija")?.left).toBe(HEAD_WIDTH + 3);
+  });
+});
+
+describe("al desplazar", () => {
+  // 20 filas de 20 píxeles; se ven 10.
+  const cells = Array.from({ length: 20 }, (_, i) => cell(i + 1, 1, { text: `fila ${i + 1}` }));
+  const size = { width: HEAD_WIDTH + 200, height: HEAD_HEIGHT + 200 };
+
+  async function scroll(change: Partial<Scene>, frozen_rows = 0) {
+    const store = new CellStore((area: Area) => Promise.resolve(area.left === 1 ? cells : []));
+    await new Promise<void>((done) => {
+      store.subscribe(() => done());
+      store.request({ top: 1, left: 1, bottom: 1, right: 1 });
+    });
+    const layout = { ...LAYOUT, rows: 20, frozen_rows };
+    const axes = { rows: new Axis(20, 20, []), columns: new Axis(10, 50, []) };
+    const start = { ...axes, layout, styles: [PLAIN], store, scrollTop: 0, scrollLeft: 0, ...size };
+    const { pen, texts } = fakePen();
+    const copies: number[][] = [];
+    Object.assign(pen, { drawImage: (_: unknown, ...sides: number[]) => copies.push(sides) });
+    const canvas = document.createElement("canvas");
+    canvas.getContext = (() => pen) as unknown as typeof canvas.getContext;
+    paintSheet(canvas, start);
+    texts.length = 0;
+    paintSheet(canvas, { ...start, ...change }, start);
+    return {
+      copies,
+      rows: texts.map(({ text }) => text).filter((text) => text.startsWith("fila")),
+    };
+  }
+
+  it("corre lo pintado y solo pinta las filas nuevas", async () => {
+    const { copies, rows } = await scroll({ scrollTop: 40 });
+    const [left, top] = [HEAD_WIDTH, HEAD_HEIGHT];
+    expect(copies).toEqual([[left, top + 40, 200, 160, left, top, 200, 160]]);
+    // La 10 y la 13 solo tocan la franja: su borde puede salirse hasta ella.
+    expect(rows).toEqual(["fila 10", "fila 11", "fila 12", "fila 13"]);
+  });
+
+  it("la fila fija no se corre", async () => {
+    const { copies } = await scroll({ scrollTop: 40 }, 1);
+    expect(copies).toHaveLength(1);
+    expect(copies[0][1]).toBe(HEAD_HEIGHT + 20 + 40);
+  });
+
+  it("un salto más largo que la vista o un cambio de estilos pintan todo", async () => {
+    expect(await scroll({ scrollTop: 200 })).toMatchObject({ copies: [], rows: { length: 10 } });
+    const restyled = await scroll({ scrollTop: 40, styles: [PLAIN] });
+    expect(restyled).toMatchObject({ copies: [], rows: { length: 11 } });
+  });
+
+  it("solo repinta por un bloque que se ve, entra en la vista o es de una combinada", () => {
+    const layout = { ...LAYOUT, rows: 500, merged: [{ top: 1, left: 1, bottom: 200, right: 1 }] };
+    const axes = { rows: new Axis(500, 20, []), columns: new Axis(100, 50, []) };
+    const panes = panesOf({ ...axes, layout, scrollTop: 2000, scrollLeft: 0, ...size });
+    const block = (top: number, left: number) => ({
+      top,
+      left,
+      bottom: top + 63,
+      right: left + 15,
+    });
+    expect(isInSight(block(65, 1), layout, panes)).toBe(true);
+    expect(isInSight(block(65, 17), layout, panes)).toBe(true);
+    expect(isInSight(block(1, 1), layout, panes)).toBe(true);
+    expect(isInSight(block(129, 1), layout, panes)).toBe(false);
+    expect(isInSight(block(65, 49), layout, panes)).toBe(false);
   });
 });
