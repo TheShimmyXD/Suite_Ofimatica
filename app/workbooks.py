@@ -8,7 +8,12 @@ from pathlib import Path
 from domain.sheets.cells import Formula, Sheet, Value
 from domain.sheets.editing import EditError, set_cell
 from domain.sheets.workbook import WorkbookInfo
-from services.files.workbook_files import WorkbookFileError, read_workbook, write_new_workbook
+from services.files.workbook_files import (
+    WorkbookFileError,
+    read_workbook,
+    replace_workbook,
+    write_new_workbook,
+)
 from services.ooxml.package import Package, PackageError
 from services.ooxml.recalculation import (
     drop_calculation_chain,
@@ -25,8 +30,11 @@ __all__ = ["EditError", "OpenWorkbook", "WorkbookFileError", "copy_workbook", "o
 class OpenWorkbook:
     """Un libro abierto. Cada hoja se lee la primera vez que se pide."""
 
-    def __init__(self, package: Package) -> None:
+    def __init__(self, package: Package, path: Path) -> None:
         self._package = package
+        self.path = path
+        # El respaldo guarda el libro como estaba al abrirlo, no como quedó en cada guardado.
+        self._backed_up = False
         self._strings: list[str] | None = None
         self._sheets: dict[int, Sheet] = {}
         # Celdas editadas desde el último guardado, por hoja.
@@ -68,19 +76,40 @@ class OpenWorkbook:
             self._changed.setdefault(index, set()).update(changed)
             self._formulas_moved |= had_formula != isinstance(content, Formula)
 
-    def save_copy(self, target: Path) -> None:
-        """Guarda en un archivo nuevo. Solo cambian las hojas editadas y lo que depende de ellas."""
-        try:
-            package = self._patched()
-        except PackageError as exc:
-            raise WorkbookFileError(f"No se pudo guardar {target.name}: {exc}.") from exc
+    @property
+    def has_changes(self) -> bool:
+        return bool(self._changed)
+
+    def save(self) -> None:
+        """Guarda sobre el mismo archivo, con respaldo. Sin ediciones no toca el disco."""
+        if not self.has_changes:
+            return
+        package = self._patched(self.path)
+        replace_workbook(self.path, self._package, package, backup=not self._backed_up)
+        self._backed_up = True
+        self._mark_saved(package)
+
+    def save_as(self, target: Path) -> None:
+        """Guarda en un archivo nuevo, y el libro abierto pasa a ser ese."""
+        package = self._patched(target)
         write_new_workbook(package, target)
+        self.path = target
+        self._backed_up = False
+        self._mark_saved(package)
+
+    def _mark_saved(self, package: Package) -> None:
         self._package = package
         self._changed.clear()
         self._formulas_moved = False
 
-    def _patched(self) -> Package:
+    def _patched(self, target: Path) -> Package:
         """El paquete con las ediciones puestas. El que está abierto no cambia."""
+        try:
+            return self._apply_changes()
+        except PackageError as exc:
+            raise WorkbookFileError(f"No se pudo guardar {target.name}: {exc}.") from exc
+
+    def _apply_changes(self) -> Package:
         package = Package(dict(self._package.parts))
         for index, positions in self._changed.items():
             name, sheet = self.info.sheets[index].part, self._sheets[index]
@@ -97,7 +126,7 @@ class OpenWorkbook:
 def open_workbook(path: Path) -> OpenWorkbook:
     package = read_workbook(path)
     try:
-        return OpenWorkbook(package)
+        return OpenWorkbook(package, path)
     except PackageError as exc:
         raise WorkbookFileError(f"No se pudo abrir {path.name}: {exc}.") from exc
 

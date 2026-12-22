@@ -69,7 +69,7 @@ def test_edit_touches_only_its_sheet(source, tmp_path):
     book = open_workbook(source)
     index = max(range(len(book.info.sheets)), key=lambda i: len(book.sheet(i).rows))
     assert edit_one_of_each(book, index) >= 2
-    book.save_copy(target)
+    book.save_as(target)
 
     part = book.info.sheets[index].part
     changed = changed_parts(source, target)
@@ -88,7 +88,7 @@ def test_edited_fixture_matches_openpyxl(tmp_path):
     target = tmp_path / "edited.xlsx"
     book = open_workbook(FIXTURES_DIR / "cells.xlsx")
     edit_one_of_each(book, 0)
-    book.save_copy(target)
+    book.save_as(target)
     assert differences(target, book) == []
 
 
@@ -96,16 +96,16 @@ def test_value_without_formulas_leaves_the_workbook_part_alone(tmp_path):
     source, target = FIXTURES_DIR / "comments.xlsx", tmp_path / "edited.xlsx"
     book = open_workbook(source)
     book.set_cell(0, 1, 1, 3)
-    book.save_copy(target)
+    book.save_as(target)
     assert changed_parts(source, target) == {book.info.sheets[0].part}
 
 
 def test_second_save_keeps_the_first_edit(tmp_path):
     book = open_workbook(FIXTURES_DIR / "cells.xlsx")
     book.set_cell(0, 20, 1, "uno")
-    book.save_copy(tmp_path / "one.xlsx")
+    book.save_as(tmp_path / "one.xlsx")
     book.set_cell(0, 21, 1, "dos")
-    book.save_copy(tmp_path / "two.xlsx")
+    book.save_as(tmp_path / "two.xlsx")
     sheet = open_workbook(tmp_path / "two.xlsx").sheet(0)
     assert (sheet.cell(20, 1).value, sheet.cell(21, 1).value) == ("uno", "dos")
 

@@ -28,6 +28,8 @@ def is_ignored(path) -> bool:
         ROOT / "sample.xlsx",
         ROOT / "domain" / "sample.xlsm",
         ROOT / "tests" / "sample.docx",
+        ROOT / "tests" / ".guardando-ab12.xlsx",
+        ROOT / "tests" / "sample.respaldo.xlsm",
     ],
 )
 def test_real_books_are_ignored(path):
