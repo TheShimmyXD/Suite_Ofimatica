@@ -16,6 +16,8 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `comments.xlsx` | Una nota |
 | `activex.xlsx` | Un botón ActiveX sin macro |
 | `formulas.xlsx` | Fórmulas con otra hoja, nombres, una tabla, una matriz, otro libro y una función sin soporte |
+| `drawings.xlsx` | Imágenes, un grupo, formas y cuadros de texto, con tema propio y una columna oculta |
 
 Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
 imagen, el gráfico, las 2 reglas, la nota y el control.
+`drawings.xlsx` también lo abre y lo pinta (2026-12-22): de ahí salen los colores de las pruebas.

@@ -8,6 +8,8 @@ MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 DOC_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 PKG_TYPES = "{http://schemas.openxmlformats.org/package/2006/content-types}"
 PKG_REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+# Los dibujos se miden en EMU; a 96 ppp, un píxel son 9525.
+EMU_PER_PIXEL = 9525
 
 _RX_ESCAPE = re.compile(r"_x([0-9A-Fa-f]{4})_")
 

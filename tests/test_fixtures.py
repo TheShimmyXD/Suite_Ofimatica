@@ -26,6 +26,7 @@ FEATURES = {
     "activex": ("xl/activeX/activeX1.xml", b"<ax:ocx "),
     "formulas": ("xl/workbook.xml", b"<definedName "),
     "styles": ("xl/styles.xml", b"<gradientFill "),
+    "drawings": ("xl/drawings/drawing1.xml", b"<xdr:grpSp>"),
 }
 
 

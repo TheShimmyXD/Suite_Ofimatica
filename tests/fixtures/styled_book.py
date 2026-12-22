@@ -4,14 +4,9 @@ from __future__ import annotations
 
 from html import escape
 
-from tests.fixtures.xlsx_package import DRAW, HEAD, MAIN, Book
+from tests.fixtures.theme import THEME_TYPE, theme_part
+from tests.fixtures.xlsx_package import HEAD, MAIN, Book
 
-THEME_TYPE = "application/vnd.openxmlformats-officedocument.theme+xml"
-THEME = {
-    **{"dk1": "000000", "lt1": "FFFFFF", "dk2": "44546A", "lt2": "E7E6E6"},
-    **{"accent1": "4472C4", "accent2": "ED7D31", "accent3": "A5A5A5", "accent4": "FFC000"},
-    **{"accent5": "5B9BD5", "accent6": "70AD47", "hlink": "0563C1", "folHlink": "954F72"},
-}
 ACCOUNTING = '_("$"\\ * #,##0.00_);_("$"\\ * \\(#,##0.00\\);_("$"\\ * "-"??_);_(@_)'
 _LINES = ("thin", "medium", "thick", "double", "hair", "dotted", "dashed", "slantDashDot")
 _LAST_ROW, _LAST_COLUMN = 60, 12
@@ -229,23 +224,9 @@ def styled() -> Book:
         '<sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews>'
         '<sheetData><row r="1"><c r="A1"><v>1</v></c></row></sheetData>'
     )
-    colors = "".join(
-        f'<a:{name}><a:srgbClr val="{value}"/></a:{name}>' for name, value in THEME.items()
-    )
-    fonts = '<a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/>'
-    fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'
-    theme = (
-        f'{HEAD}<a:theme xmlns:a="{DRAW}/main" name="Prueba"><a:themeElements>'
-        f'<a:clrScheme name="Prueba">{colors}</a:clrScheme><a:fontScheme name="Prueba">'
-        f"<a:majorFont>{fonts}</a:majorFont><a:minorFont>{fonts}</a:minorFont></a:fontScheme>"
-        f'<a:fmtScheme name="Prueba"><a:fillStyleLst>{fill * 3}</a:fillStyleLst><a:lnStyleLst>'
-        f"{f'<a:ln>{fill}</a:ln>' * 3}</a:lnStyleLst><a:effectStyleLst>"
-        f"{'<a:effectStyle><a:effectLst/></a:effectStyle>' * 3}</a:effectStyleLst>"
-        f"<a:bgFillStyleLst>{fill * 3}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>"
-    )
     return Book(
         [sheet, plain],
-        {"xl/styles.xml": look.xml(), "xl/theme/theme1.xml": theme},
+        {"xl/styles.xml": look.xml(), "xl/theme/theme1.xml": theme_part()},
         book_rels=[("theme", "theme/theme1.xml")],
         types={"xl/theme/theme1.xml": THEME_TYPE},
     )

@@ -6,7 +6,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from app.desk import DeskError, WorkbookDesk
@@ -55,6 +55,11 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     @router.get("/api/workbook/sheets/{index}")
     def layout(index: int) -> dict:
         return asdict(desk.layout(index))
+
+    @router.get("/api/workbook/images")
+    def image(part: str) -> Response:
+        data, kind = desk.image(part)
+        return Response(data, media_type=kind)
 
     @router.get("/api/workbook/sheets/{index}/cells")
     def cells(index: int, area: str) -> dict:

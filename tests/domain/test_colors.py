@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.sheets.colors import Palette, mix
+from domain.sheets.colors import Palette, adjusted, mix
 from domain.sheets.styles import Color, ColorKind
 
 
@@ -40,3 +40,21 @@ def test_color_of_a_number_format():
 
 def test_mix():
     assert mix("#000000", "#ffffff", 0.25) == "#bfbfbf"
+
+
+# Los tres primeros son píxeles que pintó Excel 2024 con drawings.xlsx (2026-12-22).
+@pytest.mark.parametrize(
+    ("color", "steps", "expected"),
+    [
+        ("4472C4", [("shade", 0.5)], "#2f528f"),
+        ("ED7D31", [("lumMod", 0.4), ("lumOff", 0.6)], "#f8cbad"),
+        ("5B9BD5", [("lumMod", 0.75)], "#2e75b6"),
+        ("FF0000", [("alpha", 0.4)], "#ff000066"),
+        ("4472C4", [], "#4472c4"),
+        ("000000", [("tint", 0.0)], "#ffffff"),
+        # Un cambio que no se conoce no toca el color.
+        ("4472C4", [("hueMod", 0.5)], "#4472c4"),
+    ],
+)
+def test_adjusted(color, steps, expected):
+    assert adjusted(color, steps) == expected

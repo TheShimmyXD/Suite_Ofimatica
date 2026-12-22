@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import struct
 import uuid
-import zlib
 
 from paths import FIXTURES_DIR
+from tests.fixtures.drawn_book import drawn, png
 from tests.fixtures.styled_book import styled
 from tests.fixtures.xlsx_package import (
     DOC_REL,
@@ -45,21 +45,8 @@ def number_rows(values: list[int]) -> str:
 
 
 def small_png() -> bytes:
-    """Imagen de 8 x 8 píxeles de un color, sin comprimir para que no dependa de zlib."""
-
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return (
-            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-        )
-
-    header = struct.pack(">IIBBBBB", 8, 8, 8, 2, 0, 0, 0)
-    pixels = (b"\x00" + b"\x2e\x75\xb6" * 8) * 8
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", header)
-        + chunk(b"IDAT", zlib.compress(pixels, 0))
-        + chunk(b"IEND", b"")
-    )
+    """Imagen de 8 x 8 píxeles de un color."""
+    return png(8, 8, [b"\x2e\x75\xb6" * 8] * 8)
 
 
 def empty_emf() -> bytes:
@@ -414,6 +401,7 @@ BOOKS = {
     "activex": activex,
     "formulas": formulas,
     "styles": styled,
+    "drawings": drawn,
 }
 
 

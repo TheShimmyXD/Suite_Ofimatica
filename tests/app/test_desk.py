@@ -7,7 +7,8 @@ from dataclasses import replace
 import pytest
 
 from app.cell_look import LineView
-from app.desk import Band, CellView, DeskError, WorkbookDesk
+from app.desk import CellView, DeskError, WorkbookDesk
+from app.sheet_layout import Band
 from app.workbooks import WorkbookFileError
 from domain.sheets.cells import ColumnFormat, RowFormat
 from domain.sheets.references import Area
@@ -135,3 +136,17 @@ def test_recalculate_says_which_sheets_changed():
     desk = WorkbookDesk()
     desk.open(FIXTURES_DIR / "cells.xlsx")
     assert desk.recalculate() == []
+
+
+def test_layout_brings_the_drawings_and_their_images():
+    desk = WorkbookDesk()
+    desk.open(FIXTURES_DIR / "drawings.xlsx")
+    first = desk.layout(0).drawings[0]
+    data, kind = desk.image(first.shapes[0].picture.part)
+    assert (data[:4], kind) == (b"\x89PNG", "image/png")
+
+
+@pytest.mark.parametrize("part", ["xl/media/missing.png", "xl/workbook.xml"])
+def test_only_images_are_served(desk, part):
+    with pytest.raises(DeskError, match="no puede mostrar esa imagen"):
+        desk.image(part)

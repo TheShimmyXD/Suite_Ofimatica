@@ -82,3 +82,14 @@ def test_edit_undo_and_save_by_http(client, tmp_path):
     answer = client.post("/api/workbook/sheets/0/edit", json={**body, "text": "=LARGO()"})
     assert answer.status_code == 400
     assert "Faltan argumentos" in answer.json()["detail"]
+
+
+def test_drawings_and_their_images(client):
+    client.post("/api/workbook/open", json={"path": str(FIXTURES_DIR / "images.xlsx")})
+    (drawing,) = client.get("/api/workbook/sheets/0").json()["drawings"]
+    assert drawing["end"] == {"row": 8, "column": 5, "down": 0, "right": 0}
+    part = drawing["shapes"][0]["picture"]["part"]
+    answer = client.get("/api/workbook/images", params={"part": part})
+    assert (answer.headers["content-type"], answer.content[:4]) == ("image/png", b"\x89PNG")
+    missing = client.get("/api/workbook/images", params={"part": "xl/workbook.xml"})
+    assert missing.status_code == 400

@@ -10,6 +10,7 @@ from pathlib import Path
 from app.calculation import Calculation, load_calculation
 from domain.formulas.inspection import linked_books_in
 from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Value
+from domain.sheets.drawings import Drawing
 from domain.sheets.editing import (
     EditError,
     blocks_of,
@@ -31,6 +32,7 @@ from services.files.workbook_files import (
 )
 from services.formulas.engine import FormulaEngineError
 from services.formulas.syntax import FormulaSyntaxError, check_syntax
+from services.ooxml.drawing_reader import read_drawings
 from services.ooxml.package import Package, PackageError
 from services.ooxml.recalculation import (
     drop_calculation_chain,
@@ -61,6 +63,7 @@ class OpenWorkbook:
         self._backed_up = False
         self._strings: list[str] | None = None
         self._sheets: dict[int, Sheet] = {}
+        self._drawings: dict[int, tuple[Drawing, ...]] = {}
         # Por hoja, las celdas que ya no están como en el paquete, con lo que él tiene.
         self._saved: dict[int, Cells] = {}
         # Lo mismo con las filas que cambiaron de alto.
@@ -95,6 +98,22 @@ class OpenWorkbook:
             return sheet
         except PackageError as exc:
             raise WorkbookFileError(f"No se pudo leer la hoja {info.name}: {exc}.") from exc
+
+    def drawings(self, index: int) -> tuple[Drawing, ...]:
+        """Lo que va encima de las celdas de una hoja. Solo se ve: editar no lo cambia."""
+        info = self.info.sheets[index]
+        if index not in self._drawings:
+            try:
+                found = read_drawings(self._package, info.part) if info.has_cells else ()
+            except PackageError as exc:
+                raise WorkbookFileError(f"No se pudo leer la hoja {info.name}: {exc}.") from exc
+            self._drawings[index] = found
+        return self._drawings[index]
+
+    def part(self, name: str) -> bytes | None:
+        """El contenido de una parte del archivo, como está guardada."""
+        part = self._package.parts.get(name)
+        return part.data if part else None
 
     def set_cell(self, index: int, row: int, column: int, content: Value | Formula) -> None:
         """Edita una celda en memoria; EditError si no se puede. None borra su contenido."""

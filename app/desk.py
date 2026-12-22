@@ -9,22 +9,19 @@ from datetime import date
 from pathlib import Path
 
 from app.cell_look import StyleView, style_views
+from app.sheet_layout import SheetLayout, sheet_layout
 from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
 from domain.sheets.cell_text import cell_text
-from domain.sheets.cells import Cell, CellError, RowFormat, Sheet, Value
-from domain.sheets.display import (
-    column_pixels,
-    default_column_pixels,
-    default_row_pixels,
-    height_pixels,
-)
+from domain.sheets.cells import Cell, CellError, Sheet, Value
+from domain.sheets.display import column_pixels
 from domain.sheets.editing import own_formula
 from domain.sheets.entry import entry_text, formula_text, read_entry
-from domain.sheets.fonts import FontMeasure, measure
+from domain.sheets.fonts import measure
 from domain.sheets.history import Change, History, Snapshot
 from domain.sheets.navigation import edge_of_data
 from domain.sheets.references import Area
 from domain.sheets.workbook import Visibility
+from services.ooxml.images import image_type
 
 logger = logging.getLogger(__name__)
 
@@ -91,45 +88,6 @@ class Spot:
 
 
 @dataclass(frozen=True, slots=True)
-class Band:
-    """Filas o columnas seguidas con la misma medida. size 0 es que están ocultas."""
-
-    first: int
-    last: int
-    size: int
-
-
-@dataclass(frozen=True, slots=True)
-class StyleBand:
-    """Filas o columnas seguidas con el mismo estilo, para donde no hay celda guardada."""
-
-    first: int
-    last: int
-    style: int
-
-
-@dataclass(frozen=True, slots=True)
-class SheetLayout:
-    """
-    Medidas de una hoja, en píxeles. rows y columns son la última fila y columna usadas;
-    frozen_rows y frozen_columns, la última fija.
-    """
-
-    rows: int
-    columns: int
-    row_size: int
-    column_size: int
-    row_bands: list[Band]
-    column_bands: list[Band]
-    merged: list[Area]
-    row_styles: list[StyleBand]
-    column_styles: list[StyleBand]
-    frozen_rows: int
-    frozen_columns: int
-    shows_grid: bool
-
-
-@dataclass(frozen=True, slots=True)
 class CellView:
     """style es la posición en la lista de estilos. color y fill son los de CellText."""
 
@@ -172,7 +130,17 @@ class WorkbookDesk:
     def layout(self, index: int) -> SheetLayout:
         with self._lock:
             sheet = self._sheet(index)
-            return _sheet_layout(sheet, measure(self._open_book().info.normal_font))
+            book = self._open_book()
+            return sheet_layout(sheet, measure(book.info.normal_font), book.drawings(index))
+
+    def image(self, part: str) -> tuple[bytes, str]:
+        """Una imagen del libro y su tipo. DeskError si la ventana no la puede pintar."""
+        with self._lock:
+            data = self._open_book().part(part)
+        kind = image_type(data) if data is not None else None
+        if data is None or kind is None:
+            raise DeskError("La suite no puede mostrar esa imagen.")
+        return data, kind
 
     def styles(self) -> list[StyleView]:
         with self._lock:
@@ -346,45 +314,6 @@ def _cell_views(book: OpenWorkbook, sheet: Sheet, area: Area) -> list[CellView]:
         for row, column, cell in sheet.cells_in(area)
         if cell.value is not None or cell.style
     ]
-
-
-def _sheet_layout(sheet: Sheet, font: FontMeasure) -> SheetLayout:
-    used = sheet.used_area()
-    row_size, column_size = default_row_pixels(sheet, font), default_column_pixels(sheet, font)
-    rows = [
-        Band(row, row, _row_size(item, row_size))
-        for row, item in sorted(sheet.row_formats.items())
-        if item.hidden or item.height is not None
-    ]
-    columns = [
-        Band(item.first, item.last, column_pixels(sheet, item.first, font))
-        for item in sorted(sheet.column_formats, key=lambda item: item.first)
-        if item.hidden or item.width is not None
-    ]
-    return SheetLayout(
-        rows=used.bottom if used else 0,
-        columns=used.right if used else 0,
-        row_size=0 if sheet.rows_hidden_by_default else row_size,
-        column_size=column_size,
-        row_bands=rows,
-        column_bands=columns,
-        merged=list(sheet.merged),
-        row_styles=[
-            StyleBand(row, row, item.style)
-            for row, item in sorted(sheet.row_formats.items())
-            if item.style
-        ],
-        column_styles=[StyleBand(*item) for item in sheet.column_styles()],
-        frozen_rows=sheet.frozen_rows,
-        frozen_columns=sheet.frozen_columns,
-        shows_grid=sheet.shows_grid,
-    )
-
-
-def _row_size(item: RowFormat, default: int) -> int:
-    if item.hidden:
-        return 0
-    return default if item.height is None else height_pixels(item.height)
 
 
 def _kind(value: Value) -> str:

@@ -63,3 +63,16 @@ def test_comparison_notices_a_change(change, expected):
     row[1] = replace(row[1], **change)
     found = differences(FIXTURES_DIR / "cells.xlsx", book)
     assert any(item.startswith(expected) and item.endswith("A2") for item in found)
+
+
+@pytest.mark.parametrize("source", BOOKS)
+def test_every_picture_exists_in_the_book(source):
+    book = open_workbook(source)
+    pictures = [
+        shape.picture.part
+        for index in range(len(book.info.sheets))
+        for drawing in book.drawings(index)
+        for shape in drawing.shapes
+        if shape.picture
+    ]
+    assert all(book.part(name) for name in pictures)

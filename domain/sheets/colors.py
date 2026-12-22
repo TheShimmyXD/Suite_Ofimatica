@@ -80,6 +80,49 @@ def mix(front: str, back: str, share: float) -> str:
     return "#" + "".join(f"{round(a * share + b * (1 - share)):02x}" for a, b in pairs)
 
 
+def adjusted(color: str, steps: list[tuple[str, float]]) -> str:
+    """
+    Un color de dibujo, RRGGBB, con sus cambios en orden (ECMA-376, parte 1, 20.1.2.3). Sale
+    #rrggbb, o #rrggbbaa si es transparente.
+    """
+    channels, alpha = [value / _FULL for value in _channels(color)], 1.0
+    for name, value in steps:
+        if name == "alpha":
+            alpha = value
+        elif name in ("shade", "tint"):
+            # Office mezcla con negro o con blanco sobre la luz, no sobre el número del color.
+            white = 1 - value if name == "tint" else 0
+            channels = [_to_srgb(_to_light(item) * value + white) for item in channels]
+        elif name in _LIGHT_STEPS:
+            hue, light, saturation = colorsys.rgb_to_hls(*channels)
+            light, saturation = _LIGHT_STEPS[name](light, saturation, value)
+            channels = colorsys.hls_to_rgb(hue, _within(light), _within(saturation))
+    if alpha < 1:
+        channels = [*channels, alpha]
+    return "#" + "".join(f"{round(_within(item) * _FULL):02x}" for item in channels)
+
+
+_LIGHT_STEPS = {
+    "lumMod": lambda light, saturation, value: (light * value, saturation),
+    "lumOff": lambda light, saturation, value: (light + value, saturation),
+    "satMod": lambda light, saturation, value: (light, saturation * value),
+    "satOff": lambda light, saturation, value: (light, saturation + value),
+}
+
+
+def _within(value: float) -> float:
+    return min(1.0, max(0.0, value))
+
+
+def _to_light(value: float) -> float:
+    """De sRGB a luz lineal (IEC 61966-2-1)."""
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def _to_srgb(value: float) -> float:
+    return value * 12.92 if value <= 0.0031308 else 1.055 * value ** (1 / 2.4) - 0.055
+
+
 def _tinted(base: str, tint: float) -> str:
     """El tinte cambia la luminosidad (ECMA-376, parte 1, 18.8.19)."""
     if not tint:
