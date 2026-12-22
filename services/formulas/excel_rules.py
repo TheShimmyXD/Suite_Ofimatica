@@ -21,7 +21,7 @@ _EXCEL_DIGITS = Context(prec=DIGITS, rounding=ROUND_DOWN)
 
 _NUMBER, _TEXT, _LOGICAL = "SUITE_NUMBER", "SUITE_TEXT", "SUITE_LOGICAL"
 _CRITERION, _ARGUMENT, _CONDITION = "SUITE_CRITERION", "SUITE_ARGUMENT", "SUITE_CONDITION"
-_COUNTED, _INDEX = "SUITE_COUNTED", "SUITE_INDEX"
+_COUNTED, _INDEX, _ADDRESS = "SUITE_COUNTED", "SUITE_INDEX", "SUITE_ADDRESS"
 
 
 class _Rule(NamedTuple):
@@ -197,6 +197,8 @@ class _Writer:
             return f"{callback}({','.join(written)})"
         if name == "MATCH" and len(arguments) in (2, 3) and not _is_exact(arguments):
             return self._approximate_match(arguments)
+        if name == "INDIRECT" and len(arguments) in (1, 2):
+            return self._indirect(arguments)
         rule = _RULES.get(name, _Rule(()))
         written = [
             self._convert(argument, rule.converter(position))
@@ -220,6 +222,18 @@ class _Writer:
         kind = f"SUITE_MATCH_TYPE({self.write(arguments[2])})"
         found = f"IF({kind}=0,MATCH({value},{table},0),SUITE_MATCH({value},{table},{kind}))"
         return f"SUITE_FIRST_ERROR({value},0,{found})"
+
+    def _indirect(self, arguments: list[fz.ASTNode]) -> str:
+        """La dirección se escribe distinto según el segundo argumento, que puede ser una celda."""
+        address, *style = arguments
+        if not style or _is_true(style[0]):
+            written = [self._convert(address, _ADDRESS), *map(self.write, style)]
+            return f"INDIRECT({','.join(written)})"
+        self.changed = True
+        a1_style = self._convert(style[0], _LOGICAL) or "FALSE"
+        written = f"{_ADDRESS}({self.write(address)},{a1_style})"
+        # Con el IF, una celda vacía vale FALSO: el motor daría #VALUE!.
+        return f"INDIRECT({written},IF({a1_style},TRUE,FALSE))"
 
     def _extreme(self, name: str, arguments: list[fz.ASTNode]) -> str:
         """El motor trata igual una matriz que un rango: si hay algún valor, se calcula aquí."""
@@ -287,6 +301,15 @@ def _is_exact(arguments: list[fz.ASTNode]) -> bool:
     )
 
 
+def _is_true(node: fz.ASTNode) -> bool:
+    """TRUE o un número distinto de cero, escritos en la fórmula."""
+    return (
+        node.node_type() == "Literal"
+        and node.get_literal_value() not in (0, False, "")
+        and not isinstance(node.get_literal_value(), str)
+    )
+
+
 def _is_table(node: fz.ASTNode) -> bool:
     """True para una referencia de varias filas y varias columnas."""
     match = _RX_AREA.search(_source(node)) if node.node_type() == "Reference" else None
@@ -325,7 +348,9 @@ def _needs(node: fz.ASTNode, converter: str) -> bool:
         if isinstance(value, str):
             return _source(node).startswith('"') and CALLBACKS[converter](value) != value
         # TRUE como número de columna: el motor no lo cuenta como 1.
-        return converter == _TEXT or (converter in (_NUMBER, _INDEX) and isinstance(value, bool))
+        return converter in (_TEXT, _ADDRESS) or (
+            converter in (_NUMBER, _INDEX) and isinstance(value, bool)
+        )
     if converter == _TEXT:
         return operator != "&" and name not in _RETURN_TEXT
     if operator == "+" and len(node.children()) == 1:

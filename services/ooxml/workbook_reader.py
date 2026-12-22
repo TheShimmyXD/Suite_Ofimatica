@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from domain.sheets.cells import Table
 from domain.sheets.references import Area
 from domain.sheets.styles import CellStyle
@@ -11,9 +13,12 @@ from services.ooxml.relations import Relation, parse_part, read_relations
 from services.ooxml.styles_reader import read_styles
 from services.ooxml.xml_names import DOC_REL, MAIN, is_true, unescape
 
+_CORE = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"
+_MODIFIED = "{http://purl.org/dc/terms/}modified"
+
 
 def read_workbook_info(package: Package) -> WorkbookInfo:
-    """Hojas en el orden de las pestañas, estilos y sistema de fechas."""
+    """Hojas en el orden de las pestañas, estilos, sistema de fechas y último guardado."""
     name = workbook_part(package)
     root = parse_part(package, name)
     if root.tag != f"{MAIN}workbook":
@@ -34,7 +39,8 @@ def read_workbook_info(package: Package) -> WorkbookInfo:
         )
     properties = root.find(f"{MAIN}workbookPr")
     uses_1904 = properties is not None and is_true(properties.get("date1904"))
-    return WorkbookInfo(tuple(sheets), _styles(package, relations), uses_1904)
+    styles = _styles(package, relations)
+    return WorkbookInfo(tuple(sheets), styles, uses_1904, _saved_at(package))
 
 
 def read_shared_strings(package: Package) -> list[str]:
@@ -72,6 +78,17 @@ def workbook_part(package: Package) -> str:
     if target is None:
         raise PackageError("no dice cuál es su parte principal")
     return target
+
+
+def _saved_at(package: Package) -> datetime | None:
+    """La fecha del último guardado. Si falta o está mal escrita, el libro se abre igual."""
+    kinds = {relation.kind: relation.target for relation in read_relations(package).values()}
+    try:
+        text = parse_part(package, kinds[_CORE]).findtext(_MODIFIED, "")
+        moment = datetime.fromisoformat(text.strip())
+    except (KeyError, ValueError, PackageError):
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
 def _styles(package: Package, relations: dict[str, Relation]) -> tuple[CellStyle, ...]:

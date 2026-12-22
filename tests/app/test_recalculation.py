@@ -172,7 +172,8 @@ def test_unrelated_edit_leaves_every_result_alone(source):
     ]
     area = sheets[index].used_area()
     book.set_cell(index, (area.bottom if area else 0) + 50, 1, 1)
-    book.recalculate()
+    # Con la fecha en que se guardó: si no, TODAY cambia con razón.
+    book.recalculate(book.info.saved_at)
     after = [
         {spot: sheet.cell(*spot).value for spot, _, _ in formulas_in(sheet)} for sheet in sheets
     ]

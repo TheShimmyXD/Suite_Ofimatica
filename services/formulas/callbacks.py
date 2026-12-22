@@ -11,6 +11,7 @@ from collections.abc import Callable
 
 from domain.formats.format_code import FormatError
 from domain.formats.formatting import format_value
+from domain.formulas.address import address_to_engine
 from domain.formulas.calendar import datedif, workday
 from domain.formulas.lookup import approximate_match
 from domain.formulas.spanish import (
@@ -65,6 +66,16 @@ def _to_logical(item: Item) -> Item:
 
 def _to_criterion(item: Item) -> Item:
     return criterion_to_engine(item) if isinstance(item, str) else item
+
+
+def _address(text: Argument, a1_style: Argument = True) -> Argument:
+    """Lo que INDIRECT busca. a1_style llega ya convertido; si es un error, manda ese error."""
+    if isinstance(text, list):
+        return [[_address(item, a1_style) for item in row] for row in text]
+    written = _to_text(text)
+    if _is_error(written) or isinstance(a1_style, list | dict):
+        return written
+    return address_to_engine(written, bool(a1_style))
 
 
 def _each(convert: Callable[[Item], Item]) -> Callable[[Argument], Argument]:
@@ -245,6 +256,7 @@ def _match(value: Argument, table: Argument, kind: Item) -> Argument:
 CALLBACKS: dict[str, Callable[..., Argument]] = {
     "SUITE_NUMBER": _each(_to_number),
     "SUITE_TEXT": _each(_to_text),
+    "SUITE_ADDRESS": _address,
     "SUITE_LOGICAL": _each(_to_logical),
     "SUITE_CRITERION": _each(_to_criterion),
     "SUITE_ARGUMENT": _argument,

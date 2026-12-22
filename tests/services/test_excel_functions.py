@@ -16,6 +16,7 @@ from tests.fixtures.excel_functions import (
     SAMPLES,
     build_book,
     read_cases,
+    read_date,
 )
 
 # Diferencia relativa que se admite entre dos resultados con decimales.
@@ -31,6 +32,14 @@ KNOWN = {
     'COUNTIF(A1:A8,"<=2.5")',
     # CHAR no es de las 36: el motor no da el carácter 129.
     'LEN(CLEAN("a"&CHAR(129)&"b"))',
+    # Un nombre que no existe: el motor da #NAME? si INDIRECT va dentro de otra función.
+    'SUM(INDIRECT("B1.B3"))',
+    # Varias direcciones a la vez.
+    'SUM(INDIRECT({"B1","B2"}))',
+    '{SUM(SUM(INDIRECT({"B1","B2"})))}',
+    '{SUM(SUMIF(INDIRECT({"B1:B2","B3:B4"}),">0"))}',
+    # Un rango donde va un valor, como en KNOWN_SAMPLES.
+    'SUM(INDIRECT("B1:B3")*2)',
 }
 KNOWN_SAMPLES = {
     # Excel se queda con una fracción más corta que la mejor de tres cifras.
@@ -69,7 +78,9 @@ def same(result: Value, expected: Value) -> bool:
 def differences(source: Path, folder: Path) -> set[str]:
     path = folder / "casos.xlsx"
     path.write_bytes(build_book(source))
-    engine = open_workbook(path).load_formulas().engine
+    book = open_workbook(path)
+    book.recalculate(read_date(source))
+    engine = book.load_formulas().engine
     _, cases = read_cases(source)
     _, column = parse_cell(f"{FORMULA_COLUMN}1")
     return {

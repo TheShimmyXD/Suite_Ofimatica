@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 from app.calculation import Calculation, load_calculation
@@ -96,11 +97,14 @@ class OpenWorkbook:
         self._unsent.clear()
         return self._calculation
 
-    def recalculate(self) -> dict[int, set[tuple[int, int]]]:
-        """Recalcula lo que depende de las celdas editadas. Devuelve qué fórmulas cambiaron."""
+    def recalculate(self, now: datetime | None = None) -> dict[int, set[tuple[int, int]]]:
+        """
+        Recalcula lo que depende de las celdas editadas y de la fecha, que si no se da es la de
+        ahora. Devuelve qué fórmulas cambiaron. Al abrir, pone al día las de TODAY.
+        """
         calculation = self.load_formulas()
         try:
-            return calculation.recalculate(self._sheets)
+            return calculation.recalculate(self._sheets, now)
         except FormulaEngineError as exc:
             raise WorkbookFileError(f"No se pudo calcular {self.path.name}: {exc}.") from exc
 
@@ -111,7 +115,7 @@ class OpenWorkbook:
             for i, info in enumerate(self.info.sheets)
             if info.has_cells
         }
-        return load_calculation(self._opened, self.info.sheets, sheets)
+        return load_calculation(self._opened, self.info.sheets, sheets, self.info.saved_at)
 
     @property
     def has_changes(self) -> bool:

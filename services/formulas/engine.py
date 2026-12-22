@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import formualizer as fz
 
 from domain.formulas.inspection import (
@@ -72,13 +74,17 @@ class FormulaEngine:
         except (RuntimeError, ValueError, fz.ExcelEvaluationError) as exc:
             raise FormulaEngineError(f"el motor no aceptó el cambio de una celda: {exc}") from exc
 
-    def calculate(self) -> list[tuple[str, Area]]:
+    def calculate(self, now: datetime | None = None) -> list[tuple[str, Area]]:
         """
-        Calcula lo pendiente; la primera vez, todo.
+        Calcula lo pendiente; la primera vez, todo. now es la hora que ven TODAY y NOW.
 
         Devuelve por hoja las áreas de fórmulas cuyo resultado cambió.
         """
+        moment = (now or datetime.now()).astimezone()
         try:
+            # Con la zona de esa fecha: sin ella, TODAY daría el día de Londres.
+            zone = int(moment.utcoffset().total_seconds())
+            self._book.set_deterministic_clock(moment.astimezone(UTC), zone)
             delta = self._book.evaluate_all_with_delta(max_delta_records=_NO_LIMIT)
         except (RuntimeError, fz.ExcelEvaluationError) as exc:
             raise FormulaEngineError(f"el motor no pudo calcular el libro: {exc}") from exc

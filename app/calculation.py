@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 
 from domain.formulas.inspection import Unsupported, find_unsupported, formulas_in
 from domain.sheets.cells import Cell, CellError, FormulaKind, Sheet
@@ -17,6 +18,9 @@ from services.ooxml.package import Package
 from services.ooxml.sheet_writer import patch_sheet
 
 logger = logging.getLogger(__name__)
+
+# Para un libro que no dice cuándo se guardó: un día lejano, para que hoy siempre sea otro.
+_LONG_AGO = datetime(2000, 1, 1, tzinfo=UTC)
 
 Position = tuple[int, int]
 Positions = dict[Position, Unsupported]
@@ -50,9 +54,11 @@ class Calculation:
             content = cell.value
         self.engine.edit(self.infos[index].name, row, column, content)
 
-    def recalculate(self, sheets: dict[int, Sheet]) -> dict[int, set[Position]]:
+    def recalculate(
+        self, sheets: dict[int, Sheet], now: datetime | None = None
+    ) -> dict[int, set[Position]]:
         """
-        Calcula lo que depende de lo editado y pone los resultados en las hojas.
+        Calcula lo que depende de lo editado o de la fecha y pone los resultados en las hojas.
 
         Devuelve las celdas con fórmula que cambiaron, por hoja. Las demás conservan el valor
         que guardó Excel, aunque el motor diera otro al cargar el libro.
@@ -60,7 +66,7 @@ class Calculation:
         indexes = {info.name: index for index, info in enumerate(self.infos)}
         spots = {
             (indexes[name], (row, column))
-            for name, area in self.engine.calculate()
+            for name, area in self.engine.calculate(now)
             for row in range(area.top, area.bottom + 1)
             for column in range(area.left, area.right + 1)
         }
@@ -78,13 +84,14 @@ class Calculation:
                     continue
             elif position in self.kept.get(index, {}):
                 continue
-            self._update(index, sheet, *position)
-            changed.setdefault(index, set()).add(position)
+            # El motor anuncia siempre las que dependen del rango de INDIRECT, aunque den igual.
+            if self._update(index, sheet, *position) or (index, position) in self._edited:
+                changed.setdefault(index, set()).add(position)
         self._edited.clear()
         return changed
 
-    def _update(self, index: int, sheet: Sheet, row: int, column: int) -> None:
-        """Pone en su celda el resultado del motor."""
+    def _update(self, index: int, sheet: Sheet, row: int, column: int) -> bool:
+        """Pone en su celda el resultado del motor. True si no era el que tenía."""
         cell = sheet.cell(row, column)
         name, spot = self.infos[index].name, (index, (row, column))
         value = self.engine.value(name, row, column)
@@ -95,6 +102,7 @@ class Calculation:
             value = 0.0 if cell is None or cell.value is None else cell.value
         old = cell or Cell(style=sheet.style_at(row, column))
         sheet.rows.setdefault(row, {})[column] = replace(old, value=value)
+        return type(value) is not type(old.value) or value != old.value
 
     def find_circular(self, sheets: dict[int, Sheet]) -> None:
         """Marca las que ya eran circulares en el libro, sin tocar sus valores."""
@@ -111,13 +119,18 @@ class Calculation:
 
 
 def load_calculation(
-    package: Package, infos: tuple[SheetInfo, ...], sheets: dict[int, Sheet]
+    package: Package,
+    infos: tuple[SheetInfo, ...],
+    sheets: dict[int, Sheet],
+    saved_at: datetime | None = None,
 ) -> Calculation:
     """
     Carga las fórmulas en el motor y las calcula.
 
     Las que no se pueden calcular entran con el último valor que guardó Excel, para que las
-    que dependen de ellas sigan bien. El paquete que se guarda en el disco no cambia.
+    que dependen de ellas sigan bien. El paquete que se guarda en el disco no cambia. Se calcula
+    con la fecha en que se guardó: así el primer recalculate cambia solo lo que cambió desde ese
+    día.
     """
     check = SupportCheck()
     kept = _find_kept(sheets, check)
@@ -137,7 +150,7 @@ def load_calculation(
     )
     logger.info("Fórmulas: %d en el motor, %d sin soporte", loaded, sum(map(len, kept.values())))
     calculation = Calculation(infos, engine, check, kept, loaded)
-    engine.calculate()
+    engine.calculate(saved_at or _LONG_AGO)
     calculation.find_circular(sheets)
     return calculation
 

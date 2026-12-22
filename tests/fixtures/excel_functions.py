@@ -11,6 +11,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from datetime import datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -33,6 +34,11 @@ def read_cases(source: Path = FUNCTIONS) -> tuple[dict[str, object], list[tuple[
         for formula, result in content["cases"]
     ]
     return content["data"], cases
+
+
+def read_date(source: Path = FUNCTIONS) -> datetime:
+    """El día en que Excel calculó el banco."""
+    return datetime.fromisoformat(json.loads(source.read_text(encoding="utf-8"))["date"])
 
 
 def build_book(source: Path = FUNCTIONS) -> bytes:

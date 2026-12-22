@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
 
 from domain.sheets.styles import CellStyle
@@ -31,3 +32,5 @@ class WorkbookInfo:
     styles: tuple[CellStyle, ...]
     # True: los días se cuentan desde 1904 y no desde 1900.
     uses_1904_dates: bool = False
+    # Cuándo se guardó por última vez: de ese día son los valores de TODAY que trae.
+    saved_at: datetime | None = None
