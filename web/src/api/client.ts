@@ -38,7 +38,7 @@ async function errorFor(response: Response): Promise<ApiError> {
   return new ApiError(`La API respondió con el código ${response.status}.`);
 }
 
-async function request<T>(session: ApiSession, path: string, body?: unknown): Promise<T> {
+async function send(session: ApiSession, path: string, body?: unknown): Promise<Response> {
   if (session.port === null) {
     throw new ApiError(session.error ?? "La API de Python no está lista.");
   }
@@ -53,7 +53,11 @@ async function request<T>(session: ApiSession, path: string, body?: unknown): Pr
   if (!response.ok) {
     throw await errorFor(response);
   }
-  return (await response.json()) as T;
+  return response;
+}
+
+async function request<T>(session: ApiSession, path: string, body?: unknown): Promise<T> {
+  return (await (await send(session, path, body)).json()) as T;
 }
 
 const rangeName = (area: Area) =>
@@ -68,6 +72,8 @@ export const workbookApi = {
   styles: async (session: ApiSession) =>
     (await request<{ styles: StyleView[] }>(session, "/styles")).styles,
   layout: (session: ApiSession, sheet: number) => request<SheetLayout>(session, `/sheets/${sheet}`),
+  image: async (session: ApiSession, part: string) =>
+    (await send(session, `/images?part=${encodeURIComponent(part)}`)).blob(),
   cells: async (session: ApiSession, sheet: number, area: Area) => {
     const path = `/sheets/${sheet}/cells?area=${rangeName(area)}`;
     return (await request<{ cells: CellView[] }>(session, path)).cells;

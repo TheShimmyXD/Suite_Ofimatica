@@ -4,6 +4,7 @@ import type { Theme } from "../../shared/theme/useTheme";
 import { axesOf } from "./axis";
 import type { CellStore } from "./cellStore";
 import { HEAD_HEIGHT, HEAD_WIDTH, hitAt, scrollToShow, type Hit } from "./panes";
+import type { PictureStore } from "./pictureStore";
 import { areaAt } from "./selection";
 import type { CellEditing } from "./useCellEditing";
 import { useSheetPainter } from "./useSheetPainter";
@@ -12,12 +13,13 @@ interface Props {
   layout: SheetLayout;
   styles: StyleView[];
   store: CellStore;
+  pictures: PictureStore;
   theme: Theme;
   editing: CellEditing;
 }
 
 /** La hoja: un área que se desplaza, un canvas que pinta lo que se ve y, encima, el editor. */
-export function SheetGrid({ layout, styles, store, theme, editing }: Props) {
+export function SheetGrid({ layout, styles, store, pictures, theme, editing }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
@@ -29,7 +31,7 @@ export function SheetGrid({ layout, styles, store, theme, editing }: Props) {
 
   useSheetPainter(
     { box, paper, marks, editor },
-    { rows, columns, layout, styles, store, theme },
+    { rows, columns, layout, styles, store, pictures, theme },
     { range, referred, active: areaAt(layout.merged, active), text: draft?.text ?? null },
   );
 

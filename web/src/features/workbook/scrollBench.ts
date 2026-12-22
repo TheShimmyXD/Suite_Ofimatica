@@ -63,7 +63,9 @@ class ScrollBench {
   private readonly passes: Pass[] = [];
   private readonly requests: number[] = [];
   private readonly waits: number[] = [];
+  // Por la posición de su pestaña, que no cuenta las hojas ocultas.
   private readonly layouts = new Map<number, SheetLayout>();
+  private latest: SheetLayout | null = null;
   private readonly arrived = new Set<string>();
   private draws: number[] = [];
 
@@ -77,7 +79,6 @@ class ScrollBench {
       const response = await send(input, init);
       const url = input instanceof Request ? input.url : String(input);
       // La ruta que termina en la hoja es la de sus medidas.
-      const sheet = Number(/sheets\/(\d+)$/.exec(url)?.[1]);
       const first = /area=([A-Z]+\d+):/.exec(url)?.[1];
       if (first !== undefined) {
         void response
@@ -87,8 +88,8 @@ class ScrollBench {
             this.requests.push(performance.now() - start);
             this.arrived.add(first);
           });
-      } else if (!Number.isNaN(sheet)) {
-        this.layouts.set(sheet, (await response.clone().json()) as SheetLayout);
+      } else if (/sheets\/\d+$/.test(url)) {
+        this.latest = (await response.clone().json()) as SheetLayout;
       }
       return response;
     };
@@ -195,6 +196,9 @@ class ScrollBench {
       this.arrived.clear();
       tabs()[sheet].click();
       await until(() => tabs()[sheet].ariaSelected === "true" && grid() !== null);
+    }
+    if (this.latest !== null) {
+      this.layouts.set(sheet, this.latest);
     }
     await until(() => !isBlank(this.layoutOf(sheet), scroller(), this.arrived));
   }

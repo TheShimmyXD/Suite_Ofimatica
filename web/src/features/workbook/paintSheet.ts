@@ -2,7 +2,9 @@
 import type { Area, SheetLayout, StyleView } from "../../api/types";
 import { columnLetters } from "../../shared/references";
 import type { CellStore } from "./cellStore";
+import { gradientOf } from "./gradient";
 import { Borders } from "./paintBorders";
+import { paintDrawings } from "./paintDrawings";
 import { paintText, type Box, type FreeSpace } from "./paintText";
 import {
   areaOf,
@@ -17,6 +19,7 @@ import {
   type Strip,
   type View,
 } from "./panes";
+import type { PictureStore } from "./pictureStore";
 import { overlaps } from "./selection";
 
 const HEAD_FONT = '12px "Ubuntu Sans", system-ui, sans-serif';
@@ -30,6 +33,7 @@ const REACH = 30;
 export interface Scene extends View {
   store: CellStore;
   styles: StyleView[];
+  pictures: PictureStore;
 }
 
 /**
@@ -56,6 +60,7 @@ export function paintSheet(
       pen.fillStyle = PAPER;
       pen.fillRect(columns.from, rows.from, columns.to - columns.from, rows.to - rows.from);
       new PanePainter(pen, scene, { columns, rows }).paint();
+      paintDrawings(pen, scene, { columns, rows }, scene.pictures);
     });
   }
   paintFrozenLines(pen, scene, panes);
@@ -257,7 +262,8 @@ class PanePainter {
     if (style === undefined || (style.fill === null && style.gradient === null)) {
       return;
     }
-    this.pen.fillStyle = style.gradient === null ? style.fill! : gradientOf(this.pen, style, box);
+    this.pen.fillStyle =
+      style.gradient === null ? style.fill! : gradientOf(this.pen, style.gradient, box);
     // El relleno tapa las cuatro líneas de la cuadrícula que rodean la celda.
     this.pen.fillRect(box.left - 1, box.top - 1, box.width + 1, box.height + 1);
   }
@@ -348,25 +354,6 @@ class PanePainter {
       return found;
     };
   }
-}
-
-function gradientOf(pen: CanvasRenderingContext2D, style: StyleView, box: Box): CanvasGradient {
-  const { degrees, stops } = style.gradient!;
-  const angle = (degrees * Math.PI) / 180;
-  const [across, down] = [Math.cos(angle), Math.sin(angle)];
-  // La mitad de lo que mide la celda en esa dirección.
-  const reach = (Math.abs(across) * box.width + Math.abs(down) * box.height) / 2;
-  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-  const gradient = pen.createLinearGradient(
-    x - across * reach,
-    y - down * reach,
-    x + across * reach,
-    y + down * reach,
-  );
-  for (const [at, color] of stops) {
-    gradient.addColorStop(at, color);
-  }
-  return gradient;
 }
 
 function paintFrozenLines(pen: CanvasRenderingContext2D, scene: Scene, panes: Pane[]): void {

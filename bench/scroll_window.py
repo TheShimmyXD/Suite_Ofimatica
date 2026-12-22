@@ -62,7 +62,8 @@ def read_result(store: Path) -> dict | None:
 
 
 def run_window(book: Path, options: dict) -> dict:
-    with tempfile.TemporaryDirectory(prefix="suite_banco_") as data:
+    # WebKit puede seguir escribiendo un momento después de cerrarse la ventana.
+    with tempfile.TemporaryDirectory(prefix="suite_banco_", ignore_cleanup_errors=True) as data:
         store = Path(data) / STORE
         leave_mark(store, options)
         env = {**os.environ, "XDG_DATA_HOME": data}
@@ -131,7 +132,7 @@ def report(result: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Recorre un libro en la ventana de Tauri.")
     parser.add_argument("libro", type=Path)
-    parser.add_argument("--hojas", default="", help="números desde 1, separados por comas")
+    parser.add_argument("--hojas", default="", help="pestañas desde 1, separadas por comas")
     parser.add_argument("--comparar", action="store_true")
     args = parser.parse_args()
     sheets = [int(number) - 1 for number in args.hojas.split(",") if number]

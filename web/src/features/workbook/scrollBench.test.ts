@@ -15,6 +15,7 @@ const layout: SheetLayout = {
   frozen_rows: 1,
   frozen_columns: 0,
   shows_grid: true,
+  drawings: [],
 };
 const at = (scrollTop: number) => ({
   scrollTop,

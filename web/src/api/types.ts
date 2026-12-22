@@ -85,6 +85,74 @@ export interface SheetLayout {
   frozen_rows: number;
   frozen_columns: number;
   shows_grid: boolean;
+  /** De atrás hacia adelante. */
+  drawings: Drawing[];
+}
+
+/** Un punto de la hoja: su celda y cuánto se aleja de su esquina, en píxeles. */
+export interface Corner extends Spot {
+  down: number;
+  right: number;
+}
+
+/** Un objeto encima de las celdas. Sin end mide size, ancho y alto (domain/sheets/drawings.py). */
+export interface Drawing {
+  start: Corner;
+  end: Corner | null;
+  size: [number, number] | null;
+  shapes: Shape[];
+}
+
+export interface Gradient {
+  degrees: number;
+  /** Posición de 0 a 1 y color. */
+  stops: [number, string][];
+}
+
+export interface Shape {
+  kind: "rect" | "roundRect" | "ellipse" | "line";
+  /** Su sitio dentro del ancla, de 0 a 1. */
+  frame: { left: number; top: number; width: number; height: number };
+  radius: number;
+  degrees: number;
+  flip_across: boolean;
+  flip_down: boolean;
+  fill: string | null;
+  gradient: Gradient | null;
+  outline: { width: number; color: string } | null;
+  /** crop es lo que se quita a cada lado, de 0 a 1: izquierda, arriba, derecha y abajo. */
+  picture: { part: string; crop: Sides } | null;
+  text: TextBox | null;
+}
+
+export type Sides = [number, number, number, number];
+
+export interface TextBox {
+  paragraphs: Paragraph[];
+  anchor: string;
+  margins: Sides;
+  wrap: boolean;
+  /** Si lo que no cabe se corta a lo ancho y a lo alto. */
+  clips: [boolean, boolean];
+}
+
+export interface Paragraph {
+  runs: Run[];
+  align: string;
+  /** El alto de letra de un párrafo sin texto. */
+  size: number;
+}
+
+/** Un tramo con un solo formato. El texto "\n" es un salto de línea. */
+export interface Run {
+  text: string;
+  family: string;
+  size: number;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  strike: boolean;
+  color: string;
 }
 
 /** Filas o columnas seguidas con el mismo estilo, para donde no hay celda. */
@@ -110,7 +178,7 @@ export interface StyleView {
   underline: string | null;
   color: string | null;
   fill: string | null;
-  gradient: { degrees: number; stops: [number, string][] } | null;
+  gradient: Gradient | null;
   left: LineView | null;
   right: LineView | null;
   top: LineView | null;

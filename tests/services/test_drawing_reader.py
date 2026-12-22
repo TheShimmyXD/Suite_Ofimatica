@@ -137,9 +137,10 @@ def test_text_that_does_not_wrap(drawings):
     assert box.margins == (9.6, 4.8, 9.6, 4.8)
 
 
-def test_text_without_size_is_of_ten_points(drawings):
+# En la foto de Excel, el texto sin partir mide 221 píxeles: 11 puntos son 222,6 y 10, 202,4.
+def test_text_without_size_is_of_eleven_points(drawings):
     assert shape_with(drawings, "Sin tamaño").text.paragraphs[0].runs[0].size == pytest.approx(
-        10 * 4 / 3
+        11 * 4 / 3
     )
 
 

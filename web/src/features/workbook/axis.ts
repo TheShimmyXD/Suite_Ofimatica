@@ -5,6 +5,9 @@ import type { Band, SheetLayout } from "../../api/types";
 const SPARE = 20;
 const MIN_ROWS = 100;
 const MIN_COLUMNS = 26;
+// Los de Excel.
+const MOST_ROWS = 1_048_576;
+const MOST_COLUMNS = 16_384;
 
 interface Segment extends Band {
   start: number;
@@ -79,8 +82,15 @@ export class Axis {
 
 /** Los dos ejes de una hoja. */
 export function axesOf(layout: SheetLayout): { rows: Axis; columns: Axis } {
-  const rows = Math.max(layout.rows + SPARE, MIN_ROWS);
-  const columns = Math.max(layout.columns + SPARE, MIN_COLUMNS);
+  // Un dibujo puede quedar más allá de la última celda usada.
+  const ends = layout.drawings.map(({ start, end, size }) => ({
+    row: end?.row ?? start.row + Math.ceil(size![1] / (layout.row_size || 1)),
+    column: end?.column ?? start.column + Math.ceil(size![0] / (layout.column_size || 1)),
+  }));
+  const lastRow = Math.max(layout.rows, ...ends.map(({ row }) => row));
+  const lastColumn = Math.max(layout.columns, ...ends.map(({ column }) => column));
+  const rows = Math.min(Math.max(lastRow + SPARE, MIN_ROWS), MOST_ROWS);
+  const columns = Math.min(Math.max(lastColumn + SPARE, MIN_COLUMNS), MOST_COLUMNS);
   return {
     rows: new Axis(rows, layout.row_size, layout.row_bands),
     columns: new Axis(columns, layout.column_size, layout.column_bands),

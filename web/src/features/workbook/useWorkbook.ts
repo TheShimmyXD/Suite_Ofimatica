@@ -11,18 +11,24 @@ import type {
   StyleView,
 } from "../../api/types";
 import { CellStore } from "./cellStore";
+import { PictureStore } from "./pictureStore";
 import type { Cell } from "./selection";
 
 export interface OpenSheet {
   index: number;
   layout: SheetLayout;
   store: CellStore;
+  /** Las mismas para todas las hojas del libro. */
+  pictures: PictureStore;
 }
 
 type Order<T> = (api: ApiSession) => Promise<T>;
 
 const UNTOUCHED: EditState = { unsaved: false, can_undo: false, can_redo: false };
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+const picturesOf = (api: ApiSession) =>
+  new PictureStore(async (part) => createImageBitmap(await workbookApi.image(api, part)));
 
 /** El libro abierto, su hoja elegida y las órdenes de la pantalla. */
 export function useWorkbook() {
@@ -70,10 +76,11 @@ export function useWorkbook() {
   );
 
   const loadSheet = useCallback(
-    async (api: ApiSession, index: number): Promise<OpenSheet> => ({
+    async (api: ApiSession, index: number, pictures: PictureStore): Promise<OpenSheet> => ({
       index,
       layout: await workbookApi.layout(api, index),
       store: new CellStore((area) => workbookApi.cells(api, index, area), fail),
+      pictures,
     }),
     [fail],
   );
@@ -81,8 +88,9 @@ export function useWorkbook() {
   const show = useCallback(
     async (api: ApiSession, opened: BookView) => {
       const first = opened.tabs.find((tab) => tab.has_cells);
+      const pictures = picturesOf(api);
       const [next, looks] = await Promise.all([
-        first ? loadSheet(api, first.index) : null,
+        first ? loadSheet(api, first.index, pictures) : null,
         workbookApi.styles(api),
       ]);
       setBook(opened);
@@ -138,7 +146,11 @@ export function useWorkbook() {
   );
 
   const choose = useCallback(
-    (index: number) => command(async (api) => showSheet(await loadSheet(api, index))),
+    (index: number) =>
+      command(async (api) => {
+        const pictures = shown.current.sheet?.pictures ?? picturesOf(api);
+        showSheet(await loadSheet(api, index, pictures));
+      }),
     [command, loadSheet, showSheet],
   );
 

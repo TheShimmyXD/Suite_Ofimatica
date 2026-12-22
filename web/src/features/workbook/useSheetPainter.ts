@@ -6,6 +6,7 @@ import { BLOCK_COLUMNS, BLOCK_ROWS, type CellStore } from "./cellStore";
 import { paintSelection } from "./paintSelection";
 import { isInSight, paintSheet, type Scene } from "./paintSheet";
 import { areaOf, type Pane } from "./panes";
+import type { PictureStore } from "./pictureStore";
 import { placeEditor } from "./placeEditor";
 
 export interface Surfaces {
@@ -21,6 +22,7 @@ export interface Drawing {
   layout: SheetLayout;
   styles: StyleView[];
   store: CellStore;
+  pictures: PictureStore;
   theme: Theme;
 }
 
@@ -63,7 +65,10 @@ function loadFonts(): Promise<unknown> {
 }
 
 /** El estilo con que se escribe en una celda, tenga o no algo guardado. */
-function styleOf({ store, layout, styles }: Drawing, { top, left }: Area): StyleView | undefined {
+function styleOf(
+  { store, layout, styles }: Pick<Drawing, "store" | "layout" | "styles">,
+  { top, left }: Area,
+): StyleView | undefined {
   const bandAt = (bands: SheetLayout["row_styles"], index: number) =>
     bands.find(({ first, last }) => first <= index && index <= last)?.style;
   const index =
@@ -77,7 +82,7 @@ function styleOf({ store, layout, styles }: Drawing, { top, left }: Area): Style
 /** Pinta la hoja y lo de encima, una vez por cuadro y solo cuando algo cambió. */
 export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: Overlay): void {
   const { box, paper, marks, editor } = surfaces;
-  const { rows, columns, layout, styles, store, theme } = drawing;
+  const { rows, columns, layout, styles, store, pictures, theme } = drawing;
   const { text, referred } = overlay;
   const { top, left, bottom, right } = overlay.range;
   const { top: row, left: column, bottom: lastRow, right: lastColumn } = overlay.active;
@@ -113,6 +118,7 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
         layout,
         styles,
         store,
+        pictures,
         scrollTop: Math.round(scroller.scrollTop),
         scrollLeft: Math.round(scroller.scrollLeft),
         width: scroller.clientWidth,
@@ -125,7 +131,7 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
         paintSelection(marks.current, scene, panes, range, active, pointed);
       }
       if (editor.current !== null) {
-        const style = styleOf({ rows, columns, layout, styles, store, theme }, active);
+        const style = styleOf({ layout, styles, store }, active);
         placeEditor(editor.current, scene, panes, active, style, written !== null);
       }
       requestCells(store, layout, panes);
@@ -147,6 +153,7 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
         repaint();
       }
     });
+    const forgetPictures = pictures.subscribe(repaint);
     const observer = new ResizeObserver(schedule);
     observer.observe(scroller);
     scroller.addEventListener("scroll", schedule, { passive: true });
@@ -157,9 +164,10 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       cancelAnimationFrame(pending);
       askDraw.current = () => {};
       unsubscribe();
+      forgetPictures();
       observer.disconnect();
       scroller.removeEventListener("scroll", schedule);
     };
     // Al cambiar el tema hay que repintar los encabezados.
-  }, [box, paper, marks, editor, rows, columns, layout, styles, store, theme]);
+  }, [box, paper, marks, editor, rows, columns, layout, styles, store, pictures, theme]);
 }

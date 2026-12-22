@@ -48,6 +48,7 @@ const LAYOUT: SheetLayout = {
   frozen_rows: 0,
   frozen_columns: 0,
   shows_grid: true,
+  drawings: [],
 };
 const edited = (sheet: number, row: number, column: number): Edited => ({
   sheets: [sheet],

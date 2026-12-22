@@ -18,6 +18,13 @@ describe("workbookApi", () => {
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer abc");
   });
 
+  it("pide una imagen por su parte del libro", async () => {
+    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("abc"));
+    const image = await workbookApi.image(SESSION, "xl/media/image 1.png");
+    expect(image.size).toBe(3);
+    expect(String(fetched.mock.calls[0][0])).toMatch(/\/images\?part=xl%2Fmedia%2Fimage%201\.png$/);
+  });
+
   it("escribe y borra con la celda y el rango que tocan", async () => {
     const fetched = vi
       .spyOn(globalThis, "fetch")

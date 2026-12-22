@@ -34,6 +34,7 @@ const LAYOUT: SheetLayout = {
   frozen_rows: 0,
   frozen_columns: 0,
   shows_grid: true,
+  drawings: [],
 };
 
 beforeEach(() => {

@@ -5,14 +5,13 @@ from __future__ import annotations
 from xml.etree.ElementTree import Element
 
 from domain.sheets.drawings import Paragraph, Run, TextBox
+from domain.sheets.fonts import DEFAULT_SIZE
 from services.ooxml.drawing_colors import pixels, read_color, read_paint
 from services.ooxml.theme_reader import DRAW, Theme
 from services.ooxml.xml_names import is_true
 
 _PIXELS_PER_POINT = 96 / 72
 _HUNDREDTHS = 100
-# Lo que usa Excel si el tramo no lo dice (drawings.xlsx, 2026-12-22).
-_DEFAULT_POINTS = 10.0
 # Los márgenes de la norma: 0,1 pulgadas a los lados y 0,05 arriba y abajo.
 _MARGINS = {"lIns": 9.6, "tIns": 4.8, "rIns": 9.6, "bIns": 4.8}
 _BLACK = "#000000"
@@ -91,5 +90,5 @@ def _ink(look: Element, theme: Theme) -> str | None:
 
 
 def _size(hundredths: str | None) -> float:
-    points = int(hundredths) / _HUNDREDTHS if hundredths else _DEFAULT_POINTS
+    points = int(hundredths) / _HUNDREDTHS if hundredths else DEFAULT_SIZE
     return points * _PIXELS_PER_POINT

@@ -95,6 +95,7 @@ export default function App() {
           layout={sheet.layout}
           styles={styles}
           store={sheet.store}
+          pictures={sheet.pictures}
           theme={theme}
           editing={editing}
         />

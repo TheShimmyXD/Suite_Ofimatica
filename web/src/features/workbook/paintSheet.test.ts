@@ -4,6 +4,7 @@ import { Axis } from "./axis";
 import { CellStore } from "./cellStore";
 import { isInSight, paintSheet, type Scene } from "./paintSheet";
 import { HEAD_HEIGHT, HEAD_WIDTH, panesOf } from "./panes";
+import { PictureStore } from "./pictureStore";
 
 const PLAIN: StyleView = {
   family: "Calibri",
@@ -39,7 +40,9 @@ const LAYOUT: SheetLayout = {
   frozen_rows: 0,
   frozen_columns: 0,
   shows_grid: true,
+  drawings: [],
 };
+const PICTURES = new PictureStore(() => Promise.reject(new Error()));
 const LETTER = 10;
 
 interface Text {
@@ -98,6 +101,7 @@ async function paint(
     layout: { ...LAYOUT, ...layout },
     styles: [PLAIN, ...styles.map((style) => ({ ...PLAIN, ...style }))],
     store,
+    pictures: PICTURES,
     scrollTop: 0,
     scrollLeft,
     width: HEAD_WIDTH + 200,
@@ -167,7 +171,16 @@ describe("al desplazar", () => {
     });
     const layout = { ...LAYOUT, rows: 20, frozen_rows };
     const axes = { rows: new Axis(20, 20, []), columns: new Axis(10, 50, []) };
-    const start = { ...axes, layout, styles: [PLAIN], store, scrollTop: 0, scrollLeft: 0, ...size };
+    const start = {
+      ...axes,
+      layout,
+      styles: [PLAIN],
+      store,
+      pictures: PICTURES,
+      scrollTop: 0,
+      scrollLeft: 0,
+      ...size,
+    };
     const { pen, texts } = fakePen();
     const copies: number[][] = [];
     Object.assign(pen, { drawImage: (_: unknown, ...sides: number[]) => copies.push(sides) });
