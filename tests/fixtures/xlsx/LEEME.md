@@ -15,6 +15,7 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `validations.xlsx` | Una lista normal y una lista `x14` que apunta a otra hoja |
 | `comments.xlsx` | Una nota |
 | `activex.xlsx` | Un botón ActiveX sin macro |
+| `formulas.xlsx` | Fórmulas con otra hoja, nombres, una tabla, una matriz, otro libro y una función sin soporte |
 
-Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 8 sin reparar nada y ve la forma, la
+Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
 imagen, el gráfico, las 2 reglas, la nota y el control.

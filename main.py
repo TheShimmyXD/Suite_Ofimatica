@@ -35,6 +35,10 @@ def build_parser() -> argparse.ArgumentParser:
     view.add_argument("libro", type=Path)
     view.add_argument("--hoja", type=int, default=1, help="posición de la hoja, desde 1")
     view.add_argument("--rango", type=Area.parse, default=Area.parse("A1:H20"))
+    formulas = orders.add_parser(
+        "formulas", help="cuenta las fórmulas que se pueden calcular y las que no, sin sus valores"
+    )
+    formulas.add_argument("libro", type=Path)
     return parser
 
 
@@ -52,6 +56,20 @@ def run_view(path: Path, number: int, area: Area) -> int:
     for row in range(area.top, area.bottom + 1):
         cells = (sheet.cell(row, column) for column in range(area.left, area.right + 1))
         print("\t".join(show_value(cell.value if cell else None) for cell in cells))
+    return 0
+
+
+def run_formulas(path: Path) -> int:
+    """Cuenta las fórmulas; de las que no se calculan, dice el motivo y cuántas son."""
+    try:
+        calculation = open_workbook(path).load_formulas()
+    except WorkbookFileError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    reasons = calculation.reasons()
+    print(f"{calculation.loaded} fórmulas cargadas, {reasons.total()} sin calcular")
+    for reason, count in reasons.most_common():
+        print(f"  {count}\t{reason}")
     return 0
 
 
@@ -84,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_copy(args.origen, args.destino)
     if args.order == "ver":
         return run_view(args.libro, args.hoja, args.rango)
+    if args.order == "formulas":
+        return run_formulas(args.libro)
     logger.info("Suite Ofimática %s: todavía no hay ventana que abrir", read_version())
     return 0
 

@@ -311,6 +311,97 @@ def activex() -> Book:
     )
 
 
+def formulas() -> Book:
+    """Referencias a otra hoja, a nombres, a una tabla y a otro libro; compartidas y matriz."""
+
+    def row(number: int, *cells: str) -> str:
+        return f'<row r="{number}">{"".join(cells)}</row>'
+
+    def value(ref: str, number: int, formula: str = "") -> str:
+        return f'<c r="{ref}">{formula}<v>{number}</v></c>'
+
+    def text(ref: str, content: str) -> str:
+        return f'<c r="{ref}" t="inlineStr"><is><t>{content}</t></is></c>'
+
+    # CUBEVALUE pide una conexión que el libro ya no tiene: queda su último valor.
+    cube = "CUBEVALUE(&quot;Datos&quot;,A1)"
+    body = "".join(
+        [
+            "<sheetData>",
+            row(
+                1,
+                value("A1", 1),
+                value("B1", 6, "<f>SUM(A1:A3)</f>"),
+                value("C1", 2, '<f t="shared" ref="C1:C3" si="0">A1*2</f>'),
+                value("D1", 10, '<f t="array" ref="D1:D3">A1:A3*10</f>'),
+                text("E1", "Nombre"),
+                text("F1", "Valor"),
+                value("G1", 5, f'<f t="shared" ref="G1:G2" si="1">{cube}</f>'),
+            ),
+            row(
+                2,
+                value("A2", 2),
+                value("B2", 101, "<f>Hoja2!A1+1</f>"),
+                value("C2", 4, '<f t="shared" si="0"/>'),
+                value("D2", 20),
+                text("E2", "uno"),
+                value("F2", 10),
+                value("G2", 6, '<f t="shared" si="1"/>'),
+            ),
+            row(
+                3,
+                value("A3", 3),
+                value("B3", 12, "<f>SUM(Rango)*Factor</f>"),
+                value("C3", 6, '<f t="shared" si="0"/>'),
+                value("D3", 30),
+                text("E3", "dos"),
+                value("F3", 20),
+                value("G3", 11, "<f>G1+G2</f>"),
+            ),
+            row(4, value("B4", 30, "<f>SUM(Ventas[Valor])</f>")),
+            row(5, value("B5", 14, "<f>[1]Hoja1!$A$1*2</f>")),
+            row(6, value("B6", 7, "<f>IFERROR(Externo,0)</f>")),
+            row(7, value("B7", 21, "<f>B5+B6</f>")),
+            row(8, value("B8", 9, "<f>IFERROR(Cubo,0)</f>")),
+            row(9, value("B9", 18, "<f>B8*2</f>")),
+            '</sheetData><tableParts count="1"><tablePart r:id="rId1"/></tableParts>',
+        ]
+    )
+    table = (
+        f'{HEAD}<table xmlns="{MAIN}" id="1" name="Ventas" displayName="Ventas" ref="E1:F3"'
+        ' totalsRowShown="0"><autoFilter ref="E1:F3"/><tableColumns count="2">'
+        '<tableColumn id="1" name="Nombre"/><tableColumn id="2" name="Valor"/></tableColumns>'
+        "</table>"
+    )
+    other = (
+        f'{HEAD}<externalLink xmlns="{MAIN}"><externalBook xmlns:r="{DOC_REL}" r:id="rId1">'
+        '<sheetNames><sheetName val="Hoja1"/></sheetNames><sheetDataSet><sheetData sheetId="0">'
+        '<row r="1"><cell r="A1"><v>7</v></cell></row></sheetData></sheetDataSet>'
+        "</externalBook></externalLink>"
+    )
+    return Book(
+        [body, number_rows([100])],
+        {
+            "xl/tables/table1.xml": table,
+            "xl/externalLinks/externalLink1.xml": other,
+            "xl/externalLinks/_rels/externalLink1.xml.rels": rels(
+                [("externalLinkPath", "otro.xlsx")]
+            ).replace("/></", ' TargetMode="External"/></'),
+        },
+        [("table", "../tables/table1.xml")],
+        book_rels=[("externalLink", "externalLinks/externalLink1.xml")],
+        book_extra='<externalReferences><externalReference r:id="rId4"/></externalReferences>'
+        '<definedNames><definedName name="Cubo">CUBEVALUE("Datos",1)</definedName>'
+        '<definedName name="Externo">[1]Hoja1!$A$1</definedName>'
+        '<definedName name="Factor">2</definedName>'
+        '<definedName name="Rango">Hoja1!$A$1:$A$3</definedName></definedNames>',
+        types={
+            "xl/tables/table1.xml": f"{SHEET_TYPE}.table+xml",
+            "xl/externalLinks/externalLink1.xml": f"{SHEET_TYPE}.externalLink+xml",
+        },
+    )
+
+
 BOOKS = {
     "cells": cells,
     "shapes": shapes,
@@ -320,6 +411,7 @@ BOOKS = {
     "validations": validations,
     "comments": comments,
     "activex": activex,
+    "formulas": formulas,
 }
 
 

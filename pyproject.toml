@@ -10,6 +10,8 @@ requires-python = ">=3.12"
 dependencies = [
     # API local para la ventana de Tauri. No se publica: se instala antes desde ../jacck_common.
     "jacck_common[webapi]>=0.4.0",
+    # Motor de fórmulas. Versión exacta: cada cambio se compara antes con lo que guardó Excel.
+    "formualizer==0.18.0",
 ]
 
 [project.optional-dependencies]

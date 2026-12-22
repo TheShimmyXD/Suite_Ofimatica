@@ -37,3 +37,10 @@ def test_view_order_prints_the_range(capsys):
 def test_view_order_rejects_a_missing_sheet(capsys):
     assert main(["ver", str(FIXTURES_DIR / "cells.xlsx"), "--hoja", "99"]) == 1
     assert "hojas" in capsys.readouterr().err
+
+
+def test_formulas_order_lists_the_reasons(capsys):
+    assert main(["formulas", str(FIXTURES_DIR / "formulas.xlsx")]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "12 fórmulas cargadas, 4 sin calcular"
+    assert lines[1].split("\t") == ["  2", "función sin soporte CUBEVALUE"]

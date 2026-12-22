@@ -45,6 +45,10 @@ class Book:
     sheet_rels: list[tuple[str, str]] = field(default_factory=list)
     # Parte -> tipo de contenido.
     types: dict[str, str] = field(default_factory=dict)
+    # Igual, del libro: siguen a las hojas y a los estilos.
+    book_rels: list[tuple[str, str]] = field(default_factory=list)
+    # Lo que va en workbook.xml después de las hojas, en el orden de la norma.
+    book_extra: str = ""
 
 
 def rels(items: list[tuple[str, str]]) -> str:
@@ -79,6 +83,7 @@ def build_parts(book: Book) -> dict[str, bytes]:
     book_rels.append(("styles", "styles.xml"))
     if "xl/sharedStrings.xml" in book.parts:
         book_rels.append(("sharedStrings", "sharedStrings.xml"))
+    book_rels += book.book_rels
     parts: dict[str, str | bytes] = {
         "[Content_Types].xml": f'{HEAD}<Types xmlns="{PKG}/content-types">'
         + "".join(f'<Default Extension="{e}" ContentType="{t}"/>' for e, t in defaults.items())
@@ -86,7 +91,7 @@ def build_parts(book: Book) -> dict[str, bytes]:
         + "</Types>",
         "_rels/.rels": rels([("officeDocument", "xl/workbook.xml")]),
         "xl/workbook.xml": f'{HEAD}<workbook xmlns="{MAIN}" xmlns:r="{DOC_REL}">'
-        f"<sheets>{sheet_list}</sheets></workbook>",
+        f"<sheets>{sheet_list}</sheets>{book.book_extra}</workbook>",
         "xl/_rels/workbook.xml.rels": rels(book_rels),
         "xl/styles.xml": STYLES,
     }

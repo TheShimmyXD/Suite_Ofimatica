@@ -24,6 +24,7 @@ FEATURES = {
     "validations": ("xl/worksheets/sheet1.xml", b"<x14:dataValidation "),
     "comments": ("xl/comments1.xml", b"<comment "),
     "activex": ("xl/activeX/activeX1.xml", b"<ax:ocx "),
+    "formulas": ("xl/workbook.xml", b"<definedName "),
 }
 
 
@@ -51,7 +52,8 @@ def test_xml_is_well_formed_and_links_exist(name):
             ElementTree.fromstring(data)
         if part.endswith(".rels"):
             base = dirname(dirname(part))
-            for target in re.findall(r'Target="([^"]+)"', data.decode("utf-8")):
+            # Un enlace a otro libro apunta fuera del zip.
+            for target in re.findall(r'Target="([^"]+)"/>', data.decode("utf-8")):
                 assert normpath(join(base, target)) in parts
 
 

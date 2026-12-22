@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+from app.calculation import Calculation, load_calculation
 from domain.sheets.cells import Formula, Sheet, Value
 from domain.sheets.editing import EditError, set_cell
 from domain.sheets.workbook import WorkbookInfo
@@ -14,6 +15,7 @@ from services.files.workbook_files import (
     replace_workbook,
     write_new_workbook,
 )
+from services.formulas.engine import FormulaEngineError
 from services.ooxml.package import Package, PackageError
 from services.ooxml.recalculation import (
     drop_calculation_chain,
@@ -75,6 +77,14 @@ class OpenWorkbook:
         if changed:
             self._changed.setdefault(index, set()).update(changed)
             self._formulas_moved |= had_formula != isinstance(content, Formula)
+
+    def load_formulas(self) -> Calculation:
+        """Lee todas las hojas y pasa el libro, con sus ediciones, al motor de fórmulas."""
+        sheets = {i: self.sheet(i) for i, info in enumerate(self.info.sheets) if info.has_cells}
+        try:
+            return load_calculation(self._apply_changes(), self.info.sheets, sheets)
+        except (FormulaEngineError, PackageError) as exc:
+            raise WorkbookFileError(f"No se pudo calcular {self.path.name}: {exc}.") from exc
 
     @property
     def has_changes(self) -> bool:
