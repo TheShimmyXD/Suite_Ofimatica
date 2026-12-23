@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -166,3 +168,24 @@ def test_status_bar_and_name_box(client):
     assert "«¿qué?» no es una celda" in missing.json()["detail"]
     cells = client.get("/api/workbook/sheets/3/cells?area=B2:B2").json()["cells"]
     assert [run["text"] for run in cells[0]["runs"]] == ["Nota: ", "urgente", " y normal"]
+
+
+def test_lines_and_sheets_come_and_go_by_http(client, tmp_path):
+    path = tmp_path / "structure.xlsx"
+    shutil.copy(FIXTURES_DIR / "structure.xlsx", path)
+    opened = client.post("/api/workbook/open", json={"path": str(path)}).json()
+    names = [tab["name"] for tab in opened["tabs"]]
+    sheet = "/api/workbook/sheets/0"
+    edited = client.post(f"{sheet}/lines", json={"first": 5, "count": 2}).json()
+    assert edited["area"] == {"top": 5, "left": 1, "bottom": 6, "right": 16384}
+    assert [tab["name"] for tab in edited["book"]["tabs"]] == names
+    lines = {"first": 2, "count": 1, "by_columns": True, "deletes": True}
+    edited = client.post(f"{sheet}/lines", json=lines).json()
+    assert edited["area"] == {"top": 1, "left": 2, "bottom": 1048576, "right": 2}
+    added = client.post(f"{sheet}/add").json()
+    assert (added["sheet"], len(added["book"]["tabs"])) == (0, len(names) + 1)
+    removed = client.post(f"{sheet}/remove").json()
+    assert [tab["name"] for tab in removed["book"]["tabs"]] == names
+    assert client.post("/api/workbook/undo").json()["book"]["tabs"] == added["book"]["tabs"]
+    answer = client.post(f"{sheet}/lines", json={"first": 0, "count": 1})
+    assert (answer.status_code, "no caben" in answer.json()["detail"]) == (400, True)

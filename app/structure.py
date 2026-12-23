@@ -85,11 +85,11 @@ def forget_old_books(history: History) -> None:
 
 
 def _visible_near(book: OpenWorkbook, index: int, skip: int | None = None) -> int:
-    """La primera hoja a la vista desde index; si no hay, la última de las anteriores."""
+    """La primera hoja con celdas a la vista desde index; si no hay, la última de las anteriores."""
     visible = [
         i
         for i, sheet in enumerate(book.info.sheets)
-        if sheet.visibility is Visibility.VISIBLE and i != skip
+        if sheet.visibility is Visibility.VISIBLE and sheet.has_cells and i != skip
     ]
     return next((i for i in visible if i >= index), visible[-1] if visible else 0)
 

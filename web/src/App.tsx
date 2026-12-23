@@ -9,6 +9,7 @@ import { Toolbar } from "./features/workbook/Toolbar";
 import { useCellEditing } from "./features/workbook/useCellEditing";
 import { useCloseGuard } from "./features/workbook/useCloseGuard";
 import { useFormatting } from "./features/workbook/useFormatting";
+import { useStructure } from "./features/workbook/useStructure";
 import { useSummary } from "./features/workbook/useSummary";
 import { useWorkbook } from "./features/workbook/useWorkbook";
 import { useZoom } from "./features/workbook/useZoom";
@@ -23,6 +24,7 @@ export default function App() {
   const { ready, book, sheet, styles, state, error } = workbook;
   const editing = useCellEditing(workbook);
   const formatting = useFormatting(workbook, editing);
+  const structure = useStructure(workbook, editing);
   const summary = useSummary(workbook, editing);
   const [zoom, setZoom] = useZoom(workbook);
 
@@ -99,7 +101,7 @@ export default function App() {
       )}
       {sheet && editing.ground ? (
         <SheetGrid
-          key={sheet.index}
+          key={sheet.key}
           layout={sheet.layout}
           ground={editing.ground}
           zoom={zoom}
@@ -109,6 +111,7 @@ export default function App() {
           theme={theme}
           editing={editing}
           onZoom={setZoom}
+          onLines={structure.changeLines}
         />
       ) : (
         <main className="empty">{ready ? "Abre un libro para empezar." : "Preparando…"}</main>
@@ -117,11 +120,14 @@ export default function App() {
         tabs={book?.tabs ?? []}
         chosen={sheet?.index}
         onChoose={(index) => void editing.choose(index)}
+        onAdd={structure.addSheet}
+        onRemove={structure.removeSheet}
         summary={summary}
         zoom={zoom}
         onZoom={setZoom}
         onLeave={editing.focusSheet}
       />
+      {structure.isBusy && <div className="veil" role="status" aria-label="Cambiando el libro…" />}
     </div>
   );
 }

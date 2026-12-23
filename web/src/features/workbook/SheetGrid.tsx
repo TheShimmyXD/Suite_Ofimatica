@@ -4,15 +4,18 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
 } from "react";
-import type { SheetLayout, StyleView } from "../../api/types";
+import type { Lines, SheetLayout, StyleView } from "../../api/types";
+import { ContextMenu, type MenuPlace } from "../../shared/ContextMenu";
 import type { Theme } from "../../shared/theme/useTheme";
 import type { CellStore } from "./cellStore";
 import { HEAD_HEIGHT, HEAD_WIDTH, hitAt, scrollAfterZoom, scrollToShow, type Hit } from "./panes";
 import type { PictureStore } from "./pictureStore";
-import { areaAt, type Ground } from "./selection";
+import { areaAt, linesAt, type Ground } from "./selection";
 import type { CellEditing } from "./useCellEditing";
 import { useSheetPainter } from "./useSheetPainter";
 import { scaledDrawings, scaledStyles, steppedZoom } from "./zoom";
@@ -29,17 +32,25 @@ interface Props {
   theme: Theme;
   editing: CellEditing;
   onZoom: (zoom: number) => void;
+  onLines: (lines: Lines, deletes: boolean) => void;
+}
+
+/** Lo que dice un menú: "Insertar fila", "Eliminar 3 columnas". */
+function lineLabel(verb: string, { count, by_columns }: Lines): string {
+  const name = by_columns ? "columna" : "fila";
+  return count === 1 ? `${verb} ${name}` : `${verb} ${count} ${name}s`;
 }
 
 /** La hoja: un área que se desplaza, un canvas que pinta lo que se ve y, encima, el editor. */
 export function SheetGrid(props: Props) {
-  const { layout, ground, zoom, styles, store, pictures, theme, editing, onZoom } = props;
+  const { layout, ground, zoom, styles, store, pictures, theme, editing, onZoom, onLines } = props;
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   // Hasta dónde va el arrastre; null si el botón no está oprimido.
   const drag = useRef<Hit | null>(null);
+  const [menu, setMenu] = useState<(MenuPlace & { lines: Lines }) | null>(null);
   // Lo que se pinta va ya multiplicado por el zoom.
   const scale = zoom / 100;
   const rows = useMemo(() => ground.rows.scaled(scale), [ground.rows, scale]);
@@ -127,7 +138,7 @@ export function SheetGrid(props: Props) {
   }, [corrects]);
 
   /** null si el punto cae en una barra de desplazamiento. */
-  const hitOf = (event: PointerEvent<HTMLDivElement>, inside: boolean): Hit | null => {
+  const hitOf = (event: MouseEvent<HTMLDivElement>, inside: boolean): Hit | null => {
     const scroller = event.currentTarget;
     const { clientWidth: width, clientHeight: height, scrollTop, scrollLeft } = scroller;
     const corner = scroller.getBoundingClientRect();
@@ -168,6 +179,24 @@ export function SheetGrid(props: Props) {
     drag.current = null;
   };
 
+  /** Clic derecho en un encabezado: qué hacer con sus filas o columnas. */
+  const openMenu = (event: MouseEvent<HTMLDivElement>) => {
+    const hit = hitOf(event, true);
+    const lines = hit && linesAt(ground, selection, hit);
+    if (!hit || !lines) {
+      return;
+    }
+    event.preventDefault();
+    if (draft !== null) {
+      // Con una fórmula a medias, el clic metería una referencia.
+      return;
+    }
+    if (lines.count === 1) {
+      editing.point(hit, false);
+    }
+    setMenu({ x: event.clientX, y: event.clientY, lines });
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Mientras se compone una letra con tilde, las teclas son del editor.
     if (event.nativeEvent.isComposing) {
@@ -193,6 +222,7 @@ export function SheetGrid(props: Props) {
         onPointerMove={dragTo}
         onPointerUp={release}
         onPointerCancel={release}
+        onContextMenu={openMenu}
         onDoubleClick={() => draft === null && void editing.begin("cell")}
         // El editor no pierde el teclado al hacer clic en la hoja.
         onMouseDown={(event) => event.preventDefault()}
@@ -215,6 +245,17 @@ export function SheetGrid(props: Props) {
         // Todavía no se pega en la hoja, solo dentro de lo que se escribe.
         onPaste={(event) => draft === null && event.preventDefault()}
       />
+      {menu && (
+        <ContextMenu
+          name={menu.lines.by_columns ? "Columnas" : "Filas"}
+          place={menu}
+          options={[
+            { label: lineLabel("Insertar", menu.lines), pick: () => onLines(menu.lines, false) },
+            { label: lineLabel("Eliminar", menu.lines), pick: () => onLines(menu.lines, true) },
+          ]}
+          onClose={() => setMenu(null)}
+        />
+      )}
     </div>
   );
 }

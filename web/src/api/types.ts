@@ -56,6 +56,15 @@ export interface Edited {
   /** Si alguna fila cambió de alto. */
   resized: boolean;
   state: EditState;
+  /** Solo si entraron o salieron filas, columnas u hojas: lo recordado del libro ya no sirve. */
+  book: BookView | null;
+}
+
+/** Filas o columnas enteras y seguidas. */
+export interface Lines {
+  first: number;
+  count: number;
+  by_columns: boolean;
 }
 
 /** Lo que muestran la barra de fórmulas y los botones. */

@@ -11,6 +11,7 @@ import type {
   FormatChoices,
   Place,
   SheetLayout,
+  SheetTab,
   StyleView,
   SummaryView,
 } from "../../api/types";
@@ -20,6 +21,8 @@ import type { Cell } from "./selection";
 
 export interface OpenSheet {
   index: number;
+  /** La misma aunque la hoja cambie de posición, y distinta en cada libro que se abre. */
+  key: string;
   layout: SheetLayout;
   store: CellStore;
   /** Las mismas para todas las hojas del libro. */
@@ -46,7 +49,14 @@ export function useWorkbook() {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
   // Lo último mostrado, para las órdenes que esperaron su turno: la pantalla pudo cambiar.
-  const shown = useRef({ sheet: null as OpenSheet | null, styles: 0, state: UNTOUCHED });
+  const shown = useRef({
+    sheet: null as OpenSheet | null,
+    tabs: [] as SheetTab[],
+    styles: 0,
+    state: UNTOUCHED,
+  });
+  // Cuántos libros se han abierto.
+  const opened = useRef(0);
   const turn = useRef<Promise<unknown>>(Promise.resolve());
 
   const fail = useCallback((reason: unknown) => setError(messageOf(reason)), []);
@@ -59,6 +69,10 @@ export function useWorkbook() {
   const showState = useCallback((next: EditState) => {
     shown.current.state = next;
     setState(next);
+  }, []);
+  const showBook = useCallback((next: BookView) => {
+    shown.current.tabs = next.tabs;
+    setBook(next);
   }, []);
   const showStyles = useCallback((next: StyleView[]) => {
     shown.current.styles = next.length;
@@ -80,28 +94,43 @@ export function useWorkbook() {
     [fail],
   );
 
+  /** La clave de una hoja por su posición de ahora. */
+  const keyOf = useCallback((index: number, tabs = shown.current.tabs): string => {
+    const name = tabs.find((tab) => tab.index === index)?.name;
+    return `${opened.current}:${name ?? index}`;
+  }, []);
+
   const loadSheet = useCallback(
-    async (api: ApiSession, index: number, pictures: PictureStore): Promise<OpenSheet> => ({
-      index,
-      layout: await workbookApi.layout(api, index),
-      store: new CellStore((area) => workbookApi.cells(api, index, area), fail),
-      pictures,
-    }),
-    [fail],
+    async (
+      api: ApiSession,
+      index: number,
+      pictures: PictureStore,
+      tabs?: SheetTab[],
+    ): Promise<OpenSheet> => {
+      const layout = await workbookApi.layout(api, index);
+      const store: CellStore = new CellStore(
+        (area) => workbookApi.cells(api, index, area),
+        // La hoja que ya no se ve pudo quitarse mientras llegaban sus celdas.
+        (reason) => shown.current.sheet?.store === store && fail(reason),
+      );
+      return { index, key: keyOf(index, tabs), layout, store, pictures };
+    },
+    [fail, keyOf],
   );
 
   const show = useCallback(
-    async (api: ApiSession, opened: BookView) => {
-      const first = opened.tabs.find((tab) => tab.has_cells);
+    async (api: ApiSession, found: BookView) => {
+      const first = found.tabs.find((tab) => tab.has_cells);
       const pictures = picturesOf(api);
+      opened.current += 1;
       const [next, looks, offered] = await Promise.all([
-        first ? loadSheet(api, first.index, pictures) : null,
+        first ? loadSheet(api, first.index, pictures, found.tabs) : null,
         workbookApi.styles(api),
         workbookApi.formatChoices(api),
       ]);
-      setBook(opened);
+      showBook(found);
       setChoices(offered);
-      showState(opened.state);
+      showState(found.state);
       showStyles(looks);
       showSheet(next);
       clearError();
@@ -111,7 +140,7 @@ export function useWorkbook() {
         shown.current.sheet?.store.refresh();
       }
     },
-    [loadSheet, showSheet, showState, showStyles, clearError],
+    [loadSheet, showBook, showSheet, showState, showStyles, clearError],
   );
 
   useEffect(() => {
@@ -123,9 +152,9 @@ export function useWorkbook() {
       }
       setSession(api);
       const { book: current, requested } = await workbookApi.current(api);
-      const opened = requested === null ? current : await workbookApi.open(api, requested);
-      if (opened !== null && !left) {
-        await inTurn(api, () => show(api, opened));
+      const found = requested === null ? current : await workbookApi.open(api, requested);
+      if (found !== null && !left) {
+        await inTurn(api, () => show(api, found));
       }
     };
     start().catch(fail);
@@ -185,17 +214,38 @@ export function useWorkbook() {
     [showSheet, showStyles],
   );
 
+  /** Entraron o salieron filas, columnas u hojas: se vuelve a pedir todo y se muestra a la vez. */
+  const rebuild = useCallback(
+    async (api: ApiSession, found: BookView, index: number) => {
+      const pictures = shown.current.sheet?.pictures ?? picturesOf(api);
+      const [next, looks] = await Promise.all([
+        loadSheet(api, index, pictures, found.tabs),
+        workbookApi.styles(api),
+      ]);
+      showBook(found);
+      showStyles(looks);
+      showSheet(next);
+    },
+    [loadSheet, showBook, showSheet, showStyles],
+  );
+
   /** Cambia el libro y pone la pantalla al día. null si no se pudo: el motivo queda a la vista. */
   const change = useCallback(
     (order: Order<Edited>) =>
       command(async (api) => {
         const edited = await order(api);
+        if (edited.book !== null && edited.sheet !== null) {
+          await rebuild(api, edited.book, edited.sheet);
+          showState(edited.state);
+          setRevision((now) => now + 1);
+          return edited;
+        }
         showState(edited.state);
         setRevision((now) => now + 1);
         await refresh(api, edited);
         return edited;
       }),
-    [command, refresh, showState],
+    [command, rebuild, refresh, showState],
   );
 
   const save = useCallback(
@@ -207,10 +257,16 @@ export function useWorkbook() {
     [command, showState],
   );
 
+  /** Lo que se pregunta de una hoja puede llegar a su turno cuando ella ya no está. */
+  const isShown = useCallback((index: number) => shown.current.sheet?.index === index, []);
+
   const readEntry = useCallback(
     async (index: number, { row, column }: Cell): Promise<CellEntry | null> =>
-      session && inTurn(session, (api) => workbookApi.entry(api, index, row, column)),
-    [session, inTurn],
+      session &&
+      inTurn(session, async (api) =>
+        isShown(index) ? workbookApi.entry(api, index, row, column) : null,
+      ),
+    [session, inTurn, isShown],
   );
 
   const readEdge = useCallback(
@@ -221,8 +277,11 @@ export function useWorkbook() {
 
   const readSummary = useCallback(
     async (index: number, area: Area, active: Cell): Promise<SummaryView | null> =>
-      session && inTurn(session, (api) => workbookApi.summary(api, index, area, active)),
-    [session, inTurn],
+      session &&
+      inTurn(session, async (api) =>
+        isShown(index) ? workbookApi.summary(api, index, area, active) : null,
+      ),
+    [session, inTurn, isShown],
   );
 
   /** null si lo escrito no lleva a nada: el motivo queda a la vista. */
@@ -253,6 +312,7 @@ export function useWorkbook() {
     readSummary,
     findPlace,
     hasUnsaved,
+    keyOf,
     clearError,
   };
 }

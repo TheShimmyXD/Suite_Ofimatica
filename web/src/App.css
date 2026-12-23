@@ -148,6 +148,30 @@
   display: block;
 }
 
+.context-menu {
+  position: fixed;
+  z-index: 20;
+  min-width: 170px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 14px #0003;
+}
+
+.context-menu .menu-item:focus {
+  outline: 0;
+  background: var(--color-hover);
+}
+
+/* Mientras el libro cambia no se puede pulsar nada. */
+.veil {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  cursor: progress;
+}
+
 .empty {
   display: grid;
   flex: 1;

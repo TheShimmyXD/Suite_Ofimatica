@@ -1,5 +1,5 @@
 // Lo elegido en la hoja y cómo se mueve con el teclado. Sin React ni píxeles.
-import type { Area, Spot } from "../../api/types";
+import type { Area, Lines, Spot } from "../../api/types";
 import { MOST_COLUMNS, MOST_ROWS, type Axis } from "./axis";
 import type { Hit } from "./panes";
 
@@ -116,6 +116,30 @@ export function pointed(ground: Ground, now: Selection, hit: Hit, extend: boolea
     return { anchor: extend ? now.anchor : first, corner, whole: true };
   }
   return extend ? { anchor: now.anchor, corner: first } : selectionAt(first);
+}
+
+/**
+ * Las filas o columnas de las que habla un clic en su encabezado: todas las elegidas si cae en
+ * una de ellas, o solo esa. null si no fue en un encabezado.
+ */
+export function linesAt(ground: Ground, selection: Selection, hit: Hit): Lines | null {
+  const by_columns = hit.row === null;
+  const line = by_columns ? hit.column : hit.row;
+  if (line === null || (!by_columns && hit.column !== null)) {
+    return null;
+  }
+  const { top, left, bottom, right } = rangeOf([], selection);
+  const [first, last] = by_columns ? [left, right] : [top, bottom];
+  // Lo que tiene que abarcar en el otro sentido para que sean enteras.
+  const [start, end, most] = by_columns
+    ? [top, bottom, ground.rows.count]
+    : [left, right, ground.columns.count];
+  const isWhole = selection.whole === true && start === 1 && end >= most;
+  // Con toda la hoja elegida no se sabe si son filas o columnas: cuenta solo la del clic.
+  const isAll = first === 1 && last >= (by_columns ? ground.columns.count : ground.rows.count);
+  return isWhole && !isAll && first <= line && line <= last
+    ? { first, count: last - first + 1, by_columns }
+    : { first: line, count: 1, by_columns };
 }
 
 const same = (one: Area, other: Area) =>

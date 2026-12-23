@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { workbookApi } from "../../api/client";
-import type { ApiSession, BookView, CellEntry, Edited } from "../../api/types";
+import type { ApiSession, CellEntry, Edited } from "../../api/types";
 import { axesOf } from "./axis";
 import { actionOf, type Keystroke } from "./keys";
 import type { Hit } from "./panes";
@@ -40,18 +40,13 @@ interface Pointed {
   selection: Selection;
 }
 
-/** Lo elegido en cada hoja. Es de un libro: con otro se empieza de nuevo. */
-interface Marks {
-  book: BookView | null;
-  bySheet: Record<number, Selection>;
-}
-
 const START = selectionAt({ row: 1, column: 1 });
 
 /** Lo elegido en la hoja y lo que se escribe en ella. */
 export function useCellEditing(workbook: Workbook) {
   const { book, sheet, revision, readEntry, change } = workbook;
-  const [marks, setMarks] = useState<Marks>({ book: null, bySheet: {} });
+  // Lo elegido en cada hoja, por su clave: sigue siendo de ella aunque cambie de posición.
+  const [marks, setMarks] = useState<Record<string, Selection>>({});
   const [draft, setDraft] = useState<Draft | null>(null);
   const [entry, setEntry] = useState<(CellEntry & { of: string }) | null>(null);
 
@@ -61,7 +56,7 @@ export function useCellEditing(workbook: Workbook) {
     () => (layout ? { ...axesOf(layout), merged: layout.merged } : null),
     [layout],
   );
-  const chosen = (marks.book === book && marks.bySheet[index]) || START;
+  const chosen = marks[sheet?.key ?? ""] ?? START;
   const wide = usual && reaching(usual, chosen);
   // Mientras ofrezca lo mismo es la misma: así la hoja no se pinta entera a cada paso.
   const [lastRow, lastColumn] = [wide?.rows.count, wide?.columns.count];
@@ -99,11 +94,10 @@ export function useCellEditing(workbook: Workbook) {
     }
   }, [caret, draft?.text]);
 
-  const mark = (on: number, next: (old: Selection) => Selection) =>
-    setMarks((now) => {
-      const bySheet = now.book === book ? now.bySheet : {};
-      return { book, bySheet: { ...bySheet, [on]: next(bySheet[on] ?? START) } };
-    });
+  const mark = (on: number, next: (old: Selection) => Selection) => {
+    const key = workbook.keyOf(on);
+    setMarks((now) => ({ ...now, [key]: next(now[key] ?? START) }));
+  };
   const select = (next: Selection, on = index) => mark(on, () => next);
   /** Lo mismo, elegido otra vez: así el teclado vuelve a la hoja. */
   const focusSheet = () => mark(index, (old) => ({ ...old }));
@@ -263,13 +257,15 @@ export function useCellEditing(workbook: Workbook) {
     }
   };
 
-  /** Lleva la vista a lo que se deshizo o se rehizo, aunque esté en otra hoja. */
+  /** Cambia el libro y lleva la vista a lo que cambió, aunque esté en otra hoja. */
   const travel = async (order: (api: ApiSession) => Promise<Edited>) => {
-    const edited = draft === null ? await change(order) : null;
+    const edited = await change(order);
     if (edited === null || edited.sheet === null || edited.area === null) {
       return;
     }
-    if (edited.sheet !== index) {
+    // Si el libro es otro, su hoja ya está a la vista.
+    const isRebuilt = edited.book !== null;
+    if (edited.sheet !== index && !isRebuilt) {
       await workbook.choose(edited.sheet);
     }
     const { top, left, bottom, right } = edited.area;
@@ -277,7 +273,7 @@ export function useCellEditing(workbook: Workbook) {
       { row: top, column: left },
       { row: bottom, column: right },
     ];
-    select({ anchor, corner }, edited.sheet);
+    select({ anchor, corner, whole: isRebuilt }, edited.sheet);
   };
 
   /** Lleva a lo escrito en el cuadro de nombres. false si no lleva a nada. */
@@ -318,8 +314,14 @@ export function useCellEditing(workbook: Workbook) {
     finish,
     goTo,
     focusSheet,
-    undo: () => travel(workbookApi.undo),
-    redo: () => travel(workbookApi.redo),
+    undo: async () => draft === null && (await travel(workbookApi.undo)),
+    redo: async () => draft === null && (await travel(workbookApi.redo)),
+    /** Inserta o borra filas, columnas u hojas, con lo que se escribía ya en su celda. */
+    restructure: async (order: (api: ApiSession) => Promise<Edited>) => {
+      if (await finish()) {
+        await travel(order);
+      }
+    },
     /** false si lo escrito no se admitió o no se pudo guardar. */
     save: async () => (await finish()) && (await workbook.save()),
     choose: async (next: number) => {

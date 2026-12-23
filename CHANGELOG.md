@@ -28,6 +28,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Botones de formato en la ventana: letra, tamaño, colores, bordes, alineación, combinar, formato de
   número y decimales, con los colores del tema de cada libro.
 - Barra de estado con promedio, recuento y suma de lo elegido, con las reglas de Excel.
+- Insertar y eliminar filas, columnas y hojas con clic derecho, con fórmulas, tablas, notas, reglas e
+  imágenes al día como en Excel. Se deshace, y lo que no se puede correr se rechaza diciendo por qué.
 - Cuadro de nombres: lleva a una celda, un rango, otra hoja o un nombre del libro.
 - Zoom de 10 a 400 %, con botones, deslizador o Ctrl+rueda; cada hoja se abre con el guardado.
 - Textos con varios formatos en una misma celda.

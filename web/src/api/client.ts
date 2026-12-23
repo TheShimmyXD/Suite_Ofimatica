@@ -11,6 +11,7 @@ import type {
   EditState,
   FormatChange,
   FormatChoices,
+  Lines,
   MergeKind,
   Place,
   SheetLayout,
@@ -119,6 +120,14 @@ export const workbookApi = {
   },
   merge: (session: ApiSession, sheet: number, area: Area, kind: MergeKind) =>
     request<Edited>(session, `/sheets/${sheet}/merge`, { area: rangeName(area), kind }),
+  /** Inserta antes de esas filas o columnas tantas como son, o las borra. */
+  changeLines: (session: ApiSession, sheet: number, lines: Lines, deletes: boolean) =>
+    request<Edited>(session, `/sheets/${sheet}/lines`, { ...lines, deletes }),
+  /** Pone una hoja vacía antes de esa. */
+  addSheet: (session: ApiSession, sheet: number) =>
+    request<Edited>(session, `/sheets/${sheet}/add`, {}),
+  removeSheet: (session: ApiSession, sheet: number) =>
+    request<Edited>(session, `/sheets/${sheet}/remove`, {}),
   undo: (session: ApiSession) => request<Edited>(session, "/undo", {}),
   redo: (session: ApiSession) => request<Edited>(session, "/redo", {}),
   save: (session: ApiSession) => request<EditState>(session, "/save", {}),

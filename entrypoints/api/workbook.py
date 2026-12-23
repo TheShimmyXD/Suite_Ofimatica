@@ -15,6 +15,7 @@ from app.workbooks import EditError, WorkbookFileError
 from domain.sheets.formatting import BorderChange, Edge, FormatChange
 from domain.sheets.merging import Merge
 from domain.sheets.references import Area
+from domain.sheets.shifting import Shift
 
 
 class OpenRequest(BaseModel):
@@ -34,6 +35,15 @@ class AreaRequest(BaseModel):
 class MergeRequest(BaseModel):
     area: str
     kind: Merge
+
+
+class LinesRequest(BaseModel):
+    """count filas o columnas que entran antes de first, o que se borran desde first."""
+
+    first: int
+    count: int
+    by_columns: bool = False
+    deletes: bool = False
 
 
 class DecimalsRequest(BaseModel):
@@ -158,6 +168,18 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     @router.post("/api/workbook/sheets/{index}/merge")
     def merge_cells(index: int, body: MergeRequest) -> dict:
         return asdict(desk.merge(index, _area(body.area), body.kind))
+
+    @router.post("/api/workbook/sheets/{index}/lines")
+    def change_lines(index: int, body: LinesRequest) -> dict:
+        return asdict(desk.change_lines(index, Shift(**body.model_dump())))
+
+    @router.post("/api/workbook/sheets/{index}/add")
+    def add_sheet(index: int) -> dict:
+        return asdict(desk.add_sheet(index))
+
+    @router.post("/api/workbook/sheets/{index}/remove")
+    def remove_sheet(index: int) -> dict:
+        return asdict(desk.remove_sheet(index))
 
     @router.post("/api/workbook/undo")
     def undo() -> dict:

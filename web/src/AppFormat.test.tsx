@@ -87,6 +87,7 @@ const edited = (sheet: number, row: number, column: number): Edited => ({
   area: { top: row, left: column, bottom: row, right: column },
   styles: 0,
   resized: false,
+  book: null,
   state: CHANGED,
 });
 

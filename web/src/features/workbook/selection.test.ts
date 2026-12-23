@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { Axis } from "./axis";
-import { activeCell, moved, pointed, rangeOf, selectionAt, type Ground } from "./selection";
+import {
+  activeCell,
+  linesAt,
+  moved,
+  pointed,
+  rangeOf,
+  selectionAt,
+  type Ground,
+} from "./selection";
 
 // La fila 4 está oculta, y también las dos últimas columnas. B2:C3 es una combinada.
 const GROUND: Ground = {
@@ -48,5 +56,27 @@ describe("pointed", () => {
   it("en un encabezado toma la columna entera, sin crecer con la combinada", () => {
     const picked = pointed(GROUND, start, { row: null, column: 3 }, false);
     expect(rangeOf(GROUND.merged, picked)).toEqual({ top: 1, left: 3, bottom: 10, right: 3 });
+  });
+});
+
+describe("linesAt", () => {
+  const all = pointed(GROUND, selectionAt(cell(1, 1)), { row: null, column: null }, false);
+  const rows = pointed(GROUND, { ...selectionAt(cell(5, 1)) }, { row: 3, column: null }, true);
+
+  it("cuenta las elegidas, hacia arriba también, solo si son del mismo sentido", () => {
+    const three = { first: 3, count: 3, by_columns: false };
+    expect(linesAt(GROUND, rows, { row: 4, column: null })).toEqual(three);
+    const one = { first: 1, count: 1, by_columns: true };
+    expect(linesAt(GROUND, rows, { row: null, column: 1 })).toEqual(one);
+  });
+
+  it("con toda la hoja elegida cuenta solo la del clic", () => {
+    const one = { first: 4, count: 1, by_columns: false };
+    expect(linesAt(GROUND, all, { row: 4, column: null })).toEqual(one);
+  });
+
+  it("en una celda o en la esquina no habla de ninguna", () => {
+    expect(linesAt(GROUND, rows, cell(4, 1))).toBeNull();
+    expect(linesAt(GROUND, rows, { row: null, column: null })).toBeNull();
   });
 });
