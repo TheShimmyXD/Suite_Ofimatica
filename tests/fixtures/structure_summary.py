@@ -28,7 +28,7 @@ _DECIMALS = 9
 
 def summary(package: Package) -> dict[str, str]:
     info = read_workbook_info(package)
-    strings = read_shared_strings(package)
+    strings, _ = read_shared_strings(package)
     found = {"hojas": ", ".join(sheet.name for sheet in info.sheets)}
     for name in _root(package, workbook_part(package)).iter():
         if _tag(name) == "definedName":
