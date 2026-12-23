@@ -20,6 +20,9 @@ from services.ooxml.text_runs import read_runs
 from services.ooxml.theme_reader import read_theme
 from services.ooxml.xml_names import DOC_REL, MAIN, is_true, unescape
 
+# Con este nombre guarda Excel el rango del filtro de una hoja.
+FILTER_NAME = "_xlnm._FilterDatabase"
+
 
 def read_workbook_info(package: Package) -> WorkbookInfo:
     """Hojas en el orden de las pestañas, estilos, sistema de fechas y último guardado."""
@@ -65,12 +68,15 @@ def read_shared_strings(package: Package) -> tuple[list[str], dict[int, tuple[Te
 
 
 def read_defined_names(package: Package) -> list[DefinedName]:
-    """Los nombres del libro, también los ocultos. Los propios de Excel (_xlnm.) no van."""
+    """
+    Los nombres del libro, también los ocultos. De los propios de Excel (_xlnm.) solo va el rango
+    del filtro de cada hoja.
+    """
     root = parse_part(package, workbook_part(package))
     found = []
     for item in root.iterfind(f"{MAIN}definedNames/{MAIN}definedName"):
         name, sheet = item.get("name", ""), item.get("localSheetId")
-        if not name.startswith("_xlnm."):
+        if name == FILTER_NAME or not name.startswith("_xlnm."):
             place = None if sheet is None else int(sheet)
             hidden = is_true(item.get("hidden"))
             found.append(DefinedName(name, unescape(item.text or ""), place, hidden))

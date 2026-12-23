@@ -27,6 +27,13 @@ class AreaRequest(BaseModel):
     area: str
 
 
+class SumRequest(BaseModel):
+    """cell es la celda activa."""
+
+    area: str
+    cell: str
+
+
 class MergeRequest(BaseModel):
     area: str
     kind: Merge
@@ -145,6 +152,11 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     @router.post("/api/workbook/sheets/{index}/edit")
     def edit(index: int, body: CellRequest) -> dict:
         return asdict(desk.edit(index, body.row, body.column, body.text))
+
+    @router.post("/api/workbook/sheets/{index}/sum")
+    def auto_sum(index: int, body: SumRequest) -> dict:
+        cell = _area(body.cell)
+        return asdict(desk.auto_sum(index, _area(body.area), Spot(cell.top, cell.left)))
 
     @router.post("/api/workbook/sheets/{index}/clear")
     def clear(index: int, body: AreaRequest) -> dict:

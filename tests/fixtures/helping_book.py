@@ -32,6 +32,14 @@ ZONES: dict[str, list[list[object]]] = {
     "K30": [["a", "b"], [1, 2], [3, 4]],
     "A40": [["=1/0"], [2]],
     "C40": [[True], [2]],
+    # Subtotales: uno solo, con un vacío en medio, con un texto en medio, y en una fila.
+    "A50": [[1], [2], ["=SUM(A50:A51)"]],
+    "C50": [[1], ["=SUM(C50:C50)"], [None], [2], ["=SUM(C53:C53)"]],
+    "K50": [[1], ["=SUM(K50:K50)"], ["x"], [4], ["=SUM(K53:K53)"]],
+    "S50": [[1, "=SUM(S50:S50)", 3, "=SUM(U50:U50)"], [None, 1, 2, "=SUM(T51:U51)"]],
+    # Fórmulas que suman pero no son solo una suma.
+    "G50": [[1], ["=SUM(G50:G50)+1"], [3]],
+    "I50": [[1], ["=SUBTOTAL(9,I50:I50)"], [3]],
 }
 
 

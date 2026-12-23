@@ -18,6 +18,11 @@ from tests.fixtures.build_helps import TARGET, offered
 BANK = json.loads((Path(__file__).parents[1] / "fixtures" / "excel_helps.json").read_text("utf-8"))
 # Las de Excel que la suite rechaza al escribir, y tres que conoce con otro nombre o no conoce.
 NOT_OFFERED = {"LAMBDA", "LET", "RDTR", "SERVICIOWEB", "VALOR.CAMPO"}
+# Su ventana numera los argumentos que se repiten; Ctrl+Mayús+A, no.
+NUMBERED = {
+    "CONTAR.SI.CONJUNTO", "MAX.SI.CONJUNTO", "MIN.SI.CONJUNTO", "ORDENARPOR",
+    "PROMEDIO.SI.CONJUNTO", "SI.CONJUNTO", "SUMAR.SI.CONJUNTO",
+}  # fmt: skip
 BY_NAME = {item.name: item for item in FUNCTION_HELPS}
 
 
@@ -47,6 +52,8 @@ def test_arguments_are_the_ones_excel_inserts() -> None:
         # INDICE, BUSCAR y AGREGAR tienen dos formas: Excel abre otra ventana en vez de meterlas.
         if len(item.forms) == 1:
             plain = ";".join(argument.strip("[]") for argument in item.forms[0])
+            if name in NUMBERED:
+                plain = re.sub(r"1(?=;)", "", plain)
             assert f"={name}({plain})" == measured[name].replace(" ", "_")
 
 
@@ -56,6 +63,17 @@ def test_arguments_are_the_ones_excel_inserts() -> None:
     [
         ("SUMA", [("número1", "[número2]", "...")]),
         ("HOY", [()]),
+        ("SI", [("prueba_lógica", "[valor_si_verdadero]", "[valor_si_falso]")]),
+        ("SI.CONJUNTO", [("prueba_lógica1", "valor_si_verdadero1", "...")]),
+        ("SUMAR.SI.CONJUNTO", [("rango_suma", "rango_criterios1", "criterio1", "...")]),
+        ("CONTAR.SI.CONJUNTO", [("rango_criterios1", "criterio1", "...")]),
+        ("ORDENARPOR", [("matriz", "por_matriz1", "[orden1]", "...")]),
+        ("CAMBIAR", [("expresión", "valor1", "resultado1", "[predeterminado_o_valor2",
+                      "resultado2]", "...")]),
+        ("BUSCARV", [("valor_buscado", "matriz_tabla", "indicador_columnas", "[rango]")]),
+        ("DESREF", [("ref", "filas", "columnas", "[alto]", "[ancho]")]),
+        ("PAGO", [("tasa", "nper", "va", "[vf]", "[tipo]")]),
+        ("TRUNCAR", [("número", "[núm_decimales]")]),
         ("IMAGEN", [("origen", "[texto_alternativo]", "[dimensiones]", "[alto]", "[ancho]")]),
         ("BUSCAR", [("valor_buscado", "vector_de_comparación", "[vector_resultado]"),
                     ("valor_buscado", "matriz")]),

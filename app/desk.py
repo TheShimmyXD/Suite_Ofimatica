@@ -10,6 +10,7 @@ from pathlib import Path
 
 from app.cell_look import StyleView, run_views, style_views
 from app.desk_views import (
+    AutoSummed,
     BackupView,
     BookView,
     CellEntry,
@@ -23,7 +24,7 @@ from app.desk_views import (
     Spot,
     SummaryView,
 )
-from app.formula_helps import HelpsView, helps_of
+from app.formula_helps import HelpsView, auto_sum_of, helps_of, sum_draft
 from app.recovery import Draft
 from app.sheet_layout import SheetLayout, sheet_layout
 from app.structure import (
@@ -39,8 +40,9 @@ from app.structure import (
 from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
 from domain.formats.decimals import with_decimals
 from domain.formats.gallery import NUMBER_CHOICES
+from domain.formulas.auto_sum import adds_the_same
 from domain.sheets.cell_text import cell_text, format_code
-from domain.sheets.cells import Cell, CellError, Sheet, Value
+from domain.sheets.cells import Cell, CellError, Formula, Sheet, Value
 from domain.sheets.destination import DestinationError, find_destination
 from domain.sheets.display import column_pixels
 from domain.sheets.editing import own_formula
@@ -182,6 +184,20 @@ class WorkbookDesk:
         """Lo que se ofrece al escribir una fórmula. Cambia al insertar o borrar."""
         with self._lock:
             return helps_of(self._open_book())
+
+    def auto_sum(self, index: int, area: Area, active: Spot) -> AutoSummed:
+        """Alt+=: propone una suma para la celda o, con un rango con números, las escribe."""
+        with self._lock:
+            book, sheet = self._open_book(), self._sheet(index)
+            found = auto_sum_of(book, index, area, (active.row, active.column))
+            if found.is_draft:
+                return AutoSummed(found.selection, draft=sum_draft(found.totals[0]))
+            contents = {
+                (total.row, total.column): (Formula(total.text), None)
+                for total in found.totals
+                if not adds_the_same(own_formula(sheet, total.row, total.column), total)
+            }
+            return AutoSummed(found.selection, edited=self._change(book, index, contents))
 
     def edit(self, index: int, row: int, column: int, text: str) -> Edited:
         """Escribe en una celda y recalcula. EditError si Excel no admitiría lo escrito."""

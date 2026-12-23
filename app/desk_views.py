@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.cell_look import RunView
+from app.formula_helps import SumDraft
 from domain.formats.gallery import NumberChoice
 from domain.sheets.references import Area
 
@@ -61,6 +62,18 @@ class Edited:
     resized: bool
     state: EditState
     book: BookView | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AutoSummed:
+    """
+    Lo que hizo la autosuma: dejar abierta una suma (draft) o escribir las que tocaban (edited).
+    selection es lo que queda elegido.
+    """
+
+    selection: Area
+    draft: SumDraft | None = None
+    edited: Edited | None = None
 
 
 @dataclass(frozen=True, slots=True)

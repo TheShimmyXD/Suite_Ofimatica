@@ -3,7 +3,8 @@ Con qué ayuda Excel a escribir cada función: sus argumentos y su puesto en la 
 
 Medido el 2026-12-22 en Excel 2024 en español (tests/fixtures/excel_helps.json): los argumentos son
 los que mete Ctrl+Mayús+A, y la lista, la que se abre al escribir cada letra. Los corchetes salen de la
-firma de la función; en las que traen los suyos se leyeron de la ventana de Excel.
+firma de la función; en las que traen los suyos se leyeron de la ventana de Excel. Ella numera los
+que se repiten (criterio1), y Ctrl+Mayús+A no.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ AMORLINC(costo;fecha_compra;primer_período;valor_residual;período;tasa;base)
 AND(valor_lógico1;valor_lógico2;...) ARABIC(texto) AREAS(ref) ARRAYTOTEXT(array;format)
 ASIN(número) ASINH(número) ATAN(número) ATAN2(coord_x;coord_y) ATANH(número)
 AVEDEV(número1;número2;...) AVERAGE(número1;número2;...) AVERAGEA(valor1;valor2;...)
-AVERAGEIF(rango;criterio;rango_promedio) AVERAGEIFS(rango_promedio;rango_criterios;criterio;...)
+AVERAGEIF(rango;criterio;rango_promedio) AVERAGEIFS(rango_promedio;rango_criterios1;criterio1;...)
 BAHTTEXT(número) BASE(número;raíz;longitud_mín) BESSELI(x;n) BESSELJ(x;n) BESSELK(x;n)
 BESSELY(x;n) BETA.DIST(x;alfa;beta;acumulado;A;B) BETA.INV(probabilidad;alfa;beta;A;B)
 BETADIST(x;alfa;beta;A;B) BETAINV(probabilidad;alfa;beta;A;B) BIN2DEC(número)
@@ -47,7 +48,7 @@ CONFIDENCE(alfa;desv_estándar;tamaño) CONFIDENCE.NORM(alfa;desv_estándar;tama
 CONFIDENCE.T(alfa;desv_estándar;tamaño) CONVERT(número;desde_unidad;a_unidad)
 CORREL(matriz1;matriz2) COS(número) COSH(número) COT(número) COTH(número) COUNT(valor1;valor2;...)
 COUNTA(valor1;valor2;...) COUNTBLANK(rango) COUNTIF(rango;criterio)
-COUNTIFS(rango_criterios;criterio;...) COUPDAYBS(liquidación;vencimiento;frecuencia;base)
+COUNTIFS(rango_criterios1;criterio1;...) COUPDAYBS(liquidación;vencimiento;frecuencia;base)
 COUPDAYS(liquidación;vencimiento;frecuencia;base)
 COUPDAYSNC(liquidación;vencimiento;frecuencia;base)
 COUPNCD(liquidación;vencimiento;frecuencia;base) COUPNUM(liquidación;vencimiento;frecuencia;base)
@@ -105,8 +106,8 @@ HLOOKUP(valor_buscado;matriz_buscar_en;indicador_filas;ordenado) HOUR(núm_de_se
 HSTACK(matriz1;matriz2;...) HYPERLINK(ubicación_del_vínculo;nombre_descriptivo)
 HYPGEOM.DIST(muestra_éxito;núm_de_muestra;población_éxito;núm_de_población;acumulado)
 HYPGEOMDIST(muestra_éxito;núm_de_muestra;población_éxito;núm_de_población)
-IF(prueba_lógica;valor_si_verdadero;valor_si_falso) IFERROR(valor;valor_si_error)
-IFNA(valor;valor_si_nd) IFS(prueba_lógica;valor_si_verdadero;...) IMABS(inúmero)
+IF(prueba_lógica;[valor_si_verdadero];[valor_si_falso]) IFERROR(valor;valor_si_error)
+IFNA(valor;valor_si_nd) IFS(prueba_lógica1;valor_si_verdadero1;...) IMABS(inúmero)
 IMAGE(origen;texto_alternativo;dimensiones;alto;ancho) IMAGINARY(inúmero) IMARGUMENT(inúmero)
 IMCONJUGATE(inúmero) IMCOS(inúmero) IMCOSH(númeroi) IMCOT(númeroi) IMCSC(númeroi) IMCSCH(númeroi)
 IMDIV(inúmero1;inúmero2) IMEXP(inúmero) IMLN(inúmero) IMLOG10(inúmero) IMLOG2(inúmero)
@@ -128,10 +129,10 @@ LOGNORMDIST(x;media;desv_estándar)
 LOOKUP(valor_buscado;vector_de_comparación;[vector_resultado]|valor_buscado;matriz)
 LOWER(texto) MAKEARRAY(rows;columns;function)
 MAP(array;lambda_or_array2;...) MATCH(valor_buscado;matriz_buscada;tipo_de_coincidencia)
-MAX(número1;número2;...) MAXA(valor1;valor2;...) MAXIFS(rango_max;rango_criterios;criterios;...)
+MAX(número1;número2;...) MAXA(valor1;valor2;...) MAXIFS(rango_max;rango_criterios1;criterios1;...)
 MDETERM(matriz) MDURATION(liquidación;vencimiento;cupón;rdto;frecuencia;base)
 MEDIAN(número1;número2;...) MID(texto;posición_inicial;núm_de_caracteres) MIN(número1;número2;...)
-MINA(valor1;valor2;...) MINIFS(rango_min;rango_criterios;criterios;...) MINUTE(núm_de_serie)
+MINA(valor1;valor2;...) MINIFS(rango_min;rango_criterios1;criterios1;...) MINUTE(núm_de_serie)
 MINVERSE(matriz) MIRR(valores;tasa_financiamiento;tasa_reinversión) MMULT(matriz1;matriz2)
 MOD(número;núm_divisor) MODE(número1;número2;...) MODE.MULT(número1;número2;...)
 MODE.SNGL(número1;número2;...) MONTH(núm_de_serie) MROUND(número;múltiplo)
@@ -173,7 +174,7 @@ SEARCH(texto_buscado;dentro_del_texto;núm_inicial) SEC(número) SECH(número) S
 SEQUENCE(filas;columnas;inicio;paso) SERIESSUM(x;n;m;coeficientes) SHEET(valor) SHEETS(referencia)
 SIGN(número) SIN(número) SINH(número) SKEW(número1;número2;...) SKEW.P(número1;número2;...)
 SLN(costo;valor_residual;vida) SLOPE(conocido_y;conocido_x) SMALL(matriz;k)
-SORT(matriz;ordenar_índice;criterio_ordenación;por_col) SORTBY(matriz;por_matriz;orden;...)
+SORT(matriz;ordenar_índice;criterio_ordenación;por_col) SORTBY(matriz;por_matriz1;[orden1];...)
 SQRT(número) SQRTPI(número) STANDARDIZE(x;media;desv_estándar) STDEV(número1;número2;...)
 STDEV.P(número1;número2;...) STDEV.S(número1;número2;...) STDEVA(valor1;valor2;...)
 STDEVP(número1;número2;...) STDEVPA(valor1;valor2;...) STEYX(conocido_y;conocido_x)
@@ -182,10 +183,10 @@ STOCKHISTORY(stock;fecha_inicio;[fecha_fin];[rango];[encabezados];[propiedades1]
 
 SUBSTITUTE(texto;texto_original;texto_nuevo;núm_de_repeticiones) SUBTOTAL(núm_función;ref1;...)
 SUM(número1;número2;...) SUMIF(rango;criterio;rango_suma)
-SUMIFS(rango_suma;rango_criterios;criterio;...) SUMPRODUCT(matriz1;matriz2;matriz3;...)
+SUMIFS(rango_suma;rango_criterios1;criterio1;...) SUMPRODUCT(matriz1;matriz2;matriz3;...)
 SUMSQ(número1;número2;...) SUMX2MY2(matriz_x;matriz_y) SUMX2PY2(matriz_x;matriz_y)
 SUMXMY2(matriz_x;matriz_y)
-SWITCH(expresión;valor1;resultado1;predeterminado_o_valor2;resultado2;...)
+SWITCH(expresión;valor1;resultado1;[predeterminado_o_valor2;resultado2];...)
 SYD(costo;valor_residual;vida;período) T(valor) T.DIST(x;grados_de_libertad;acumulado)
 T.DIST.2T(x;grados_de_libertad) T.DIST.RT(x;grados_de_libertad)
 T.INV(probabilidad;grados_de_libertad) T.INV.2T(probabilidad;grados_de_libertad)

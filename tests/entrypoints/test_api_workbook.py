@@ -180,6 +180,20 @@ def test_helps_to_write_a_formula(client):
     assert helps["tables"][0]["body"] == {"top": 4, "left": 8, "bottom": 6, "right": 11}
 
 
+def test_auto_sum_proposes_or_writes_by_http(client):
+    client.post("/api/workbook/open", json={"path": str(FIXTURES_DIR / "helping.xlsx")})
+    client.post("/api/workbook/recalculate")
+    url = "/api/workbook/sheets/2/sum"
+    proposed = client.post(url, json={"area": "A4:A4", "cell": "A4"}).json()
+    assert proposed["draft"]["text"] == "=SUM(A1:A3)"
+    assert proposed["draft"]["pointed"] == {"top": 1, "left": 1, "bottom": 3, "right": 1}
+    assert proposed["edited"] is None
+    written = client.post(url, json={"area": "A1:A3", "cell": "A1"}).json()
+    assert written["draft"] is None
+    assert written["selection"] == {"top": 1, "left": 1, "bottom": 4, "right": 1}
+    assert written["edited"]["state"]["can_undo"]
+
+
 def test_lines_and_sheets_come_and_go_by_http(client, tmp_path):
     path = tmp_path / "structure.xlsx"
     shutil.copy(FIXTURES_DIR / "structure.xlsx", path)
