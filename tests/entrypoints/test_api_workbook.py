@@ -109,3 +109,17 @@ def test_format_changes_the_style_and_rejects_what_is_not_valid(client, tmp_path
     wrong = client.post(url, json={"area": "B2:C2", "fill": "rojo"})
     assert (wrong.status_code, wrong.json()) == (400, {"detail": "El color no es válido."})
     assert client.post(url, json={"area": "B2", "borders": {"edges": ["medio"]}}).status_code == 422
+
+
+def test_merge_and_split(client, tmp_path):
+    path = tmp_path / "formats.xlsx"
+    path.write_bytes((FIXTURES_DIR / "formats.xlsx").read_bytes())
+    client.post("/api/workbook/open", json={"path": str(path)})
+    url = "/api/workbook/sheets/0/merge"
+    edited = client.post(url, json={"area": "B8:D9", "kind": "center"}).json()
+    assert (edited["sheets"], edited["resized"], edited["state"]["unsaved"]) == ([0], True, True)
+    merged = {"top": 8, "left": 2, "bottom": 9, "right": 4}
+    assert merged in client.get("/api/workbook/sheets/0").json()["merged"]
+    client.post(url, json={"area": "C9", "kind": "split"})
+    assert merged not in client.get("/api/workbook/sheets/0").json()["merged"]
+    assert client.post(url, json={"area": "B8:D9", "kind": "pegar"}).status_code == 422

@@ -48,9 +48,16 @@ def refits_row(cell: Cell | None, style: CellStyle) -> bool:
 
 
 def fitted_height(
-    sheet: Sheet, row: int, styles: Sequence[CellStyle], normal: FontMeasure
+    sheet: Sheet,
+    row: int,
+    styles: Sequence[CellStyle],
+    normal: FontMeasure,
+    skipped: Sequence[Area] = (),
 ) -> float | None:
-    """Alto en puntos para que quepa el texto; None es el alto por defecto de la hoja."""
+    """
+    Alto en puntos para que quepa el texto; None es el alto por defecto de la hoja. Las celdas
+    de skipped no cuentan.
+    """
     fitted = default = default_row_pixels(sheet, normal)
     now = sheet.row_formats.get(row, RowFormat()).height
     cells = sheet.rows.get(row, {})
@@ -58,7 +65,7 @@ def fitted_height(
     for column, cell in cells.items():
         style = styles[cell.style]
         around = [area for area in merged if area.left <= column <= area.right]
-        if any(area.top < area.bottom for area in around):
+        if any(area.top < area.bottom or area in skipped for area in around):
             continue
         if style.alignment.rotation and now is not None:
             # Lo que mide un texto girado está sin medir: la fila no se encoge.

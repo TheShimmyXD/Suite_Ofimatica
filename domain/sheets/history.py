@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from domain.sheets.cells import Cell
+from domain.sheets.references import Area
 
 # Cuántos cambios se recuerdan.
 MAX_CHANGES = 1000
@@ -18,23 +19,36 @@ Heights = Mapping[int, float | None]
 
 @dataclass(frozen=True, slots=True)
 class Snapshot:
-    """Cómo estaban unas celdas, y las filas que cambiaron de alto con ellas."""
+    """
+    Cómo estaban unas celdas, y las filas que cambiaron de alto con ellas. merged son todas las
+    combinadas de la hoja, o None si el cambio no las toca.
+    """
 
     cells: Cells
     heights: Heights = field(default_factory=dict)
+    merged: tuple[Area, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Change:
-    """Un cambio hecho de una vez en una hoja, con lo que había antes y lo que quedó."""
+    """
+    Un cambio hecho de una vez en una hoja, con lo que había antes y lo que quedó. area es la
+    que se muestra, si no es la de sus celdas.
+    """
 
     sheet: int
     before: Snapshot
     after: Snapshot
+    area: Area | None = None
+
+    @property
+    def is_empty(self) -> bool:
+        return not self.before.cells and self.before.merged == self.after.merged
 
     @property
     def resizes(self) -> bool:
-        return bool(self.after.heights)
+        """Si cambia dónde va cada celda: altos o combinadas."""
+        return bool(self.after.heights) or self.before.merged != self.after.merged
 
 
 @dataclass(slots=True)

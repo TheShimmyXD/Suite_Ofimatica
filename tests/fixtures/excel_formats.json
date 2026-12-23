@@ -496,6 +496,142 @@
    "F2:G3"
   ]
  },
+ "combinar B3 y B4": {
+  "cells": {
+   "B4": {
+    "alignment.horizontal": null,
+    "alignment.vertical": null,
+    "border.left.color": null,
+    "border.left.style": null,
+    "border.right.color": null,
+    "border.right.style": null,
+    "border.top.color": null,
+    "border.top.style": null,
+    "content": null,
+    "fill.background": null,
+    "fill.foreground": null,
+    "fill.pattern": "none",
+    "font.bold": false,
+    "font.color": "theme:1:0",
+    "font.name": "Calibri",
+    "font.size": 11.0,
+    "font.underline": null,
+    "number_format": "General",
+    "number_format_id": 0,
+    "number_format_is_builtin": true
+   }
+  },
+  "heights": {
+   "3": 15.0,
+   "4": 15.75
+  },
+  "merged": [
+   "B3:B4",
+   "F2:G3"
+  ]
+ },
+ "combinar B4 y B5": {
+  "cells": {
+   "B4": {
+    "border.bottom.color": null,
+    "border.bottom.style": null,
+    "border.left.color": null,
+    "border.left.style": null,
+    "border.right.color": null,
+    "border.right.style": null
+   },
+   "B5": {
+    "alignment.horizontal": "center",
+    "alignment.vertical": "center",
+    "content": null,
+    "fill.background": "indexed:64:0",
+    "fill.foreground": "rgb:FFFFFF00:0",
+    "fill.pattern": "solid",
+    "font.bold": true,
+    "font.color": "rgb:FFC00000:0",
+    "font.name": "Arial",
+    "font.size": 14.0,
+    "font.underline": "single",
+    "number_format": "0.000",
+    "number_format_id": 164,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B4:B5",
+   "F2:G3"
+  ]
+ },
+ "combinar B4 y C4": {
+  "cells": {
+   "B4": {
+    "border.bottom.color": null,
+    "border.bottom.style": null,
+    "border.right.color": null,
+    "border.right.style": null,
+    "border.top.color": null,
+    "border.top.style": null
+   },
+   "C4": {
+    "alignment.horizontal": "center",
+    "alignment.vertical": "center",
+    "content": null,
+    "fill.background": "indexed:64:0",
+    "fill.foreground": "rgb:FFFFFF00:0",
+    "fill.pattern": "solid",
+    "font.bold": true,
+    "font.color": "rgb:FFC00000:0",
+    "font.name": "Arial",
+    "font.size": 14.0,
+    "font.underline": "single",
+    "number_format": "0.000",
+    "number_format_id": 164,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {
+   "3": 15.0,
+   "4": 18.0
+  },
+  "merged": [
+   "B4:C4",
+   "F2:G3"
+  ]
+ },
+ "combinar ajustada": {
+  "cells": {
+   "D5": {
+    "alignment.wrap": true
+   }
+  },
+  "heights": {},
+  "merged": [
+   "C5:D5",
+   "F2:G3"
+  ]
+ },
+ "combinar ajustada en dos filas": {
+  "cells": {
+   "C6": {
+    "alignment.wrap": true,
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "C5:C6",
+   "F2:G3"
+  ]
+ },
+ "combinar ajustada y separar": {
+  "cells": {
+   "D5": {
+    "alignment.wrap": true
+   }
+  },
+  "heights": {}
+ },
  "combinar con bordes": {
   "cells": {
    "B8": {
@@ -545,6 +681,236 @@
    "B8:D9",
    "F2:G3"
   ]
+ },
+ "combinar con bordes dentro": {
+  "cells": {
+   "B8": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin"
+   },
+   "B9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin"
+   },
+   "C8": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin",
+    "content": null
+   },
+   "C9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin",
+    "content": null
+   },
+   "D8": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin"
+   },
+   "D9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin",
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con bordes dentro y un lado": {
+  "cells": {
+   "B9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin"
+   },
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "content": null
+   },
+   "D9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con bordes dentro y un lado a medias": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con bordes dentro, sin la esquina": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con bordes en la esquina": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con doble a medias": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con doble abajo": {
+  "cells": {
+   "B9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "double"
+   },
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "double",
+    "content": null
+   },
+   "D9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "double",
+    "content": null
+   }
+  },
+  "heights": {
+   "10": 15.75,
+   "9": 15.75
+  },
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con el boton": {
+  "cells": {
+   "B8": {
+    "alignment.horizontal": "center"
+   },
+   "B9": {
+    "alignment.horizontal": "center"
+   },
+   "C8": {
+    "alignment.horizontal": "center",
+    "content": null
+   },
+   "C9": {
+    "alignment.horizontal": "center",
+    "content": null
+   },
+   "D8": {
+    "alignment.horizontal": "center"
+   },
+   "D9": {
+    "alignment.horizontal": "center",
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con el boton mas que la combinada": {
+  "cells": {
+   "E3": {
+    "alignment.horizontal": "right"
+   }
+  },
+  "heights": {},
+  "merged": []
+ },
+ "combinar con el boton una celda": {
+  "cells": {
+   "B8": {
+    "alignment.horizontal": "center"
+   }
+  },
+  "heights": {}
+ },
+ "combinar con el boton y repetir": {
+  "cells": {
+   "C8": {
+    "content": null
+   }
+  },
+  "heights": {}
  },
  "combinar con estilos": {
   "cells": {
@@ -646,6 +1012,24 @@
    "F2:G3"
   ]
  },
+ "combinar con formula vacia": {
+  "cells": {
+   "B9": {
+    "content": "\"\""
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B9:D9",
+   "F2:G3"
+  ]
+ },
  "combinar con la primera vacia": {
   "cells": {
    "B9": {
@@ -664,6 +1048,83 @@
    "F2:G3"
   ]
  },
+ "combinar con un lado": {
+  "cells": {
+   "B9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin"
+   },
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "content": null
+   },
+   "D9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con un lado a medias": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar con un lado de dos colores": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar dos filas con borde medio": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:C9",
+   "F2:G3"
+  ]
+ },
  "combinar encima de otra": {
   "cells": {
    "E2": {
@@ -676,6 +1137,311 @@
   "heights": {},
   "merged": [
    "E2:G3"
+  ]
+ },
+ "combinar junto a un borde": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D8": {
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin"
+   },
+   "D9": {
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin",
+    "content": null
+   },
+   "E8": {
+    "border.left.color": "indexed:64:0",
+    "border.left.style": "thin"
+   },
+   "E9": {
+    "border.left.color": "indexed:64:0",
+    "border.left.style": "thin"
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar junto a un borde a medias": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   },
+   "E8": {
+    "border.left.color": "indexed:64:0",
+    "border.left.style": "thin"
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar letra 20": {
+  "cells": {
+   "B2": {
+    "font.size": 20.0
+   },
+   "C2": {
+    "content": null,
+    "font.size": 20.0
+   }
+  },
+  "heights": {
+   "2": 26.25
+  },
+  "merged": [
+   "B2:C2",
+   "F2:G3"
+  ]
+ },
+ "combinar letra 20 en dos filas": {
+  "cells": {
+   "B2": {
+    "font.size": 20.0
+   },
+   "B3": {
+    "border.bottom.color": "rgb:FF0070C0:0",
+    "border.bottom.style": "medium",
+    "content": null,
+    "font.size": 20.0
+   }
+  },
+  "heights": {
+   "2": 26.25
+  },
+  "merged": [
+   "B2:B3",
+   "F2:G3"
+  ]
+ },
+ "combinar mueve letra 20": {
+  "cells": {
+   "B9": {
+    "content": "c",
+    "font.size": 20.0
+   },
+   "C9": {
+    "content": null,
+    "font.size": 20.0
+   },
+   "D9": {
+    "content": null,
+    "font.size": 20.0
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B9:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar mueve sin formato": {
+  "cells": {
+   "A4": {
+    "content": "q"
+   },
+   "B4": {
+    "alignment.horizontal": null,
+    "alignment.vertical": null,
+    "border.bottom.color": null,
+    "border.bottom.style": null,
+    "border.left.color": null,
+    "border.left.style": null,
+    "border.top.color": null,
+    "border.top.style": null,
+    "content": null,
+    "fill.background": null,
+    "fill.foreground": null,
+    "fill.pattern": "none",
+    "font.bold": false,
+    "font.color": "theme:1:0",
+    "font.name": "Calibri",
+    "font.size": 11.0,
+    "font.underline": null,
+    "number_format": "General",
+    "number_format_id": 0,
+    "number_format_is_builtin": true
+   }
+  },
+  "heights": {
+   "3": 15.0,
+   "4": 15.0
+  },
+  "merged": [
+   "A4:B4",
+   "F2:G3"
+  ]
+ },
+ "combinar mueve una formula": {
+  "cells": {
+   "B9": {
+    "content": "C2*2"
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B9:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar por filas": {
+  "cells": {
+   "B9": {
+    "content": "c"
+   },
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D8",
+   "B9:D9",
+   "F2:G3"
+  ]
+ },
+ "combinar por filas con otra": {
+  "cells": {
+   "E2": {
+    "content": "unida"
+   },
+   "F2": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "E2:G2",
+   "E3:G3"
+  ]
+ },
+ "combinar toma el estilo del valor": {
+  "cells": {
+   "H12": {
+    "content": "x"
+   }
+  },
+  "heights": {},
+  "merged": [
+   "F2:G3",
+   "H12:I13"
+  ]
+ },
+ "combinar toma la primera por filas": {
+  "cells": {
+   "H12": {
+    "content": "C2"
+   }
+  },
+  "heights": {},
+  "merged": [
+   "F2:G3",
+   "H12:J13"
+  ]
+ },
+ "combinar una celda": {
+  "cells": {},
+  "heights": {}
+ },
+ "combinar una fila con borde medio": {
+  "cells": {
+   "B8": {
+    "border.left.color": "indexed:64:0",
+    "border.left.style": "medium"
+   },
+   "C8": {
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:C8",
+   "F2:G3"
+  ]
+ },
+ "combinar una fila con bordes dentro": {
+  "cells": {
+   "B8": {
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin"
+   },
+   "C8": {
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin",
+    "content": null
+   },
+   "D8": {
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin"
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B8:D8",
+   "F2:G3"
+  ]
+ },
+ "combinar una fila con todos los bordes": {
+  "cells": {
+   "B9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.left.color": "indexed:64:0",
+    "border.left.style": "thin",
+    "border.top.color": "indexed:64:0",
+    "border.top.style": "thin",
+    "content": "c"
+   },
+   "C9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.top.color": "indexed:64:0",
+    "border.top.style": "thin",
+    "content": null
+   },
+   "D9": {
+    "border.bottom.color": "indexed:64:0",
+    "border.bottom.style": "thin",
+    "border.right.color": "indexed:64:0",
+    "border.right.style": "thin",
+    "border.top.color": "indexed:64:0",
+    "border.top.style": "thin",
+    "content": null
+   }
+  },
+  "heights": {},
+  "merged": [
+   "B9:D9",
+   "F2:G3"
   ]
  },
  "combinar una letra con todo": {
@@ -717,6 +1483,43 @@
  },
  "combinar vacias": {
   "cells": {},
+  "heights": {},
+  "merged": [
+   "F2:G3",
+   "H12:I13"
+  ]
+ },
+ "combinar vacias, estilo dentro": {
+  "cells": {},
+  "heights": {},
+  "merged": [
+   "F2:G3",
+   "H12:I13"
+  ]
+ },
+ "combinar vacias, estilo en la esquina": {
+  "cells": {
+   "H12": {
+    "fill.background": "indexed:64:0",
+    "fill.foreground": "rgb:FF92D050:0",
+    "fill.pattern": "solid"
+   },
+   "H13": {
+    "fill.background": "indexed:64:0",
+    "fill.foreground": "rgb:FF92D050:0",
+    "fill.pattern": "solid"
+   },
+   "I12": {
+    "fill.background": "indexed:64:0",
+    "fill.foreground": "rgb:FF92D050:0",
+    "fill.pattern": "solid"
+   },
+   "I13": {
+    "fill.background": "indexed:64:0",
+    "fill.foreground": "rgb:FF92D050:0",
+    "fill.pattern": "solid"
+   }
+  },
   "heights": {},
   "merged": [
    "F2:G3",
@@ -1065,6 +1868,38 @@
   "cells": {},
   "heights": {},
   "merged": []
+ },
+ "separar ajustada": {
+  "cells": {
+   "F2": {
+    "alignment.wrap": true
+   },
+   "F3": {
+    "alignment.wrap": true
+   },
+   "G2": {
+    "alignment.wrap": true
+   },
+   "G3": {
+    "alignment.wrap": true
+   }
+  },
+  "heights": {},
+  "merged": []
+ },
+ "separar desde fuera": {
+  "cells": {
+   "C8": {
+    "content": null
+   },
+   "C9": {
+    "content": null
+   },
+   "D9": {
+    "content": null
+   }
+  },
+  "heights": {}
  },
  "separar desde una": {
   "cells": {},

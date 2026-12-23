@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
 from app.calculation import Calculation, array_areas, load_calculation
+from app.moved_cells import check_moves
 from domain.formulas.inspection import linked_books_in
 from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Value
 from domain.sheets.display import default_row_pixels, height_pixels, pixels_height
@@ -23,11 +24,13 @@ from domain.sheets.editing import (
 from domain.sheets.fonts import measure
 from domain.sheets.formatting import (
     FormatChange,
+    Styles,
     find_number_format,
     grown_over_merged,
     reformatted,
 )
 from domain.sheets.history import Cells, Change, Heights, Snapshot
+from domain.sheets.merging import Merge, planned_merge
 from domain.sheets.references import Area
 from domain.sheets.row_height import border_pixels, fits_itself, fitted_height, refits_row
 from domain.sheets.styles import CellStyle
@@ -77,6 +80,8 @@ class OpenWorkbook:
         self._saved: dict[int, Cells] = {}
         # Lo mismo con las filas que cambiaron de alto.
         self._saved_heights: dict[int, dict[int, float | None]] = {}
+        # Y con las hojas que cambiaron de combinadas.
+        self._saved_merged: dict[int, tuple[Area, ...]] = {}
         # Estilos agregados: su posición, por el que los originó y cómo se ven; y al revés.
         self._styles: dict[tuple[int, CellStyle], int] = {}
         self._origins: dict[int, int] = {}
@@ -139,8 +144,15 @@ class OpenWorkbook:
         Edita varias celdas de una hoja, todas o ninguna. Cada una con su estilo; None conserva
         el que tenía.
         """
-        if not self.info.sheets[index].has_cells:
-            raise EditError("Una hoja de gráfico no tiene celdas.")
+        before = self._write_cells(index, contents)
+        after = {spot: self.sheet(index).cell(*spot) for spot in before}
+        return self._made(index, before, after, self._fit_rows(index, before))
+
+    def _write_cells(
+        self, index: int, contents: Mapping[tuple[int, int], tuple[Value | Formula, int | None]]
+    ) -> Cells:
+        """Escribe las celdas, todas o ninguna, y devuelve cómo estaban las que cambiaron."""
+        self._check_has_cells(index)
         sheet, before = self.sheet(index), {}
         blocks = blocks_of(sheet)
         try:
@@ -157,18 +169,23 @@ class OpenWorkbook:
         except EditError:
             self.put_back(index, Snapshot(before))
             raise
-        after = {spot: sheet.cell(*spot) for spot in before}
-        heights = self._fit_rows(index, before)
-        new_heights = {row: _height(sheet, row) for row in heights}
-        return Change(index, Snapshot(before, heights), Snapshot(after, new_heights))
+        return before
+
+    def _made(self, index: int, before: Cells, after: Cells, heights: Heights) -> Change:
+        """El cambio, con los altos que tenían las filas que cambiaron."""
+        new = {row: _height(self.sheet(index), row) for row in heights}
+        return Change(index, Snapshot(before, heights), Snapshot(after, new))
+
+    def _check_has_cells(self, index: int) -> None:
+        if not self.info.sheets[index].has_cells:
+            raise EditError("Una hoja de gráfico no tiene celdas.")
 
     def format_cells(self, index: int, area: Area, change: FormatChange) -> Change:
         """
         Cambia el formato de un rango, con las combinadas que toque enteras. EditError si algo
         del cambio no es válido. El contenido no se toca.
         """
-        if not self.info.sheets[index].has_cells:
-            raise EditError("Una hoja de gráfico no tiene celdas.")
+        self._check_has_cells(index)
         change.check()
         if styles_part(self._package) is None:
             raise EditError("El libro no guarda formatos y no se le pueden poner.")
@@ -186,7 +203,70 @@ class OpenWorkbook:
         found = reformatted(grown_over_merged(sheet, area), style_at, change, number)
         rows = {row + step for row, _ in found for step in (-1, 0, 1)} - {0}
         borders = {row: border_pixels(sheet, row, old_styles) for row in rows}
-        before, after = {}, {}
+        before, after = self._restyle(index, found)
+        heights = {}
+        if change.font is not None or change.size is not None or change.wrap is not None:
+            heights = self._refit(index, sorted({row for row, _ in found}))
+        elif change.borders is not None:
+            heights = self._shift_rows(index, borders)
+        return self._made(index, before, after, heights)
+
+    def merge_cells(self, index: int, area: Area, kind: Merge) -> Change:
+        """
+        Combina o separa un rango como los botones de Excel. EditError si toca una tabla o una
+        matriz, o si una fórmula usa la celda cuyo contenido pasa a la esquina.
+        """
+        self._check_has_cells(index)
+        sheet, styles = self.sheet(index), self.info.styles
+
+        def style_at(row: int, column: int) -> CellStyle:
+            return styles[sheet.style_at(row, column)]
+
+        plan = planned_merge(sheet, area, kind, style_at)
+        if plan.moves:
+            names = {i: info.name for i, info in enumerate(self.info.sheets) if info.has_cells}
+            check_moves({i: self.sheet(i) for i in names}, names, index, plan.moves)
+        area, old_merged = plan.area, tuple(sheet.merged)
+        rows = {*range(max(area.top - 1, 1), area.bottom + 2)} - plan.refit
+        borders = {row: border_pixels(sheet, row, styles) for row in rows if plan.styles}
+        contents = {spot: (None, None) for spot in [*plan.cleared, *plan.moves]}
+        for old, new in plan.moves.items():
+            contents[new] = (own_formula(sheet, *old) or sheet.cell(*old).value, None)
+        # Sin combinadas mientras se escribe: dentro de una no se puede.
+        self._set_merged(index, plan.merged[: len(plan.merged) - len(plan.new)])
+        try:
+            before = self._write_cells(index, contents)
+        except EditError:
+            self._set_merged(index, old_merged)
+            raise
+        for old, new in plan.moves.items():
+            # Una fórmula que la suite no calcula sigue con el último resultado de Excel.
+            value = before[old].value
+            sheet.rows[new[0]][new[1]] = replace(sheet.cell(*new), value=value)
+        old_cells, _ = self._restyle(index, plan.styles)
+        before = {**old_cells, **before}
+        self._set_merged(index, plan.merged)
+        after = {spot: _independent(sheet, *spot) for spot in before}
+        heights = self._refit(index, sorted(plan.refit), plan.new)
+        heights = {**heights, **self._shift_rows(index, borders)}
+        made = self._made(index, before, after, heights)
+        return replace(
+            made,
+            before=replace(made.before, merged=old_merged),
+            after=replace(made.after, merged=tuple(plan.merged)),
+            area=area,
+        )
+
+    def _set_merged(self, index: int, merged: Sequence[Area]) -> None:
+        sheet = self.sheet(index)
+        saved = self._saved_merged.setdefault(index, tuple(sheet.merged))
+        sheet.merged = list(merged)
+        if set(saved) == set(merged):
+            del self._saved_merged[index]
+
+    def _restyle(self, index: int, found: Styles) -> tuple[Cells, Cells]:
+        """Pone esos estilos sin tocar el contenido. Devuelve las celdas de antes y de ahora."""
+        sheet, before, after = self.sheet(index), {}, {}
         for (row, column), style in found.items():
             spot, old = (row, column), sheet.cell(row, column)
             before[spot] = _independent(sheet, row, column)
@@ -195,13 +275,7 @@ class OpenWorkbook:
             sheet.rows.setdefault(row, {})[column] = new
             after[spot] = replace(before[spot] or Cell(), style=position)
             self._track(index, {spot: old})
-        heights = {}
-        if change.font is not None or change.size is not None or change.wrap is not None:
-            heights = self._refit(index, sorted({row for row, _ in found}))
-        elif change.borders is not None:
-            heights = self._shift_rows(index, borders)
-        new_heights = {row: _height(sheet, row) for row in heights}
-        return Change(index, Snapshot(before, heights), Snapshot(after, new_heights))
+        return before, after
 
     def _shift_rows(self, index: int, borders: Mapping[int, int]) -> Heights:
         """Suma o quita a cada fila lo que cambiaron sus bordes gruesos. borders es lo de antes."""
@@ -222,12 +296,12 @@ class OpenWorkbook:
         """
         return self._refit(index, self._fitting_rows(self.sheet(index), cells))
 
-    def _refit(self, index: int, rows: list[int]) -> Heights:
+    def _refit(self, index: int, rows: list[int], skipped: Sequence[Area] = ()) -> Heights:
         sheet, styles, old = self.sheet(index), self.info.styles, {}
         for row in rows:
             if not fits_itself(sheet.row_formats.get(row)):
                 continue
-            height = fitted_height(sheet, row, styles, measure(self.info.normal_font))
+            height = fitted_height(sheet, row, styles, measure(self.info.normal_font), skipped)
             if height != _height(sheet, row):
                 old[row] = _height(sheet, row)
                 self._set_height(index, row, height)
@@ -257,6 +331,8 @@ class OpenWorkbook:
     def put_back(self, index: int, snapshot: Snapshot) -> None:
         """Deja esas celdas y esas filas tal cual, para deshacer o rehacer. None quita la celda."""
         sheet, cells = self.sheet(index), snapshot.cells
+        if snapshot.merged is not None:
+            self._set_merged(index, snapshot.merged)
         for row, height in snapshot.heights.items():
             self._set_height(index, row, height)
         olds = {spot: sheet.cell(*spot) for spot in cells}
@@ -381,7 +457,7 @@ class OpenWorkbook:
 
     @property
     def has_changes(self) -> bool:
-        return bool(self._saved or self._saved_heights)
+        return bool(self._saved or self._saved_heights or self._saved_merged)
 
     def save(self) -> None:
         """Guarda sobre el mismo archivo, con respaldo. Sin ediciones no toca el disco."""
@@ -404,6 +480,7 @@ class OpenWorkbook:
         self._package = package
         self._saved.clear()
         self._saved_heights.clear()
+        self._saved_merged.clear()
         self._unsaved_styles.clear()
         self._recalculated.clear()
 
@@ -417,7 +494,8 @@ class OpenWorkbook:
     def _apply_changes(self) -> Package:
         package = Package(dict(self._package.parts))
         moved = edited = False
-        for index in sorted({*self._saved, *self._saved_heights, *self._recalculated}):
+        touched = {*self._saved, *self._saved_heights, *self._saved_merged, *self._recalculated}
+        for index in sorted(touched):
             saved = self._saved.get(index, {})
             name, sheet = self.info.sheets[index].part, self._sheets[index]
             part = package.parts[name]
@@ -429,7 +507,8 @@ class OpenWorkbook:
             # También las que siguen igual de altas: Excel puede medir el texto nuevo distinto.
             rows = {*self._fitting_rows(sheet, cells), *self._saved_heights.get(index, {})}
             heights = {row: _height(sheet, row) for row in sorted(rows)}
-            data = patch_sheet(part.data, cells, heights, self._results(index), restyled)
+            merged = sheet.merged if index in self._saved_merged else None
+            data = patch_sheet(part.data, cells, heights, self._results(index), restyled, merged)
             package.parts[name] = replace(part, data=data)
             edited |= bool(cells)
             moved |= any(_has_formula(saved[spot]) != _has_formula(cells[spot]) for spot in cells)

@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from app.desk import DeskError, WorkbookDesk
 from app.workbooks import EditError, WorkbookFileError
 from domain.sheets.formatting import BorderChange, Edge, FormatChange
+from domain.sheets.merging import Merge
 from domain.sheets.references import Area
 
 
@@ -27,6 +28,11 @@ class CellRequest(BaseModel):
 
 class AreaRequest(BaseModel):
     area: str
+
+
+class MergeRequest(BaseModel):
+    area: str
+    kind: Merge
 
 
 class BorderRequest(BaseModel):
@@ -120,6 +126,10 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     @router.post("/api/workbook/sheets/{index}/format")
     def format_cells(index: int, body: FormatRequest) -> dict:
         return asdict(desk.format(index, _area(body.area), body.change()))
+
+    @router.post("/api/workbook/sheets/{index}/merge")
+    def merge_cells(index: int, body: MergeRequest) -> dict:
+        return asdict(desk.merge(index, _area(body.area), body.kind))
 
     @router.post("/api/workbook/undo")
     def undo() -> dict:

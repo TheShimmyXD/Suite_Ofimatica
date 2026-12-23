@@ -23,7 +23,8 @@ BANK = ROOT / "tests" / "fixtures" / "excel_formats.json"
 SEEN = Area.parse("A1:J14")
 
 _ALL = ["left", "right", "top", "bottom", "inside_h", "inside_v"]
-_OUTSIDE = _ALL[:4]
+_OUTSIDE, _INSIDE = _ALL[:4], _ALL[4:]
+_MERGE = {"merge": "merge"}
 
 
 def _line(area: str, edges: list[str], style: str | None = "thin", color: str | None = None):
@@ -107,6 +108,74 @@ CASES: dict[str, list[list]] = {
     "combinar encima de otra": [["E2:F2", {"merge": "merge"}]],
     "combinar con bordes": [_line("B8:D9", _ALL), ["B8:D9", {"merge": "center"}]],
     "combinar y separar": [["B8:D9", {"merge": "center"}], ["B8:D9", {"merge": "split"}]],
+    "combinar una celda": [["B8", _MERGE]],
+    "combinar por filas": [["B8:D9", {"merge": "across"}]],
+    "combinar por filas con otra": [["E2:G3", {"merge": "across"}]],
+    "combinar toma la primera por filas": [
+        ["J12", {"put": "=C2"}],
+        ["I13", {"put": 5}],
+        ["H12:J13", _MERGE],
+    ],
+    "combinar mueve una formula": [["C9", {"put": "=C2*2"}], ["B9:D9", _MERGE]],
+    "combinar con formula vacia": [["B9", {"put": '=""'}], ["B9:D9", _MERGE]],
+    "combinar toma el estilo del valor": [
+        ["H12", {"fill": "92D050"}],
+        ["I12", {"put": "x"}],
+        ["H12:I13", _MERGE],
+    ],
+    "combinar vacias, estilo dentro": [["I12", {"fill": "92D050"}], ["H12:I13", _MERGE]],
+    "combinar vacias, estilo en la esquina": [["H12", {"fill": "92D050"}], ["H12:I13", _MERGE]],
+    "combinar con un lado": [_line("B9:D9", ["bottom"]), ["B8:D9", _MERGE]],
+    "combinar con un lado a medias": [_line("B9:C9", ["bottom"]), ["B8:D9", _MERGE]],
+    "combinar con un lado de dos colores": [
+        _line("B9", ["bottom"], "thin", "FF0000"),
+        _line("C9:D9", ["bottom"]),
+        ["B8:D9", _MERGE],
+    ],
+    "combinar con bordes en la esquina": [_line("B8", ["left", "top"]), ["B8:D9", _MERGE]],
+    "combinar con bordes dentro": [_line("B8:D9", _INSIDE), ["B8:D9", _MERGE]],
+    "combinar con bordes dentro, sin la esquina": [_line("C8", ["right"]), ["B8:D9", _MERGE]],
+    "combinar con bordes dentro y un lado": [
+        _line("B8:D9", _INSIDE),
+        _line("B9:D9", ["bottom"]),
+        ["B8:D9", _MERGE],
+    ],
+    "combinar con bordes dentro y un lado a medias": [
+        _line("B8:D9", _INSIDE),
+        _line("B9", ["bottom"]),
+        ["B8:D9", _MERGE],
+    ],
+    "combinar una fila con bordes dentro": [_line("B8:D8", ["inside_v"]), ["B8:D8", _MERGE]],
+    "combinar una fila con todos los bordes": [_line("B9:D9", _ALL), ["B9:D9", _MERGE]],
+    "combinar junto a un borde": [_line("E8:E9", ["left"]), ["B8:D9", _MERGE]],
+    "combinar junto a un borde a medias": [_line("E8", ["left"]), ["B8:D9", _MERGE]],
+    "combinar una fila con borde medio": [_line("B8", _OUTSIDE, "medium"), ["B8:C8", _MERGE]],
+    "combinar dos filas con borde medio": [_line("B8", _OUTSIDE, "medium"), ["B8:C9", _MERGE]],
+    "combinar con doble abajo": [_line("B9:D9", ["bottom"], "double"), ["B8:D9", _MERGE]],
+    "combinar con doble a medias": [_line("B9:C9", ["bottom"], "double"), ["B8:D9", _MERGE]],
+    "combinar B4 y C4": [["B4:C4", _MERGE]],
+    "combinar B4 y B5": [["B4:B5", _MERGE]],
+    "combinar B3 y B4": [["B3:B4", _MERGE]],
+    "combinar mueve sin formato": [["A4", {"put": "q"}], ["A4:B4", _MERGE]],
+    "combinar ajustada": [["C5:D5", _MERGE]],
+    "combinar ajustada en dos filas": [["C5:C6", _MERGE]],
+    "combinar ajustada y separar": [["C5:D5", _MERGE], ["C5:D5", {"merge": "split"}]],
+    "combinar letra 20": [["B2", {"size": 20}], ["B2:C2", _MERGE]],
+    "combinar letra 20 en dos filas": [["B2", {"size": 20}], ["B2:B3", _MERGE]],
+    "combinar mueve letra 20": [["C9", {"size": 20}], ["B9:D9", _MERGE]],
+    "separar desde fuera": [["B8:D9", _MERGE], ["A7:C8", {"merge": "split"}]],
+    "separar ajustada": [["F2:G3", {"wrap": True}], ["F2", {"merge": "split"}]],
+    "combinar con el boton": [["B8:D9", {"button": "MergeCenter"}]],
+    "combinar con el boton y repetir": [
+        ["B8", {"horizontal": "left"}],
+        ["B8:D8", {"button": "MergeCenter"}],
+        ["B8:D8", {"button": "MergeCenter"}],
+    ],
+    "combinar con el boton mas que la combinada": [
+        ["E3", {"horizontal": "right"}],
+        ["E2:G3", {"button": "MergeCenter"}],
+    ],
+    "combinar con el boton una celda": [["B8", {"button": "MergeCenter"}]],
 }
 
 

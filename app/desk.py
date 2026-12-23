@@ -19,6 +19,7 @@ from domain.sheets.entry import entry_text, formula_text, read_entry
 from domain.sheets.fonts import measure
 from domain.sheets.formatting import FormatChange
 from domain.sheets.history import Change, History, Snapshot
+from domain.sheets.merging import Merge
 from domain.sheets.navigation import edge_of_data
 from domain.sheets.references import Area
 from domain.sheets.workbook import Visibility
@@ -216,6 +217,15 @@ class WorkbookDesk:
             self._history.add(made)
             return self._edited(book, [index], made)
 
+    def merge(self, index: int, area: Area, kind: Merge) -> Edited:
+        """Combina o separa el área. EditError si Excel no lo admitiría."""
+        if _count(area) > MAX_FORMAT_CELLS:
+            raise DeskError("Son demasiadas celdas: se combinan hasta 100 000.")
+        with self._lock:
+            book = self._open_book()
+            self._sheet(index)
+            return self._record(book, book.merge_cells(index, area, kind))
+
     def undo(self) -> Edited:
         with self._lock:
             book, history = self._open_book(), self._history
@@ -243,14 +253,17 @@ class WorkbookDesk:
             return self._state(book)
 
     def _change(self, book: OpenWorkbook, index: int, contents: dict) -> Edited:
-        change = book.change_cells(index, contents)
-        if not change.before.cells:
+        return self._record(book, book.change_cells(index, contents))
+
+    def _record(self, book: OpenWorkbook, change: Change) -> Edited:
+        """Recalcula lo que depende de un cambio y lo anota para deshacer."""
+        if change.is_empty:
             return self._edited(book, [], None)
         try:
-            sheets = _changed_sheets(book, index)
+            sheets = _changed_sheets(book, change.sheet)
         except WorkbookFileError:
             # Si no se pudo calcular, el cambio no queda a medias.
-            book.put_back(index, change.before)
+            book.put_back(change.sheet, change.before)
             raise
         self._history.add(change)
         return self._edited(book, sheets, change)
@@ -263,8 +276,10 @@ class WorkbookDesk:
         styles, state = len(book.info.styles), self._state(book)
         if change is None:
             return Edited(sheets, None, None, styles, False, state)
-        rows, columns = zip(*change.before.cells, strict=True)
-        area = Area(min(rows), min(columns), max(rows), max(columns))
+        area = change.area
+        if area is None:
+            rows, columns = zip(*change.before.cells, strict=True)
+            area = Area(min(rows), min(columns), max(rows), max(columns))
         return Edited(sheets, change.sheet, area, styles, change.resizes, state)
 
     def _state(self, book: OpenWorkbook) -> EditState:

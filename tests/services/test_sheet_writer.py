@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from domain.sheets.cells import Cell, CellError, Formula
+from domain.sheets.references import Area
 from services.ooxml.package import PackageError
 from services.ooxml.sheet_reader import read_sheet
 from services.ooxml.sheet_writer import patch_sheet
@@ -190,3 +191,28 @@ def test_other_encoding_is_rejected():
     data = f'<?xml version="1.0" encoding="ISO-8859-1"?><worksheet xmlns="{NS}"/>'
     with pytest.raises(PackageError, match="UTF-8"):
         patch_sheet(data.encode(), {(1, 1): Cell(1.0)})
+
+
+FILTER = '<autoFilter ref="B2:B4"><filterColumn colId="0"/></autoFilter>'
+AFTER = '<phoneticPr fontId="1"/><conditionalFormatting sqref="B2"/><pageMargins left="1"/>'
+
+
+@pytest.mark.parametrize("data", [ROWS, "<sheetData/>"])
+@pytest.mark.parametrize("between", ["", FILTER, "<sheetProtection/><customSheetViews/>"])
+def test_merged_cells_go_where_the_standard_says(data, between):
+    """Fuera de su sitio, Excel no abre el libro."""
+    before = sheet(data + between + AFTER)
+    new = '<mergeCells count="2"><mergeCell ref="B2:C3"/><mergeCell ref="D1:D2"/></mergeCells>'
+    after = patch_sheet(before, {}, merged=[Area.parse("B2:C3"), Area.parse("D1:D2")])
+    assert after.decode() == before.decode().replace(AFTER, new + AFTER)
+
+
+def test_merged_cells_replace_the_old_ones_and_can_go_away():
+    old = '<mergeCells count="1"><mergeCell ref="B2:C2"/></mergeCells>'
+    before = sheet(ROWS + old + AFTER).decode()
+    new = old.replace("B2:C2", "B2:D2")
+    assert patch_sheet(before.encode(), {}, merged=[Area.parse("B2:D2")]).decode() == (
+        before.replace(old, new)
+    )
+    assert patch_sheet(before.encode(), {}, merged=[]).decode() == before.replace(old, "")
+    assert patch_sheet(before.encode(), {}).decode() == before

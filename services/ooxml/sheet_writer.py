@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from xml.sax.saxutils import escape
 
 from domain.sheets.cells import Cell, CellError, FormulaKind, Value
@@ -28,6 +28,14 @@ _CELL_CHILDREN = frozenset((_FORMULA, _VALUE, _INLINE))
 # parezca ya un escape: se escriben como _xHHHH_ (ECMA-376, ST_Xstring).
 _RX_ESCAPE = re.compile(r"[\x00-\x08\x0b-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
 
+_MERGED = f"{MAIN}mergeCells"
+# Lo que va antes de las combinadas en una hoja (ECMA-376, CT_Worksheet).
+_BEFORE_MERGED = frozenset(
+    f"{MAIN}{name}"
+    for name in ("sheetData", "sheetCalcPr", "sheetProtection", "protectedRanges", "scenarios")
+    + ("autoFilter", "sortState", "dataConsolidate", "customSheetViews")
+)
+
 Cells = dict[tuple[int, int], Cell]
 # Por fila, en puntos; None es el alto por defecto.
 Heights = Mapping[int, float | None]
@@ -39,6 +47,7 @@ def patch_sheet(
     heights: Heights | None = None,
     results: Cells | None = None,
     restyled: Cells | None = None,
+    merged: Sequence[Area] | None = None,
 ) -> bytes:
     """
     La parte de la hoja con esas celdas cambiadas o agregadas en su sitio.
@@ -46,11 +55,11 @@ def patch_sheet(
     heights son las filas que se ajustan a su texto. Excel les vuelve a medir el alto al abrir.
     De results solo se escribe el valor, y solo si no es el que ya está: la fórmula, sus
     atributos y su grupo quedan como vienen. De restyled, solo el estilo: un texto con varios
-    formatos los conserva.
+    formatos los conserva. merged son todas las combinadas que quedan; None no las toca.
     """
-    if not cells and not heights and not results and not restyled:
+    if not (cells or heights or results or restyled) and merged is None:
         return data
-    patcher = _Patcher(data, cells, heights or {}, results or {}, restyled or {})
+    patcher = _Patcher(data, cells, heights or {}, results or {}, restyled or {}, merged)
     parse_utf8(data, patcher.start, patcher.end)
     return apply_splices(data, patcher.finish())
 
@@ -151,9 +160,20 @@ class _Patcher:
     """Recorre la hoja y anota qué bytes cambian."""
 
     def __init__(
-        self, data: bytes, cells: Cells, heights: Heights, results: Cells, restyled: Cells
+        self,
+        data: bytes,
+        cells: Cells,
+        heights: Heights,
+        results: Cells,
+        restyled: Cells,
+        merged: Sequence[Area] | None,
     ) -> None:
         self._data = data
+        self._merged = merged
+        # Dónde empieza cada etiqueta abierta, y dónde irían las combinadas si no hay ninguna.
+        self._open: list[int] = []
+        self._merge_place = 0
+        self._has_merged = False
         self._heights = heights
         self._splices: list[Splice] = []
         # Pendientes por fila, en orden de columna. Se vacía a medida que se colocan.
@@ -183,6 +203,7 @@ class _Patcher:
         self._has_data = False
 
     def start(self, index: int, name: str, attributes: dict[str, str]) -> None:
+        self._open.append(index)
         if name == f"{MAIN}c":
             self._start_cell(index, attributes)
         elif name in _CELL_CHILDREN:
@@ -198,6 +219,12 @@ class _Patcher:
             self._widen_dimension(index, attributes.get("ref", ""))
 
     def end(self, index: int, name: str) -> None:
+        start = self._open.pop()
+        if name in _BEFORE_MERGED and len(self._open) == 1:
+            self._merge_place = self._after(start, index)
+        elif name == _MERGED and self._merged is not None:
+            self._has_merged = True
+            self._splices.append(Splice(start, self._after(start, index), self._merged_xml()))
         if name == f"{MAIN}c" and self._cell_start is not None:
             self._close_cell(index)
         elif name in _CELL_CHILDREN:
@@ -211,7 +238,18 @@ class _Patcher:
     def finish(self) -> list[Splice]:
         if not self._has_data or self._pending:
             raise PackageError("la hoja no tiene dónde guardar las celdas")
+        if self._merged and not self._has_merged:
+            place = self._merge_place
+            self._splices.append(Splice(place, place, self._merged_xml()))
         return self._splices
+
+    def _merged_xml(self) -> bytes:
+        """Sin combinadas no va nada: Excel no abre una lista vacía."""
+        if not self._merged:
+            return b""
+        name = f"{self._prefix}mergeCell"
+        inside = "".join(f'<{name} ref="{area}"/>' for area in self._merged)
+        return f'<{name}s count="{len(self._merged)}">{inside}</{name}s>'.encode()
 
     def _start_cell(self, index: int, attributes: dict[str, str]) -> None:
         reference = attributes.get("r")
