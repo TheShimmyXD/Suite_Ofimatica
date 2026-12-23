@@ -85,7 +85,8 @@ def test_format_is_left_as_excel_does(name, path):
     assert seen(book) == after
 
 
-# Los de letra y alineación los resuelve la ventana, que sabe cómo está el botón.
+# Los de letra y alineación los resuelve la ventana, que solo mira el estilo de la celda activa:
+# web/src/features/workbook/formatButtons.test.ts.
 NUMBER_BUTTONS = {
     name: steps for name, steps in BUTTONS.items() if steps[-1][1]["button"] in NUMBERS | DECIMALS
 }

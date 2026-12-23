@@ -12,7 +12,6 @@ from pydantic import BaseModel
 
 from app.desk import DeskError, Spot, WorkbookDesk
 from app.workbooks import EditError, WorkbookFileError
-from domain.formats.gallery import NUMBER_CHOICES
 from domain.sheets.formatting import BorderChange, Edge, FormatChange
 from domain.sheets.merging import Merge
 from domain.sheets.references import Area
@@ -102,9 +101,9 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     def styles() -> dict:
         return {"styles": [asdict(style) for style in desk.styles()]}
 
-    @router.get("/api/workbook/number-formats")
-    def number_formats() -> dict:
-        return {"choices": [asdict(choice) for choice in NUMBER_CHOICES]}
+    @router.get("/api/workbook/format-choices")
+    def format_choices() -> dict:
+        return asdict(desk.format_choices())
 
     @router.get("/api/workbook/sheets/{index}")
     def layout(index: int) -> dict:

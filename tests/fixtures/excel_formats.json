@@ -449,12 +449,30 @@
   "cells": {},
   "heights": {}
  },
- "boton arriba dos veces": {
+ "boton ajustar dos veces": {
+  "cells": {},
+  "heights": {}
+ },
+ "boton ajustar, activa ajustada": {
   "cells": {
-   "C2": {
-    "alignment.vertical": "top"
+   "C5": {
+    "alignment.wrap": false
    }
   },
+  "heights": {
+   "5": 15.0
+  }
+ },
+ "boton ajustar, activa sin ajustar": {
+  "cells": {
+   "B5": {
+    "alignment.wrap": true
+   }
+  },
+  "heights": {}
+ },
+ "boton arriba dos veces": {
+  "cells": {},
   "heights": {}
  },
  "boton centro": {
@@ -471,7 +489,15 @@
  },
  "boton centro, activa centrada": {
   "cells": {
-   "C4": {
+   "B4": {
+    "alignment.horizontal": null
+   }
+  },
+  "heights": {}
+ },
+ "boton centro, activa sin centrar": {
+  "cells": {
+   "A4": {
     "alignment.horizontal": "center"
    }
   },
@@ -503,7 +529,12 @@
   "heights": {}
  },
  "boton izquierda con sangria": {
-  "cells": {},
+  "cells": {
+   "B10": {
+    "alignment.horizontal": null,
+    "alignment.indent": 0
+   }
+  },
   "heights": {}
  },
  "boton izquierda dos veces": {
@@ -802,7 +833,11 @@
   "heights": {}
  },
  "boton medio, activa en medio": {
-  "cells": {},
+  "cells": {
+   "B4": {
+    "alignment.vertical": null
+   }
+  },
   "heights": {}
  },
  "boton menos decimales, 0": {

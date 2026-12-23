@@ -4,14 +4,25 @@ from __future__ import annotations
 
 import logging
 import threading
-from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 from app.cell_look import StyleView, style_views
+from app.desk_views import (
+    BookView,
+    CellEntry,
+    CellView,
+    DeskError,
+    Edited,
+    EditState,
+    FormatChoices,
+    SheetTab,
+    Spot,
+)
 from app.sheet_layout import SheetLayout, sheet_layout
 from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
 from domain.formats.decimals import with_decimals
+from domain.formats.gallery import NUMBER_CHOICES
 from domain.sheets.cell_text import cell_text, format_code
 from domain.sheets.cells import Cell, CellError, Sheet, Value
 from domain.sheets.display import column_pixels
@@ -32,82 +43,6 @@ logger = logging.getLogger(__name__)
 MAX_AREA_CELLS = 20_000
 # Con más, cada celda guardaría su formato y el libro crecería sin necesidad.
 MAX_FORMAT_CELLS = 100_000
-
-
-class DeskError(Exception):
-    """Un pedido que no se puede atender; el mensaje es para la pantalla."""
-
-
-@dataclass(frozen=True, slots=True)
-class SheetTab:
-    """Una pestaña. index es su posición en el libro, contando las ocultas."""
-
-    index: int
-    name: str
-    has_cells: bool
-
-
-@dataclass(frozen=True, slots=True)
-class EditState:
-    unsaved: bool
-    can_undo: bool
-    can_redo: bool
-
-
-@dataclass(frozen=True, slots=True)
-class BookView:
-    name: str
-    path: str
-    tabs: list[SheetTab]
-    state: EditState
-
-
-@dataclass(frozen=True, slots=True)
-class Edited:
-    """
-    Qué dejó un cambio: en qué hojas cambió algo y qué área tocó, para mostrarla. sheet y area
-    son None si no cambió nada. styles es cuántos estilos tiene ya el libro; resized, si alguna
-    fila cambió de alto.
-    """
-
-    sheets: list[int]
-    sheet: int | None
-    area: Area | None
-    styles: int
-    resized: bool
-    state: EditState
-
-
-@dataclass(frozen=True, slots=True)
-class CellEntry:
-    """
-    Lo que muestran la barra y los botones. style es la posición en la lista de estilos; note
-    dice por qué la suite no calcula la fórmula.
-    """
-
-    text: str
-    style: int = 0
-    note: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class Spot:
-    row: int
-    column: int
-
-
-@dataclass(frozen=True, slots=True)
-class CellView:
-    """style es la posición en la lista de estilos. color y fill son los de CellText."""
-
-    row: int
-    column: int
-    text: str
-    # number, text, logical, error o empty: de eso depende la alineación.
-    kind: str
-    style: int
-    color: str | None = None
-    fill: tuple[int, str] | None = None
 
 
 class WorkbookDesk:
@@ -209,6 +144,10 @@ class WorkbookDesk:
                 if cell.value is not None or cell.formula is not None
             }
             return self._change(book, index, filled)
+
+    def format_choices(self) -> FormatChoices:
+        with self._lock:
+            return FormatChoices(NUMBER_CHOICES, self._open_book().info.palette.theme_shades())
 
     def format(self, index: int, area: Area, change: FormatChange) -> Edited:
         """Cambia el formato del área. EditError si el cambio no es válido."""

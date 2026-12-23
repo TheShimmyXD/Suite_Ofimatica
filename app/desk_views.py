@@ -1,0 +1,92 @@
+"""Lo que el escritorio le entrega a la ventana."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from domain.formats.gallery import NumberChoice
+from domain.sheets.references import Area
+
+
+class DeskError(Exception):
+    """Un pedido que no se puede atender; el mensaje es para la pantalla."""
+
+
+@dataclass(frozen=True, slots=True)
+class SheetTab:
+    """Una pestaña. index es su posición en el libro, contando las ocultas."""
+
+    index: int
+    name: str
+    has_cells: bool
+
+
+@dataclass(frozen=True, slots=True)
+class EditState:
+    unsaved: bool
+    can_undo: bool
+    can_redo: bool
+
+
+@dataclass(frozen=True, slots=True)
+class BookView:
+    name: str
+    path: str
+    tabs: list[SheetTab]
+    state: EditState
+
+
+@dataclass(frozen=True, slots=True)
+class Edited:
+    """
+    Qué dejó un cambio: en qué hojas cambió algo y qué área tocó, para mostrarla. sheet y area
+    son None si no cambió nada. styles es cuántos estilos tiene ya el libro; resized, si alguna
+    fila cambió de alto.
+    """
+
+    sheets: list[int]
+    sheet: int | None
+    area: Area | None
+    styles: int
+    resized: bool
+    state: EditState
+
+
+@dataclass(frozen=True, slots=True)
+class CellEntry:
+    """
+    Lo que muestran la barra y los botones. style es la posición en la lista de estilos; note
+    dice por qué la suite no calcula la fórmula.
+    """
+
+    text: str
+    style: int = 0
+    note: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FormatChoices:
+    """Lo que ofrecen los botones. colors: por color del tema del libro, sus tonos en #rrggbb."""
+
+    numbers: tuple[NumberChoice, ...]
+    colors: list[list[str]]
+
+
+@dataclass(frozen=True, slots=True)
+class Spot:
+    row: int
+    column: int
+
+
+@dataclass(frozen=True, slots=True)
+class CellView:
+    """style es la posición en la lista de estilos. color y fill son los de CellText."""
+
+    row: int
+    column: int
+    text: str
+    # number, text, logical, error o empty: de eso depende la alineación.
+    kind: str
+    style: int
+    color: str | None = None
+    fill: tuple[int, str] | None = None

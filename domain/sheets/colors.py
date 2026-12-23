@@ -39,6 +39,18 @@ _NAMED = {
 # [Color 1] es el 8 de la tabla.
 _FIRST_OF_FORMAT = 7
 _FULL = 255
+# Windows mide el tono, la luz y la saturación de 0 a 240.
+_HLS = 240
+# Los tonos que ofrece Excel de cada color del tema, según lo claro que sea.
+_TINTS = (
+    (0.0, (0.5, 0.35, 0.25, 0.15, 0.05)),
+    (0.2, (0.9, 0.75, 0.5, 0.25, 0.1)),
+    (0.8, (0.8, 0.6, 0.4, -0.25, -0.5)),
+    (0.999, (-0.1, -0.25, -0.5, -0.75, -0.9)),
+    (1.0, (-0.05, -0.15, -0.25, -0.35, -0.5)),
+)
+# Los diez primeros del tema; los dos que siguen son de los enlaces.
+_OFFERED = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +75,16 @@ class Palette:
                 return None
             base = table[index]
         return f"#{_tinted(base, color.tint)}".lower()
+
+    def theme_shades(self) -> list[list[str]]:
+        """Los colores del tema como los ofrece Excel: por color, el puro y sus cinco tonos."""
+        found = []
+        for index, base in enumerate(self.theme[:_OFFERED]):
+            _, light, _ = colorsys.rgb_to_hls(*(value / _FULL for value in _channels(base)))
+            tints = next(tints for most, tints in _TINTS if light <= most)
+            colors = [Color(ColorKind.THEME, index, tint) for tint in (0.0, *tints)]
+            found.append([self.css(color) or "" for color in colors])
+        return found
 
     def css_of_format(self, name: str | None) -> str | None:
         """Color de una sección de formato: ROJO o COLOR 10."""
@@ -124,13 +146,42 @@ def _to_srgb(value: float) -> float:
 
 
 def _tinted(base: str, tint: float) -> str:
-    """El tinte cambia la luminosidad (ECMA-376, parte 1, 18.8.19)."""
+    """
+    El tinte cambia la luminosidad (ECMA-376, parte 1, 18.8.19). Excel hace la cuenta con los
+    enteros de Windows, de 0 a 240: medido en tests/fixtures/excel_tints.json.
+    """
     if not tint:
         return base
-    hue, light, saturation = colorsys.rgb_to_hls(*(value / _FULL for value in _channels(base)))
-    light = light * (1 + tint) if tint < 0 else light * (1 - tint) + tint
-    channels = colorsys.hls_to_rgb(hue, min(1.0, max(0.0, light)), saturation)
-    return "".join(f"{round(value * _FULL):02x}" for value in channels)
+    channels = _channels(base)
+    most, least = max(channels), min(channels)
+    total, spread = most + least, most - least
+    light = (total * _HLS + _FULL) // (2 * _FULL)
+    hue = saturation = 0
+    if spread:
+        part = total if light <= _HLS // 2 else 2 * _FULL - total
+        saturation = (spread * _HLS + part // 2) // part
+        red, green, blue = (((most - item) * 40 + spread // 2) // spread for item in channels)
+        if channels[0] == most:
+            hue = blue - green
+        elif channels[1] == most:
+            hue = 80 + red - blue
+        else:
+            hue = 160 + green - red
+    # 240 * 0.1 puede dar 23.999999.
+    light = int((light * (1 + tint) if tint < 0 else light * (1 - tint) + _HLS * tint) + 1e-6)
+    return "".join(f"{_channel(hue + turn, light, saturation):02x}" for turn in (80, 0, -80))
+
+
+def _channel(hue: int, light: int, saturation: int) -> int:
+    """Un canal, de 0 a 255, como lo da ColorHLSToRGB de Windows."""
+    product = (light * saturation + _HLS // 2) // _HLS
+    high = light + product if light <= _HLS // 2 else light + saturation - product
+    low, hue = 2 * light - high, hue % _HLS
+    if hue >= 80:
+        # Baja de 120 a 160 como sube de 0 a 40.
+        hue = 160 - hue if hue > 120 else 40
+    value = low + ((high - low) * min(max(hue, 0), 40) + 20) // 40
+    return (value * _FULL + _HLS // 2) // _HLS
 
 
 def _channels(color: str) -> tuple[int, int, int]:

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from domain.sheets.colors import Palette, adjusted, mix
 from domain.sheets.styles import Color, ColorKind
+from paths import FIXTURES_DIR
 
 
 @pytest.mark.parametrize(
@@ -25,6 +28,19 @@ from domain.sheets.styles import Color, ColorKind
 )
 def test_css(color, expected):
     assert Palette().css(color) == expected
+
+
+def test_tints_are_the_ones_of_excel():
+    """Los diez colores del tema de Office de 2013, con 20 tintes cada uno."""
+    found = json.loads((FIXTURES_DIR.parent / "excel_tints.json").read_text(encoding="utf-8"))
+    theme = tuple(color for _, tint, color in found if tint == 0)
+    palette = Palette(theme)
+    wrong = [
+        (index, tint, color)
+        for index, tint, color in found
+        if palette.css(Color(ColorKind.THEME, index, tint)) != f"#{color}"
+    ]
+    assert (len(found), wrong) == (200, [])
 
 
 def test_color_of_a_number_format():

@@ -144,8 +144,12 @@ def test_decimals_and_number_formats(client, tmp_path):
     assert client.post(url, json={"area": "D2", "cell": "D2", "step": 1}).json()["area"] is None
     assert client.post(url, json={"area": "D2", "cell": "D2", "step": 2}).status_code == 422
 
-    choices = client.get("/api/workbook/number-formats").json()["choices"]
-    for choice in choices:
+    choices = client.get("/api/workbook/format-choices").json()
+    # Los tonos de Azul, Énfasis 1, como los da el selector de Excel.
+    blues = ["#4472c4", "#d9e1f2", "#b4c6e7", "#8ea9db", "#305496", "#203764"]
+    assert choices["colors"][4] == blues
+    assert [len(shades) for shades in choices["colors"]] == [6] * 10
+    for choice in choices["numbers"]:
         body = {"area": "C2", "number_format": choice["code"]}
         assert client.post("/api/workbook/sheets/0/format", json=body).status_code == 200
         assert name_of("C2") == choice["name"]
