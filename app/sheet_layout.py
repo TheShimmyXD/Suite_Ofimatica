@@ -119,6 +119,14 @@ def rules_note(kinds: Sequence[str]) -> str | None:
     return f"Formato condicional que no se muestra: {', '.join(names)}. Al guardar se conserva."
 
 
+def row_pixels(sheet: Sheet, row: int, font: FontMeasure) -> int:
+    """Alto de una fila; 0 si está oculta."""
+    item, default = sheet.row_formats.get(row), default_row_pixels(sheet, font)
+    if item is None:
+        return 0 if sheet.rows_hidden_by_default else default
+    return _row_size(item, default)
+
+
 def _row_size(item: RowFormat, default: int) -> int:
     if item.hidden:
         return 0
