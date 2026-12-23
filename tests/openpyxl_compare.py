@@ -39,6 +39,11 @@ def differences(path: Path, book: OpenWorkbook) -> list[str]:
         if info.visibility.value != theirs.sheet_state:
             found.append(f"visibilidad: {where}")
         sheet = book.sheet(index)
+        for (row, column), other in theirs._cells.items():
+            # En una celda vacía con un enlace, openpyxl pone el destino como si fuera su valor.
+            own = sheet.cell(row, column)
+            if other.hyperlink and (own is None or own.value is None):
+                other._value = None
         merged_parts = {
             (row, column)
             for area in sheet.merged

@@ -18,7 +18,11 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `formulas.xlsx` | Fórmulas con otra hoja, nombres, una tabla, una matriz, otro libro y una función sin soporte |
 | `formats.xlsx` | Celdas con y sin formato, una con todo puesto y sin bloqueo, una combinada y un alto fijo |
 | `drawings.xlsx` | Imágenes, un grupo, formas y cuadros de texto, con tema propio y una columna oculta |
+| `structure.xlsx` | Todo lo que se corre al insertar o borrar: 35 formas de referencia, nombres, reglas, validaciones, notas, saltos, dibujos, gráfico y tres tablas |
+| `table.xlsx` | Una sola tabla con totales y columna calculada, y las fórmulas que la usan |
 
 Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
 imagen, el gráfico, las 2 reglas, la nota y el control.
 `drawings.xlsx` también lo abre y lo pinta (2026-12-22): de ahí salen los colores de las pruebas.
+`structure.xlsx`, `table.xlsx` y `activex.xlsx` tienen además su banco, `excel_structure.json`
+(2026-12-22): qué deja Excel en cada uno tras insertar o borrar filas, columnas y hojas.
