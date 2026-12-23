@@ -31,7 +31,7 @@ export class CellStore {
     return cell === undefined || cell.kind === "empty";
   }
 
-  /** Pide los bloques del área que falten. Cuando llega uno, avisa para volver a pintar. */
+  /** Pide los bloques del área que falten. Cuando llega uno con algo, avisa para volver a pintar. */
   request(area: Area): void {
     for (const { top, left } of blocksOf(area)) {
       void this.loadBlock(top, left);
@@ -61,12 +61,13 @@ export class CellStore {
     this.asked.add(key);
     const { age } = this;
     const block = { top, left, bottom: top + BLOCK_ROWS - 1, right: left + BLOCK_COLUMNS - 1 };
+    let changed: boolean;
     try {
       const cells = await this.load(block);
       if (age !== this.age) {
         return;
       }
-      this.replace(block, cells);
+      changed = this.replace(block, cells);
     } catch (error) {
       if (age !== this.age) {
         return;
@@ -76,19 +77,27 @@ export class CellStore {
       this.onError(error);
       return;
     }
-    this.listeners.forEach((listener) => listener(block));
+    // Un bloque vacío donde no había nada no cambia lo que se ve: repintar por él frena la hoja.
+    if (changed) {
+      this.listeners.forEach((listener) => listener(block));
+    }
   }
 
-  /** Una celda que se borró no viene en la respuesta: hay que quitar las que había. */
-  private replace(block: Area, cells: CellView[]): void {
+  /**
+   * Una celda que se borró no viene en la respuesta: hay que quitar las que había. Devuelve si
+   * había o llegó alguna.
+   */
+  private replace(block: Area, cells: CellView[]): boolean {
+    let changed = cells.length > 0;
     for (let row = block.top; row <= block.bottom; row += 1) {
       for (let column = block.left; column <= block.right; column += 1) {
-        this.cells.delete(`${row},${column}`);
+        changed = this.cells.delete(`${row},${column}`) || changed;
       }
     }
     for (const cell of cells) {
       this.cells.set(`${cell.row},${cell.column}`, cell);
     }
+    return changed;
   }
 }
 

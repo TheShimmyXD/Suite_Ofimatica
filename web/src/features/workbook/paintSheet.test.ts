@@ -108,10 +108,12 @@ async function paint(
   scrollLeft = 0,
 ) {
   const store = new CellStore((area: Area) => Promise.resolve(area.top === 1 ? cells : []));
-  await new Promise<void>((done) => {
-    store.subscribe(() => done());
-    store.request({ top: 1, left: 1, bottom: 1, right: 1 });
-  });
+  if (cells.length > 0) {
+    await new Promise<void>((done) => {
+      store.subscribe(() => done());
+      store.request({ top: 1, left: 1, bottom: 1, right: 1 });
+    });
+  }
   const { pen, texts, fills } = fakePen();
   const canvas = document.createElement("canvas");
   canvas.getContext = (() => pen) as unknown as typeof canvas.getContext;
