@@ -12,6 +12,7 @@ import struct
 import uuid
 
 from paths import FIXTURES_DIR
+from tests.fixtures.annotated_book import annotated
 from tests.fixtures.copying_book import copying
 from tests.fixtures.drawn_book import drawn, png
 from tests.fixtures.formatted_book import formatted
@@ -417,6 +418,7 @@ BOOKS = {
     "sheets": sheets,
     "copying": copying,
     "rules": ruled,
+    "notes": annotated,
 }
 
 

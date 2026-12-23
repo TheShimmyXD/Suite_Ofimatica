@@ -35,6 +35,7 @@ FEATURES = {
     "sheets": ("xl/worksheets/sheet5.xml", b"SUM(Hoja2:Hoja4!B2)"),
     "rules": ("xl/worksheets/sheet5.xml", b"<x14:dataBar "),
     "copying": ("xl/worksheets/sheet1.xml", b"$A2+A$2+$A$2"),
+    "notes": ("xl/worksheets/sheet1.xml", b"<hyperlink "),
 }
 
 
