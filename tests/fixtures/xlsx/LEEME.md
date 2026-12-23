@@ -23,6 +23,7 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `reading.xlsx` | Rangos con filas y columnas ocultas, un filtro, nombres, zoom guardado y textos con varios formatos |
 | `helping.xlsx` | Una tabla, nombres (uno oculto y uno de hoja), una hoja con espacio en el nombre, zonas que sumar y un filtro |
 | `sheets.xlsx` | Cinco hojas, una con color, y fórmulas y nombres que suman de una hoja a otra (`Hoja1:Hoja3!B2`) |
+| `rules.xlsx` | Formato condicional: comparaciones, fórmulas, repetidos, aspecto y barras; su banco es `excel_rules.json` (2026-12-23) |
 
 Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
 imagen, el gráfico, las 2 reglas, la nota y el control.

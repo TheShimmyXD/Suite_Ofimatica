@@ -53,7 +53,7 @@ BUILTIN_FORMATS = {
 def read_styles(root: Element) -> tuple[CellStyle, ...]:
     """Los formatos de cellXfs, en su orden: el atributo s de una celda es su posición."""
     fonts = [read_font(item) for item in root.iterfind(f"{MAIN}fonts/{MAIN}font")]
-    fills = [_fill(item) for item in root.iterfind(f"{MAIN}fills/{MAIN}fill")]
+    fills = [read_fill(item) for item in root.iterfind(f"{MAIN}fills/{MAIN}fill")]
     borders = [_border(item) for item in root.iterfind(f"{MAIN}borders/{MAIN}border")]
     own_formats = read_number_formats(root)
     formats = BUILTIN_FORMATS | own_formats
@@ -119,7 +119,8 @@ def read_font(item: Element, name: str = "name") -> Font:
     )
 
 
-def _fill(item: Element) -> Fill:
+def read_fill(item: Element) -> Fill:
+    """El relleno de un formato de celda o el de una regla."""
     pattern = item.find(f"{MAIN}patternFill")
     if pattern is None:
         return Fill(gradient=_gradient(item.find(f"{MAIN}gradientFill")))
@@ -141,10 +142,13 @@ def _gradient(item: Element | None) -> Gradient | None:
 
 
 def _border(item: Element) -> Border:
-    return Border(*(_side(item.find(f"{MAIN}{tag}")) for tag in ("left", "right", "top", "bottom")))
+    return Border(
+        *(read_side(item.find(f"{MAIN}{tag}")) for tag in ("left", "right", "top", "bottom"))
+    )
 
 
-def _side(item: Element | None) -> Side:
+def read_side(item: Element | None) -> Side:
+    """Una línea del borde; sin elemento, ninguna."""
     if item is None:
         return Side()
     return Side(item.get("style"), read_color(item.find(f"{MAIN}color")))

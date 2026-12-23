@@ -33,12 +33,17 @@ FEATURES = {
     "reading": ("xl/sharedStrings.xml", b"<r><rPr><b/>"),
     "helping": ("xl/tables/table1.xml", b'displayName="Ventas"'),
     "sheets": ("xl/worksheets/sheet5.xml", b"SUM(Hoja2:Hoja4!B2)"),
+    "rules": ("xl/worksheets/sheet5.xml", b"<x14:dataBar "),
 }
 
 
 def read_parts(name: str) -> dict[str, bytes]:
     with zipfile.ZipFile(FIXTURES_DIR / f"{name}.xlsx") as book:
         return {item: book.read(item) for item in book.namelist()}
+
+
+# Los que no llaman Hoja1 a su primera hoja.
+NAMED = {"rules": "Comparar"}
 
 
 @pytest.mark.parametrize("name", BOOKS)
@@ -74,4 +79,6 @@ def test_book_has_no_author_data(name):
 @pytest.mark.filterwarnings("ignore:.*extension is not supported:UserWarning")
 @pytest.mark.parametrize("name", BOOKS)
 def test_openpyxl_opens_book(name):
-    assert openpyxl.load_workbook(FIXTURES_DIR / f"{name}.xlsx").sheetnames[0] == "Hoja1"
+    assert openpyxl.load_workbook(FIXTURES_DIR / f"{name}.xlsx").sheetnames[0] == NAMED.get(
+        name, "Hoja1"
+    )
