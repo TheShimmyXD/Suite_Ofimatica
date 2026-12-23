@@ -177,8 +177,9 @@ def test_unrelated_edit_leaves_every_result_alone(source):
     after = [
         {spot: sheet.cell(*spot).value for spot, _, _ in formulas_in(sheet)} for sheet in sheets
     ]
-    # Sin el contenido del libro en el mensaje si falla.
-    wrong = sum(a[spot] != b[spot] for a, b in zip(after, before, strict=True) for spot in b)
+    # Sin el contenido del libro en el mensaje si falla. Las que venían sin resultado reciben uno.
+    pairs = zip(after, before, strict=True)
+    wrong = sum(a[spot] != b[spot] for a, b in pairs for spot in b if b[spot] is not None)
     assert wrong == 0
 
 

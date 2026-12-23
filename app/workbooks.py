@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from app.calculation import Calculation, load_calculation
+from app.calculation import Calculation, array_areas, load_calculation
 from domain.formulas.inspection import linked_books_in
 from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Value
 from domain.sheets.drawings import Drawing
@@ -21,6 +21,7 @@ from domain.sheets.editing import (
 )
 from domain.sheets.fonts import measure
 from domain.sheets.history import Cells, Change, Heights, Snapshot
+from domain.sheets.references import Area
 from domain.sheets.row_height import fits_itself, fitted_height, refits_row
 from domain.sheets.styles import CellStyle
 from domain.sheets.workbook import WorkbookInfo
@@ -32,6 +33,7 @@ from services.files.workbook_files import (
 )
 from services.formulas.engine import FormulaEngineError
 from services.formulas.syntax import FormulaSyntaxError, check_syntax
+from services.ooxml.core_properties import write_saved_at
 from services.ooxml.drawing_reader import read_drawings
 from services.ooxml.package import Package, PackageError
 from services.ooxml.recalculation import (
@@ -75,6 +77,9 @@ class OpenWorkbook:
         self._opened = package
         self._calculation: Calculation | None = None
         self._unsent: set[tuple[int, int, int]] = set()
+        # Por hoja, las fórmulas recalculadas desde que se guardó, y con qué fecha.
+        self._recalculated: dict[int, set[tuple[int, int]]] = {}
+        self._calculated_at: datetime | None = None
         self.info: WorkbookInfo = read_workbook_info(package)
 
     def sheet(self, index: int) -> Sheet:
@@ -275,11 +280,15 @@ class OpenWorkbook:
         Recalcula lo que depende de las celdas editadas y de la fecha, que si no se da es la de
         ahora. Devuelve qué fórmulas cambiaron. Al abrir, pone al día las de TODAY.
         """
-        calculation = self.load_formulas()
+        calculation, now = self.load_formulas(), now or datetime.now()
         try:
-            return calculation.recalculate(self._sheets, now)
+            changed = calculation.recalculate(self._sheets, now)
         except FormulaEngineError as exc:
             raise WorkbookFileError(f"No se pudo calcular {self.path.name}: {exc}.") from exc
+        self._calculated_at = now
+        for index, spots in changed.items():
+            self._recalculated.setdefault(index, set()).update(spots)
+        return changed
 
     def why_not_calculated(self, index: int, row: int, column: int) -> str | None:
         """Por qué el resultado de una fórmula no es de la suite; None si lo es."""
@@ -325,6 +334,7 @@ class OpenWorkbook:
         self._saved.clear()
         self._saved_heights.clear()
         self._unsaved_styles.clear()
+        self._recalculated.clear()
 
     def _patched(self, target: Path) -> Package:
         """El paquete con las ediciones puestas. El que está abierto no cambia."""
@@ -336,7 +346,7 @@ class OpenWorkbook:
     def _apply_changes(self) -> Package:
         package = Package(dict(self._package.parts))
         moved = False
-        for index in sorted({*self._saved, *self._saved_heights}):
+        for index in sorted({*self._saved, *self._saved_heights, *self._recalculated}):
             saved = self._saved.get(index, {})
             name, sheet = self.info.sheets[index].part, self._sheets[index]
             part = package.parts[name]
@@ -345,7 +355,9 @@ class OpenWorkbook:
             # También las que siguen igual de altas: Excel puede medir el texto nuevo distinto.
             rows = {*self._fitting_rows(sheet, cells), *self._saved_heights.get(index, {})}
             heights = {row: _height(sheet, row) for row in sorted(rows)}
-            package.parts[name] = replace(part, data=patch_sheet(part.data, cells, heights))
+            results = self._results(index)
+            data = patch_sheet(part.data, cells, heights, results)
+            package.parts[name] = replace(part, data=data)
             moved |= any(_has_formula(saved[spot]) != _has_formula(cells[spot]) for spot in saved)
         if self._unsaved_styles and (name := styles_part(package)):
             part = package.parts[name]
@@ -355,7 +367,27 @@ class OpenWorkbook:
             drop_calculation_chain(package)
         if self._saved and has_formulas(package):
             request_recalculation(package)
+        if self._calculated_at is not None:
+            write_saved_at(package, self._calculated_at)
         return package
+
+    def _results(self, index: int) -> Cells:
+        """
+        Las celdas recalculadas de una hoja que aún tienen un resultado: al deshacer, donde hubo
+        una fórmula vuelve a haber lo que alguien escribió.
+        """
+        spots = self._recalculated.get(index)
+        if not spots:
+            return {}
+        sheet, found = self._sheets[index], {}
+        arrays = array_areas(sheet)
+        for spot in spots:
+            cell = sheet.cell(*spot)
+            if cell is None:
+                continue
+            if cell.formula or any(area.overlaps(Area(*spot, *spot)) for area in arrays):
+                found[spot] = cell
+        return found
 
 
 def _height(sheet: Sheet, row: int) -> float | None:
@@ -373,7 +405,7 @@ def _independent(sheet: Sheet, row: int, column: int) -> Cell | None:
 
 
 def _is_same(old: Cell | None, new: Cell | None) -> bool:
-    """Si en el archivo quedarían iguales: de una fórmula no se escribe el resultado."""
+    """Si no hay nada editado entre las dos. El resultado de una fórmula no es una edición."""
     if old is None or new is None:
         return old is new
     if old.formula is not None:

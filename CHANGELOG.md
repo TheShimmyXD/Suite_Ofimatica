@@ -18,6 +18,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   impediría a Excel abrir el libro, con un mensaje que dice qué corregir.
 - Fórmulas y valores escritos como en el Excel en español: `=SUMA(A1;2,5)`, `=SUM(A1;2,5)`, fechas,
   horas, pesos y porcentajes, que toman su formato.
-- Deshacer, rehacer, borrar un rango y guardar, por la API local; la ventana aún no los muestra.
+- Edición en la ventana, en la celda y en la barra, con deshacer, rehacer, borrar un rango, guardar y
+  aviso al salir sin guardar.
+- Formatos de número, letras, rellenos, bordes, combinadas y paneles fijos en la ventana.
+- Salto de línea dentro de la celda con Alt+Enter, y la fila crece con su texto.
+- Los resultados recalculados y la fecha del libro quedan escritos al guardar, sin tocar las fórmulas.
 - Ventana que abre un libro y muestra sus hojas, en tema claro u oscuro: `main.py ventana`.
 - Imágenes, grupos, formas y cuadros de texto en su sitio, como en Excel (solo se ven).
+
+### Corregido
+- Guardar una hoja en la que solo cambió el alto de una fila ya no falla.
+- Excel ya no pierde los espacios de los extremos en el resultado de una fórmula.
+- Una fórmula que el archivo trae sin resultado se calcula al abrir, en vez de verse vacía.

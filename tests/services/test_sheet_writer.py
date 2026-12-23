@@ -89,6 +89,95 @@ def test_a_row_that_fits_its_text_leaves_the_height_to_excel():
     assert '<row r="7" ht="30"><c r="A7" ' in after
 
 
+def test_only_a_height_changes():
+    after = patch_sheet(sheet(ROWS), {}, {4: 30.0}).decode()
+    assert after == sheet(ROWS).decode().replace('<row r="4">', '<row r="4" ht="30">')
+
+
+RESULTS = [
+    # El valor es el mismo, escrito de otra forma: no se toca.
+    ('<c r="A1"><f>B1</f><v>1.50</v></c>', 1.5, None),
+    ('<c r="A1" t="n"><f>B1</f><v>3</v></c>', 3.0, None),
+    ('<c r="A1" t="str"><f>B1</f><v>a&amp;b</v></c>', "a&b", None),
+    ('<c r="A1"><f>B1</f></c>', None, None),
+    # Solo cambia el valor; la fórmula y sus atributos quedan como vienen.
+    (
+        '<c  r="A1" s="4" cm="1"><f t="shared" ref="A1:A9" si="0" ca="1">B1 +1</f><v>1</v></c>',
+        2.0,
+        '<c  r="A1" s="4" cm="1"><f t="shared" ref="A1:A9" si="0" ca="1">B1 +1</f><v>2</v></c>',
+    ),
+    (
+        '<c r="A1"><f t="shared" si="0"/><v>1</v></c>',
+        "<x>",
+        '<c r="A1" t="str"><f t="shared" si="0"/><v>&lt;x&gt;</v></c>',
+    ),
+    (
+        '<c r="A1" t="e" vm="1"><f>B1</f><v>#VALUE!</v><extLst/></c>',
+        7.0,
+        '<c r="A1"><f>B1</f><v>7</v><extLst/></c>',
+    ),
+    ('<c r="A1" t="b"><f>B1</f><v>1</v></c>', 1.0, '<c r="A1"><f>B1</f><v>1</v></c>'),
+    ('<c r="A1"><f>B1</f><v>1</v></c>', True, '<c r="A1" t="b"><f>B1</f><v>1</v></c>'),
+    ('<c r="A1"><f>B1</f><v/></c>', 5.0, '<c r="A1"><f>B1</f><v>5</v></c>'),
+    ('<c r="A1"><f>B1</f><v>1</v></c>', None, '<c r="A1"><f>B1</f></c>'),
+    # Sin valor en el archivo, va detrás de la fórmula.
+    (
+        '<c r="A1"><f>B1</f><extLst/></c>',
+        CellError("#N/A"),
+        '<c r="A1" t="e"><f>B1</f><v>#N/A</v><extLst/></c>',
+    ),
+    ('<c r="A1"><f t="shared" si="0"/></c>', 5.0, '<c r="A1"><f t="shared" si="0"/><v>5</v></c>'),
+    # Sin preserve, Excel quita los espacios de los extremos.
+    (
+        '<c r="A1"><f>B1</f><v>1</v></c>',
+        " a ",
+        '<c r="A1" t="str"><f>B1</f><v xml:space="preserve"> a </v></c>',
+    ),
+    # Las demás celdas de una matriz no tienen fórmula propia.
+    ('<c r="A1" s="2"/>', "a", '<c r="A1" s="2" t="str"><v>a</v></c>'),
+    (
+        '<c r="A1" t="inlineStr"><is><t>v</t></is></c>',
+        "a",
+        '<c r="A1" t="str"><v>a</v></c>',
+    ),
+]
+
+
+@pytest.mark.parametrize(("cell", "value", "new"), RESULTS)
+def test_a_result_changes_only_the_value(cell, value, new):
+    before = sheet(f'<sheetData><row r="1" spans="1:2">{cell}<c r="B1"/></row></sheetData>')
+    before = before.replace(b"B2:B4", b"A1:B1")
+    after = patch_sheet(before, {}, results={(1, 1): Cell(value, Formula("otra"), 9)})
+    assert after.decode() == before.decode().replace(cell, new or cell)
+
+
+def test_a_result_without_a_cell_is_added_as_a_result():
+    results = {(2, 3): Cell("a", None, 3), (3, 2): Cell(2.0)}
+    after = patch_sheet(sheet(ROWS), {}, results=results).decode()
+    assert '<c r="C2" s="3" t="str"><v>a</v></c></row>' in after
+    assert '<row r="3"><c r="B3"><v>2</v></c></row>' in after
+
+
+def test_an_edited_cell_is_written_whole_even_if_it_was_recalculated():
+    edited = Cell(5.0, Formula("A1"), 1)
+    after = patch_sheet(sheet(ROWS), {(2, 2): edited}, results={(2, 2): edited}).decode()
+    assert '<c r="B2" s="1"><f>A1</f><v>5</v></c>' in after
+
+
+def test_an_edited_formula_keeps_the_spaces_of_its_result():
+    after = patch_sheet(sheet(ROWS), {(4, 2): Cell("a ", Formula("A1"))}).decode()
+    assert '<c r="B4" t="str"><f>A1</f><v xml:space="preserve">a </v></c>' in after
+
+
+def test_prefixed_result():
+    data = (
+        f'<x:worksheet xmlns:x="{NS}"><x:sheetData><x:row r="1"><x:c r="A1"><x:f>B1</x:f></x:c>'
+        "</x:row></x:sheetData></x:worksheet>"
+    )
+    after = patch_sheet(data.encode(), {}, results={(1, 1): Cell(True)})
+    assert b'<x:c r="A1" t="b"><x:f>B1</x:f><x:v>1</x:v></x:c>' in after
+
+
 def test_prefixed_sheet():
     data = f'<x:worksheet xmlns:x="{NS}"><x:sheetData><x:row r="1"/></x:sheetData></x:worksheet>'
     after = patch_sheet(data.encode(), {(1, 1): Cell("a")})

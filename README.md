@@ -3,8 +3,9 @@
 Suite de ofimática de escritorio propia. Empieza por las hojas de cálculo de Excel: abrir,
 editar y guardar un libro sin dañar lo que no se editó. Después, Word y PowerPoint.
 
-Estado: la ventana abre un libro y muestra sus hojas, todavía sin formatos. Editar, recalcular y
-guardar ya funcionan en el motor y aún no tienen botones.
+Estado: la ventana abre un libro, lo muestra como Excel (formatos, combinadas, paneles fijos, imágenes
+y formas), recalcula sus fórmulas y permite editarlo, deshacer y guardar. Los resultados recalculados
+quedan en el archivo. Todavía no muestra gráficos ni formato condicional.
 
 ## Requisitos
 

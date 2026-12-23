@@ -82,7 +82,7 @@ class Calculation:
             if cell is None or cell.formula is None:
                 # Sin fórmula propia solo cuenta si recibe un resultado de una matriz.
                 if index not in arrays:
-                    arrays[index] = _array_areas(sheet)
+                    arrays[index] = array_areas(sheet)
                 spot = Area(*position, *position)
                 if not any(area.overlaps(spot) for area in arrays[index]):
                     continue
@@ -115,6 +115,18 @@ class Calculation:
             for index, sheet in sheets.items()
             for position, _, _ in formulas_in(sheet)
             if self.engine.is_circular(self.infos[index].name, *position)
+        }
+
+    def fill_missing(self, sheets: dict[int, Sheet]) -> None:
+        """
+        Pide el resultado de las fórmulas que el archivo trae sin él, como lo hace Excel al
+        abrir: las deja así un programa que escribe fórmulas y no las calcula.
+        """
+        self._edited |= {
+            (index, position)
+            for index, sheet in sheets.items()
+            for position, _, _ in formulas_in(sheet)
+            if sheet.cell(*position).value is None and position not in self.kept.get(index, {})
         }
 
     def reasons(self) -> Counter[str]:
@@ -156,6 +168,7 @@ def load_calculation(
     calculation = Calculation(infos, engine, check, kept, loaded)
     engine.calculate(saved_at or _LONG_AGO)
     calculation.find_circular(sheets)
+    calculation.fill_missing(sheets)
     return calculation
 
 
@@ -164,7 +177,7 @@ def _value_until_excel(reason: Unsupported) -> CellError:
     return CellError("#REF!" if reason.problem is Problem.OTHER_WORKBOOK else "#NAME?")
 
 
-def _array_areas(sheet: Sheet) -> list[Area]:
+def array_areas(sheet: Sheet) -> list[Area]:
     """Dónde pone sus resultados cada fórmula matricial de la hoja."""
     return [
         cell.formula.area

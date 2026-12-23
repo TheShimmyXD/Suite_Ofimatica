@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
 from domain.sheets.cells import Table
 from domain.sheets.colors import INDEXED, OFFICE_THEME, Palette
 from domain.sheets.references import Area
 from domain.sheets.styles import CellStyle
 from domain.sheets.workbook import SheetInfo, Visibility, WorkbookInfo
+from services.ooxml.core_properties import read_saved_at
 from services.ooxml.package import Package, PackageError
 from services.ooxml.relations import Relation, parse_part, read_relations
 from services.ooxml.styles_reader import read_indexed_colors, read_styles
 from services.ooxml.theme_reader import read_theme
 from services.ooxml.xml_names import DOC_REL, MAIN, is_true, unescape
-
-_CORE = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"
-_MODIFIED = "{http://purl.org/dc/terms/}modified"
 
 
 def read_workbook_info(package: Package) -> WorkbookInfo:
@@ -43,7 +39,8 @@ def read_workbook_info(package: Package) -> WorkbookInfo:
     uses_1904 = properties is not None and is_true(properties.get("date1904"))
     styles, palette = _look(package, relations)
     links = root.findall(f"{MAIN}externalReferences/{MAIN}externalReference")
-    return WorkbookInfo(tuple(sheets), styles, uses_1904, _saved_at(package), len(links), palette)
+    saved_at = read_saved_at(package)
+    return WorkbookInfo(tuple(sheets), styles, uses_1904, saved_at, len(links), palette)
 
 
 def read_shared_strings(package: Package) -> list[str]:
@@ -86,17 +83,6 @@ def workbook_part(package: Package) -> str:
 def styles_part(package: Package) -> str | None:
     """Nombre de la parte con los formatos de celda, si la hay."""
     return _target(read_relations(package, workbook_part(package)), "styles")
-
-
-def _saved_at(package: Package) -> datetime | None:
-    """La fecha del último guardado. Si falta o está mal escrita, el libro se abre igual."""
-    kinds = {relation.kind: relation.target for relation in read_relations(package).values()}
-    try:
-        text = parse_part(package, kinds[_CORE]).findtext(_MODIFIED, "")
-        moment = datetime.fromisoformat(text.strip())
-    except (KeyError, ValueError, PackageError):
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
 def _look(

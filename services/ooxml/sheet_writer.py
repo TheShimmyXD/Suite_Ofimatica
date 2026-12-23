@@ -6,10 +6,10 @@ import re
 from collections.abc import Mapping
 from xml.sax.saxutils import escape
 
-from domain.sheets.cells import Cell, CellError, FormulaKind
+from domain.sheets.cells import Cell, CellError, FormulaKind, Value
 from domain.sheets.references import Area, column_letters, column_number
 from services.ooxml.package import PackageError
-from services.ooxml.xml_names import MAIN
+from services.ooxml.xml_names import MAIN, is_true
 from services.ooxml.xml_splice import (
     Splice,
     apply_splices,
@@ -22,6 +22,8 @@ from services.ooxml.xml_splice import (
 )
 
 _DIGITS = "0123456789"
+_FORMULA, _VALUE, _INLINE = f"{MAIN}f", f"{MAIN}v", f"{MAIN}is"
+_CELL_CHILDREN = frozenset((_FORMULA, _VALUE, _INLINE))
 # Lo que el XML 1.0 no admite, el retorno de carro (se perdería al leer) y todo texto que
 # parezca ya un escape: se escriben como _xHHHH_ (ECMA-376, ST_Xstring).
 _RX_ESCAPE = re.compile(r"[\x00-\x08\x0b-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
@@ -31,27 +33,42 @@ Cells = dict[tuple[int, int], Cell]
 Heights = Mapping[int, float | None]
 
 
-def patch_sheet(data: bytes, cells: Cells, heights: Heights | None = None) -> bytes:
+def patch_sheet(
+    data: bytes, cells: Cells, heights: Heights | None = None, results: Cells | None = None
+) -> bytes:
     """
     La parte de la hoja con esas celdas cambiadas o agregadas en su sitio.
 
     heights son las filas que se ajustan a su texto. Excel les vuelve a medir el alto al abrir.
+    De results solo se escribe el valor, y solo si no es el que ya está: la fórmula, sus
+    atributos y su grupo quedan como vienen.
     """
-    if not cells and not heights:
+    if not cells and not heights and not results:
         return data
-    patcher = _Patcher(data, cells, heights or {})
+    patcher = _Patcher(data, cells, heights or {}, results or {})
     parse_utf8(data, patcher.start, patcher.end)
     return apply_splices(data, patcher.finish())
 
 
-def cell_xml(prefix: str, row: int, column: int, cell: Cell, phonetic: bool = False) -> bytes:
-    """Una celda. El texto va dentro de ella, para no tocar los textos compartidos."""
+def cell_xml(
+    prefix: str,
+    row: int,
+    column: int,
+    cell: Cell,
+    *,
+    phonetic: bool = False,
+    is_result: bool = False,
+) -> bytes:
+    """
+    Una celda. El texto va dentro de ella, para no tocar los textos compartidos. is_result es
+    para la que recibe un resultado de una matriz: no tiene fórmula, pero tampoco se escribió.
+    """
     attributes = f' r="{column_letters(column)}{row}"'
     if cell.style:
         attributes += f' s="{cell.style}"'
     if phonetic:
         attributes += ' ph="1"'
-    kind, content = _content(prefix, cell)
+    kind, content = _content(prefix, cell, is_result)
     if kind:
         attributes += f' t="{kind}"'
     if not content:
@@ -59,7 +76,7 @@ def cell_xml(prefix: str, row: int, column: int, cell: Cell, phonetic: bool = Fa
     return f"<{prefix}c{attributes}>{content}</{prefix}c>".encode()
 
 
-def _content(prefix: str, cell: Cell) -> tuple[str, str]:
+def _content(prefix: str, cell: Cell, is_result: bool) -> tuple[str, str]:
     """Tipo de la celda (vacío si es un número) y lo que va dentro."""
     value, formula = cell.value, ""
     if cell.formula is not None:
@@ -69,22 +86,47 @@ def _content(prefix: str, cell: Cell) -> tuple[str, str]:
         formula = f"<{prefix}f{array}>{_text(cell.formula.text)}</{prefix}f>"
     if value is None:
         return "", formula
+    if isinstance(value, str) and not formula and not is_result:
+        text = f"<{prefix}t{_space(value)}>{_text(value)}</{prefix}t>"
+        return "inlineStr", f"<{prefix}is>{text}</{prefix}is>"
+    return _raw(value)[0], formula + _value_xml(prefix, value)
+
+
+def _space(value: Value) -> str:
+    """Sin este atributo, Excel quita los espacios de los extremos (medido el 2026-12-22)."""
+    keeps = isinstance(value, str) and (value != value.strip() or "\n" in value)
+    return ' xml:space="preserve"' if keeps else ""
+
+
+def _value_xml(prefix: str, value: Value) -> str:
+    return f"<{prefix}v{_space(value)}>{_raw(value)[1]}</{prefix}v>"
+
+
+def _raw(value: Value) -> tuple[str, str]:
+    """Un valor como va en <v>, con el tipo de su celda: vacío si es un número."""
+    if value is None:
+        return "", ""
     if isinstance(value, str):
-        if not formula:
-            space = ' xml:space="preserve"' if value != value.strip() or "\n" in value else ""
-            return (
-                "inlineStr",
-                f"<{prefix}is><{prefix}t{space}>{_text(value)}</{prefix}t></{prefix}is>",
-            )
-        kind, raw = "str", _text(value)
-    elif isinstance(value, bool):
-        kind, raw = "b", str(int(value))
-    elif isinstance(value, CellError):
-        kind, raw = "e", _text(value.code)
-    else:
-        # repr da el decimal más corto que vuelve al mismo número.
-        kind, raw = "", str(int(value)) if value.is_integer() and abs(value) < 1e15 else repr(value)
-    return kind, f"{formula}<{prefix}v>{raw}</{prefix}v>"
+        return "str", _text(value)
+    if isinstance(value, bool):
+        return "b", str(int(value))
+    if isinstance(value, CellError):
+        return "e", _text(value.code)
+    # repr da el decimal más corto que vuelve al mismo número.
+    return "", str(int(value)) if value.is_integer() and abs(value) < 1e15 else repr(value)
+
+
+def _is_saved(value: Value, kind: str, raw: bytes) -> bool:
+    """Si ese contenido de <v> ya es el valor. Un número se puede escribir de varias formas."""
+    new_kind, new_raw = _raw(value)
+    if kind != new_kind:
+        return False
+    if raw == new_raw.encode():
+        return True
+    try:
+        return not kind and value is not None and float(raw) == value
+    except ValueError:
+        return False
 
 
 def _text(text: str) -> str:
@@ -103,28 +145,35 @@ def _with_height(tag: bytes, height: float | None) -> bytes:
 class _Patcher:
     """Recorre la hoja y anota qué bytes cambian."""
 
-    def __init__(self, data: bytes, cells: Cells, heights: Heights) -> None:
+    def __init__(self, data: bytes, cells: Cells, heights: Heights, results: Cells) -> None:
         self._data = data
         self._heights = heights
         self._splices: list[Splice] = []
         # Pendientes por fila, en orden de columna. Se vacía a medida que se colocan.
         self._pending: dict[int, dict[int, Cell]] = {}
-        for (row, column), cell in sorted(cells.items()):
+        # Una celda editada se escribe entera, también si está entre los resultados.
+        self._results = results.keys() - cells.keys()
+        for (row, column), cell in sorted({**results, **cells}.items()):
             self._pending.setdefault(row, {})[column] = cell
-        self._touched = list(cells)
+        self._touched = [*cells, *self._results]
         self._prefix = ""
         self._row = 0
         self._row_start = 0
         self._row_columns: list[int] = []
         self._column = 0
         self._cell_start: int | None = None
-        self._cell_phonetic = False
+        self._cell_attributes: dict[str, str] = {}
+        # Lo que hay dentro de esa celda: dónde empieza, dónde avisa su cierre y dónde termina.
+        self._children: dict[str, tuple[int, int, int]] = {}
+        self._child_start = 0
         self._data_start = 0
         self._has_data = False
 
     def start(self, index: int, name: str, attributes: dict[str, str]) -> None:
         if name == f"{MAIN}c":
             self._start_cell(index, attributes)
+        elif name in _CELL_CHILDREN:
+            self._child_start = index
         elif name == f"{MAIN}row":
             self._row = int(attributes.get("r", self._row + 1))
             self._row_start, self._column, self._row_columns = index, 0, []
@@ -137,7 +186,10 @@ class _Patcher:
 
     def end(self, index: int, name: str) -> None:
         if name == f"{MAIN}c" and self._cell_start is not None:
-            self._replace_cell(index)
+            self._close_cell(index)
+        elif name in _CELL_CHILDREN:
+            start = self._child_start
+            self._children[name] = (start, index, self._after(start, index))
         elif name == f"{MAIN}row":
             self._end_row(index)
         elif name == f"{MAIN}sheetData":
@@ -157,15 +209,48 @@ class _Patcher:
         for column in [c for c in waiting if c < self._column]:
             self._insert_cell(index, column, waiting.pop(column))
         if self._column in waiting:
-            self._cell_start = index
-            self._cell_phonetic = attributes.get("ph") in ("1", "true")
+            self._cell_start, self._cell_attributes = index, attributes
+            self._children = {}
 
-    def _replace_cell(self, index: int) -> None:
+    def _close_cell(self, index: int) -> None:
         """En una celda sin contenido, expat avisa del cierre en la misma posición."""
         start, self._cell_start = self._cell_start or 0, None
         cell = self._pending[self._row].pop(self._column)
-        xml = cell_xml(self._prefix, self._row, self._column, cell, self._cell_phonetic)
+        if (self._row, self._column) in self._results:
+            self._replace_value(start, cell.value)
+            return
+        phonetic = is_true(self._cell_attributes.get("ph"))
+        xml = cell_xml(self._prefix, self._row, self._column, cell, phonetic=phonetic)
         self._splices.append(Splice(start, self._after(start, index), xml))
+
+    def _replace_value(self, start: int, value: Value) -> None:
+        """Cambia solo <v> y el tipo de la celda que empieza ahí, si su valor es otro."""
+        old_kind = self._cell_attributes.get("t", "n").removeprefix("n")
+        old = self._children.get(_VALUE)
+        if old is not None:
+            inside = self._data[old[0] + len(tag_at(self._data, old[0])) : old[1]]
+            if _is_saved(value, old_kind, inside):
+                return
+        elif value is None and _INLINE not in self._children:
+            return
+        kind = _raw(value)[0]
+        tag = tag_at(self._data, start)
+        new_tag = tag if kind == old_kind else set_attribute(tag, "t", kind or None)
+        # vm dice qué valor enriquecido o qué error nuevo era el de antes.
+        new_tag = set_attribute(new_tag, "vm", None) if "vm" in self._cell_attributes else new_tag
+        xml = b"" if value is None else _value_xml(self._prefix, value).encode()
+        if is_empty_tag(tag):
+            new_tag = new_tag[:-2].rstrip() + b">" + xml + f"</{self._prefix}c>".encode()
+            xml = b""
+        self._splices.append(Splice(start, start + len(tag), new_tag))
+        olds = [self._children[name] for name in (_VALUE, _INLINE) if name in self._children]
+        for first, _, last in olds:
+            self._splices.append(Splice(first, last, xml))
+            xml = b""
+        if xml:
+            formula = self._children.get(_FORMULA)
+            place = formula[2] if formula else start + len(tag)
+            self._splices.append(Splice(place, place, xml))
 
     def _after(self, start: int, end: int) -> int:
         """Dónde termina un elemento, a partir de dónde empieza y dónde avisó expat su cierre."""
@@ -175,8 +260,11 @@ class _Patcher:
 
     def _insert_cell(self, index: int, column: int, cell: Cell) -> None:
         self._row_columns.append(column)
-        xml = cell_xml(self._prefix, self._row, column, cell)
-        self._splices.append(Splice(index, index, xml))
+        self._splices.append(Splice(index, index, self._new_cell(self._row, column, cell)))
+
+    def _new_cell(self, row: int, column: int, cell: Cell) -> bytes:
+        is_result = (row, column) in self._results
+        return cell_xml(self._prefix, row, column, cell, is_result=is_result)
 
     def _end_row(self, index: int) -> None:
         waiting = self._pending.pop(self._row, {})
@@ -187,7 +275,7 @@ class _Patcher:
             new_tag = _with_height(new_tag, self._heights[self._row])
         if is_empty_tag(tag) and waiting:
             inside = b"".join(
-                cell_xml(self._prefix, self._row, column, cell) for column, cell in waiting.items()
+                self._new_cell(self._row, column, cell) for column, cell in waiting.items()
             )
             new_tag = new_tag[:-2].rstrip() + b">" + inside + f"</{self._prefix}row>".encode()
         else:
@@ -205,7 +293,7 @@ class _Patcher:
         xml = b""
         for row in rows:
             cells = self._pending.pop(row)
-            inside = b"".join(cell_xml(self._prefix, row, c, cell) for c, cell in cells.items())
+            inside = b"".join(self._new_cell(row, column, cell) for column, cell in cells.items())
             tag = f'<{self._prefix}row r="{row}">'.encode()
             xml += (_with_height(tag, self._heights[row]) if row in self._heights else tag) + inside
             xml += f"</{self._prefix}row>".encode()
@@ -221,6 +309,8 @@ class _Patcher:
             self._splices.append(Splice(self._data_start, self._data_start + len(tag), new))
 
     def _widen_dimension(self, index: int, reference: str) -> None:
+        if not self._touched:
+            return
         try:
             old = Area.parse(reference)
         except ValueError:
