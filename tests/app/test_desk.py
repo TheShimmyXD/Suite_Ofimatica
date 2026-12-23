@@ -39,7 +39,7 @@ def test_failed_open_keeps_the_previous_book(desk, tmp_path):
 def test_hidden_sheets_have_no_tab_and_the_rest_keep_their_index():
     desk = WorkbookDesk()
     desk.open(FIXTURES_DIR / "formulas.xlsx")
-    book = desk._book
+    book = desk._book._content
     first, second = book.info.sheets
     book.info = replace(book.info, sheets=(replace(first, visibility=Visibility.HIDDEN), second))
     assert [(tab.index, tab.name) for tab in desk.current().tabs] == [(1, "Hoja2")]
