@@ -23,7 +23,7 @@ _BRACKETS = r"\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*\])*\]"
 _AREA = rf"(?:{_CELL}(?::{_CELL})?|\$?[A-Za-z]{{1,3}}:\$?[A-Za-z]{{1,3}}|\$?[0-9]{{1,7}}:\$?[0-9]{{1,7}})"
 # En orden: lo que no se toca (textos y otros libros) va antes que las celdas. book es una hoja o
 # varias seguidas (Hoja1:Hoja3), con comillas o sin ellas.
-_RX_REFERENCE = re.compile(
+RX_REFERENCE = re.compile(
     rf"""
       (?P<keep> "(?:[^"]|"")*" | (?<![\w\]])\[\d+\][\w.:]*!(?:{_AREA}|[\w.\\?]+) | {_BRACKETS} )
     | (?P<book> (?: '(?:[^']|'')*' | {SHEET_NAME}(?::{SHEET_NAME})? ) ! )?
@@ -55,12 +55,12 @@ def shift_formula(
     def move(match: re.Match[str]) -> str:
         if not match["area"]:
             return match.group()
-        named = _sheets(match["book"]) if match["book"] else [home or ""]
+        named = sheets_of(match["book"]) if match["book"] else [home or ""]
         if len(named) > 1 or named[0].casefold() != sheet.casefold():
             return match.group()
         return (match["book"] or "") + _shift_area(match["area"], shift, only_fixed)
 
-    return _RX_REFERENCE.sub(move, text)
+    return RX_REFERENCE.sub(move, text)
 
 
 def drop_sheet(text: str, sheet: str, order: Sequence[str]) -> str:
@@ -79,7 +79,7 @@ def drop_sheet(text: str, sheet: str, order: Sequence[str]) -> str:
             return BROKEN
         return _without(match, sorted(names.index(name) for name in named), gone, order)
 
-    return _RX_REFERENCE.sub(drop, text)
+    return RX_REFERENCE.sub(drop, text)
 
 
 def rename_sheet(text: str, old: str, new: str) -> str:
@@ -92,7 +92,7 @@ def rename_sheet(text: str, old: str, new: str) -> str:
         found = [new if name.casefold() == old.casefold() else name for name in named]
         return quoted(":".join(found)) + (match["area"] or match["name"])
 
-    return _RX_REFERENCE.sub(rename, text)
+    return RX_REFERENCE.sub(rename, text)
 
 
 def on_sheet(text: str, sheet: str) -> str:
@@ -103,7 +103,7 @@ def on_sheet(text: str, sheet: str) -> str:
             return match.group()
         return quoted(sheet) + match["area"]
 
-    return _RX_REFERENCE.sub(name, text)
+    return RX_REFERENCE.sub(name, text)
 
 
 def reorder_sheets(text: str, sheet: str, before: Sequence[str], after: Sequence[str]) -> str:
@@ -125,7 +125,7 @@ def reorder_sheets(text: str, sheet: str, before: Sequence[str], after: Sequence
             return match.group()
         return _without(match, [first, last], old.index(sheet.casefold()), before)
 
-    return _RX_REFERENCE.sub(reorder, text)
+    return RX_REFERENCE.sub(reorder, text)
 
 
 def point_to_copy(text: str, sheet: str, copy: str) -> str:
@@ -143,14 +143,14 @@ def point_to_copy(text: str, sheet: str, copy: str) -> str:
             return BROKEN
         return quoted(copy) + (match["area"] or match["name"])
 
-    return _RX_REFERENCE.sub(point, text)
+    return RX_REFERENCE.sub(point, text)
 
 
 def uses_sheet(text: str, sheet: str, order: Sequence[str]) -> bool:
     """Si la fórmula nombra la hoja, o varias entre las que está."""
     names = [name.casefold() for name in order]
     place = names.index(sheet.casefold())
-    for match in _RX_REFERENCE.finditer(text):
+    for match in RX_REFERENCE.finditer(text):
         found = [names.index(n.casefold()) for n in _named(match) if n.casefold() in names]
         if found and min(found) <= place <= max(found):
             return True
@@ -204,7 +204,7 @@ def relative_key(text: str, row: int, column: int) -> str:
             return match.group()
         found = []
         for corner in match["area"].split(":"):
-            fixed_column, letters, fixed_row, digits = _corner(corner)
+            fixed_column, letters, fixed_row, digits = corner_of(corner)
             if letters and not fixed_column:
                 letters = f"<{column_number(letters) - column}>"
             if digits and not fixed_row:
@@ -212,15 +212,15 @@ def relative_key(text: str, row: int, column: int) -> str:
             found.append(f"{letters}|{digits}")
         return (match["book"] or "") + ":".join(found)
 
-    return _RX_REFERENCE.sub(count, text)
+    return RX_REFERENCE.sub(count, text)
 
 
 def relative_lines(text: str, by_columns: bool) -> set[int]:
     """Las filas (o columnas) que la fórmula nombra sin fijarlas."""
     found = set()
-    for match in _RX_REFERENCE.finditer(text):
+    for match in RX_REFERENCE.finditer(text):
         for corner in (match["area"] or "").split(":"):
-            fixed_column, letters, fixed_row, digits = _corner(corner)
+            fixed_column, letters, fixed_row, digits = corner_of(corner)
             if by_columns and letters and not fixed_column:
                 found.add(column_number(letters))
             elif not by_columns and digits and not fixed_row:
@@ -231,8 +231,8 @@ def relative_lines(text: str, by_columns: bool) -> set[int]:
 def _named(match: re.Match[str]) -> list[str]:
     """Las hojas que lleva delante una celda o un nombre; ninguna si no lleva."""
     if match["book"]:
-        return _sheets(match["book"])
-    return _sheets(f"{match['owner']}!") if match["owner"] else []
+        return sheets_of(match["book"])
+    return sheets_of(f"{match['owner']}!") if match["owner"] else []
 
 
 def _without(match: re.Match[str], ends: list[int], gone: int, order: Sequence[str]) -> str:
@@ -242,7 +242,7 @@ def _without(match: re.Match[str], ends: list[int], gone: int, order: Sequence[s
     return quoted(kept) + (match["area"] or match["name"])
 
 
-def _sheets(book: str) -> list[str]:
+def sheets_of(book: str) -> list[str]:
     """Las hojas de 'Hoja 1'! o de Hoja1:Hoja3!. Las de otro libro no son de este."""
     name = book[:-1]
     if name.startswith("'"):
@@ -250,7 +250,7 @@ def _sheets(book: str) -> list[str]:
     return name.split(":")
 
 
-def _corner(text: str) -> tuple[str, str, str, str]:
+def corner_of(text: str) -> tuple[str, str, str, str]:
     """$B$5 -> $, B, $, 5. En una fila entera el signo queda en el tercer lugar."""
     fixed_column, letters, fixed_row, digits = _RX_CORNER.fullmatch(text).groups()
     return (
@@ -261,7 +261,7 @@ def _corner(text: str) -> tuple[str, str, str, str]:
 
 
 def _shift_area(text: str, shift: Shift, only_fixed: bool) -> str:
-    corners = [_corner(corner) for corner in text.split(":")]
+    corners = [corner_of(corner) for corner in text.split(":")]
     index = 1 if shift.by_columns else 3
     if not all(corner[index] for corner in corners):
         # Una columna entera no cambia al mover filas, ni una fila entera al mover columnas.

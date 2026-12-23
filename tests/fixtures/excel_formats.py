@@ -268,7 +268,7 @@ def picture(sheet: Sheet, styles: tuple[CellStyle, ...]) -> dict:
     for row in range(SEEN.top, SEEN.bottom + 1):
         for column in range(SEEN.left, SEEN.right + 1):
             cell = sheet.cell(row, column) or Cell()
-            look = _flat(asdict(styles[sheet.style_at(row, column)]))
+            look = flat_look(asdict(styles[sheet.style_at(row, column)]))
             look["content"] = cell.formula.text if cell.formula else cell.value
             cells[f"{column_letters(column)}{row}"] = look
     rows = range(SEEN.top, SEEN.bottom + 1)
@@ -304,7 +304,7 @@ def read_parts(sheet: str, styles: str, strings: str) -> dict:
     return picture(read_sheet(sheet.encode(), texts), look)
 
 
-def _flat(look: dict, prefix: str = "") -> dict:
+def flat_look(look: dict, prefix: str = "") -> dict:
     """Un nivel por atributo ('font.bold') y los colores en un texto corto."""
     found = {}
     for key, value in look.items():
@@ -313,10 +313,10 @@ def _flat(look: dict, prefix: str = "") -> dict:
             kind = value["kind"].value if isinstance(value["kind"], Enum) else value["kind"]
             found[name] = f"{kind}:{value['value']}:{value['tint']:g}"
         elif isinstance(value, dict):
-            found |= _flat(value, f"{name}.")
+            found |= flat_look(value, f"{name}.")
         else:
             found[name] = value
     return found
 
 
-__all__ = ["BANK", "CASES", "difference", "picture", "read_parts"]
+__all__ = ["BANK", "CASES", "difference", "flat_look", "picture", "read_parts"]

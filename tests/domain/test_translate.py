@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.formulas.translate import translate
+from domain.formulas.translate import copy_formula, translate
 
 
 @pytest.mark.parametrize(
@@ -32,3 +32,7 @@ def test_no_move_keeps_the_text():
 def test_reference_out_of_the_sheet(rows, columns):
     with pytest.raises(ValueError, match="se sale"):
         translate("A1", rows, columns)
+
+
+def test_a_crossed_range_goes_with_its_first_column_ahead() -> None:
+    assert copy_formula("SUM($C1:C1)", 0, -1) == "SUM(B1:$C1)"
