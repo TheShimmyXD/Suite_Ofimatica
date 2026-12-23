@@ -42,6 +42,8 @@ class Calculation:
     circular: set[tuple[int, Position]] = field(default_factory=set)
     # Editadas desde el último cálculo: el motor calla las que dan lo mismo que había antes.
     _edited: set[tuple[int, Position]] = field(default_factory=set)
+    # Las que hay que comparar con el motor en el próximo cálculo, aunque él no las anuncie.
+    _unchecked: set[tuple[int, Position]] = field(default_factory=set)
 
     def edit(self, index: int, row: int, column: int, cell: Cell) -> None:
         """
@@ -76,7 +78,7 @@ class Calculation:
         }
         arrays: dict[int, list[Area]] = {}
         changed: dict[int, set[Position]] = {}
-        for index, position in spots | self._edited:
+        for index, position in spots | self._edited | self._unchecked:
             sheet = sheets[index]
             cell = sheet.cell(*position)
             if cell is None or cell.formula is None:
@@ -92,6 +94,7 @@ class Calculation:
             if self._update(index, sheet, *position) or (index, position) in self._edited:
                 changed.setdefault(index, set()).add(position)
         self._edited.clear()
+        self._unchecked.clear()
         return changed
 
     def _update(self, index: int, sheet: Sheet, row: int, column: int) -> bool:
@@ -128,6 +131,20 @@ class Calculation:
             for position, _, _ in formulas_in(sheet)
             if sheet.cell(*position).value is None and position not in self.kept.get(index, {})
         }
+
+    def check_all(self, sheets: dict[int, Sheet]) -> None:
+        """
+        Hace que el próximo cálculo compare cada fórmula con su valor guardado: tras insertar o
+        borrar, el archivo trae los resultados de antes y el motor cargó ya con el cambio.
+        """
+        for index, sheet in sheets.items():
+            self._unchecked |= {(index, position) for position, _, _ in formulas_in(sheet)}
+            for area in array_areas(sheet):
+                self._unchecked |= {
+                    (index, (row, column))
+                    for row in range(area.top, area.bottom + 1)
+                    for column in range(area.left, area.right + 1)
+                }
 
     def reasons(self) -> Counter[str]:
         """Cuántas fórmulas quedan sin calcular por cada motivo."""

@@ -1,0 +1,109 @@
+"""Inserta y borra filas, columnas y hojas del libro abierto, y vuelve atrás."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from app.workbooks import OpenWorkbook, WorkbookFileError
+from domain.sheets.editing import EditError
+from domain.sheets.history import History
+from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
+from domain.sheets.shifting import Shift
+from domain.sheets.workbook import Visibility
+from services.ooxml.package import Package, PackageError
+from services.ooxml.structure.lines import shift_package
+from services.ooxml.structure.sheets import delete_sheet, insert_sheet
+
+# Cuántos libros anteriores se recuerdan: en el mayor de los medidos, cada uno ocupa hasta 10 MB.
+MAX_BOOKS = 50
+
+
+@dataclass(slots=True)
+class StructureChange:
+    """
+    Un cambio del libro entero. before y after son los paquetes de los que se vuelve a leer;
+    sheet y area, lo que se muestra al hacerlo, y sheet_before, la hoja que se muestra al
+    deshacerlo.
+    """
+
+    sheet: int
+    sheet_before: int
+    area: Area | None
+    before: Package
+    after: Package
+
+
+def change_lines(
+    book: OpenWorkbook, index: int, shift: Shift
+) -> tuple[OpenWorkbook, StructureChange]:
+    """El libro con filas o columnas de más o de menos. EditError si Excel no lo deja."""
+    if not book.info.sheets[index].has_cells:
+        raise EditError("Una hoja de gráfico no tiene celdas.")
+    if shift.first < 1 or shift.count < 1 or shift.last > shift.size:
+        raise EditError("Esas filas o columnas no caben en la hoja.")
+    if shift.deletes and shift.count == shift.size:
+        # Sin medir en Excel. Para vaciar la hoja ya está borrar el contenido.
+        raise EditError("No se pueden borrar todas las filas o columnas de la hoja.")
+    if shift.by_columns:
+        area = Area(1, shift.first, MAX_ROW, shift.last)
+    else:
+        area = Area(shift.first, 1, shift.last, MAX_COLUMN)
+    return _change(book, lambda package: shift_package(package, index, shift), index, index, area)
+
+
+def add_sheet(book: OpenWorkbook, index: int) -> tuple[OpenWorkbook, StructureChange]:
+    """El libro con una hoja vacía antes de la que está en index; al final si no hay ninguna."""
+    shown = _visible_near(book, index)
+    return _change(book, lambda package: insert_sheet(package, index), index, shown, None)
+
+
+def remove_sheet(book: OpenWorkbook, index: int) -> tuple[OpenWorkbook, StructureChange]:
+    """El libro sin esa hoja. EditError si es la única visible."""
+    near = _visible_near(book, index, skip=index)
+    shown = near - (near > index)
+    return _change(book, lambda package: delete_sheet(package, index), shown, index, None)
+
+
+def step_back(book: OpenWorkbook, change: StructureChange) -> OpenWorkbook:
+    """El libro de antes del cambio. Lo que hay ahora queda anotado para rehacerlo."""
+    after = book.current_package()
+    found = book.with_package(change.before)
+    change.after = after
+    return found
+
+
+def step_forward(book: OpenWorkbook, change: StructureChange) -> OpenWorkbook:
+    return book.with_package(change.after)
+
+
+def forget_old_books(history: History) -> None:
+    """Olvida lo más viejo cuando ya se recuerdan demasiados libros enteros."""
+    places = [i for i, item in enumerate(history.done) if isinstance(item, StructureChange)]
+    if len(places) > MAX_BOOKS:
+        del history.done[: places[-MAX_BOOKS]]
+
+
+def _visible_near(book: OpenWorkbook, index: int, skip: int | None = None) -> int:
+    """La primera hoja a la vista desde index; si no hay, la última de las anteriores."""
+    visible = [
+        i
+        for i, sheet in enumerate(book.info.sheets)
+        if sheet.visibility is Visibility.VISIBLE and i != skip
+    ]
+    return next((i for i in visible if i >= index), visible[-1] if visible else 0)
+
+
+def _change(
+    book: OpenWorkbook,
+    make: Callable[[Package], Package],
+    sheet: int,
+    sheet_before: int,
+    area: Area | None,
+) -> tuple[OpenWorkbook, StructureChange]:
+    before = book.current_package()
+    try:
+        after = make(before)
+    except PackageError as exc:
+        raise WorkbookFileError(f"No se pudo cambiar {book.path.name}: {exc}.") from exc
+    return book.with_package(after), StructureChange(sheet, sheet_before, area, before, after)

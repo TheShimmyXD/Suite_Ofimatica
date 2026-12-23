@@ -22,6 +22,15 @@ from app.desk_views import (
     SummaryView,
 )
 from app.sheet_layout import SheetLayout, sheet_layout
+from app.structure import (
+    StructureChange,
+    add_sheet,
+    change_lines,
+    forget_old_books,
+    remove_sheet,
+    step_back,
+    step_forward,
+)
 from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
 from domain.formats.decimals import with_decimals
 from domain.formats.gallery import NUMBER_CHOICES
@@ -37,6 +46,7 @@ from domain.sheets.history import Change, History, Snapshot
 from domain.sheets.merging import Merge
 from domain.sheets.navigation import edge_of_data
 from domain.sheets.references import Area
+from domain.sheets.shifting import Shift
 from domain.sheets.summary import summarize, summary_text
 from domain.sheets.workbook import Visibility
 from services.ooxml.images import image_type
@@ -59,7 +69,7 @@ class WorkbookDesk:
         # El libro con que se lanzó la ventana. Lo abre ella, y así un error se ve en la pantalla.
         self.requested = requested
         self._book: OpenWorkbook | None = None
-        self._history = History()
+        self._history: History[Change | StructureChange] = History()
         self._lock = threading.Lock()
 
     def open(self, path: Path) -> BookView:
@@ -209,12 +219,35 @@ class WorkbookDesk:
             self._sheet(index)
             return self._record(book, book.merge_cells(index, area, kind))
 
+    def change_lines(self, index: int, shift: Shift) -> Edited:
+        """Inserta o borra filas o columnas. EditError si Excel no lo dejaría."""
+        with self._lock:
+            self._sheet(index)
+            return self._restructure(*change_lines(self._open_book(), index, shift))
+
+    def add_sheet(self, index: int) -> Edited:
+        """Pone una hoja vacía antes de la que está en index, o al final."""
+        with self._lock:
+            book = self._open_book()
+            if not 0 <= index <= len(book.info.sheets):
+                raise DeskError("El libro no tiene esa hoja.")
+            return self._restructure(*add_sheet(book, index))
+
+    def remove_sheet(self, index: int) -> Edited:
+        with self._lock:
+            self._sheet(index)
+            return self._restructure(*remove_sheet(self._open_book(), index))
+
     def undo(self) -> Edited:
         with self._lock:
             book, history = self._open_book(), self._history
             if not history.done:
                 return self._edited(book, [], None)
             change = history.done[-1]
+            if isinstance(change, StructureChange):
+                self._book = step_back(book, change)
+                history.undone.append(history.done.pop())
+                return self._restructured(change.sheet_before, change.area)
             edited = self._put(book, change, change.before)
             history.undone.append(history.done.pop())
             return self._edited(book, edited, change)
@@ -225,6 +258,10 @@ class WorkbookDesk:
             if not history.undone:
                 return self._edited(book, [], None)
             change = history.undone[-1]
+            if isinstance(change, StructureChange):
+                self._book = step_forward(book, change)
+                history.done.append(history.undone.pop())
+                return self._restructured(change.sheet, change.area)
             edited = self._put(book, change, change.after)
             history.done.append(history.undone.pop())
             return self._edited(book, edited, change)
@@ -261,6 +298,18 @@ class WorkbookDesk:
             raise
         self._history.add(change)
         return self._edited(book, sheets, change)
+
+    def _restructure(self, book: OpenWorkbook, change: StructureChange) -> Edited:
+        self._book = book
+        self._history.add(change)
+        forget_old_books(self._history)
+        return self._restructured(change.sheet, change.area)
+
+    def _restructured(self, index: int, area: Area | None) -> Edited:
+        book = self._open_book()
+        sheets = [i for i, sheet in enumerate(book.info.sheets) if sheet.has_cells]
+        styles, view = len(book.info.styles), self._view(book)
+        return Edited(sheets, index, area, styles, True, view.state, view)
 
     def _put(self, book: OpenWorkbook, change: Change, snapshot: Snapshot) -> list[int]:
         book.put_back(change.sheet, snapshot)

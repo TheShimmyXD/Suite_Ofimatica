@@ -52,11 +52,11 @@ class Change:
 
 
 @dataclass(slots=True)
-class History:
-    done: list[Change] = field(default_factory=list)
-    undone: list[Change] = field(default_factory=list)
+class History[Item]:
+    done: list[Item] = field(default_factory=list)
+    undone: list[Item] = field(default_factory=list)
 
-    def add(self, change: Change) -> None:
+    def add(self, change: Item) -> None:
         """Un cambio nuevo olvida lo que se había deshecho."""
         self.done.append(change)
         del self.done[:-MAX_CHANGES]

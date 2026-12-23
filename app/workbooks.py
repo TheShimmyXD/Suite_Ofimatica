@@ -46,6 +46,8 @@ class OpenWorkbook:
     def __init__(self, package: Package, path: Path) -> None:
         self._content = BookContent(package)
         self.path = path
+        # El libro que hay en el disco. Al insertar o borrar, el abierto pasa a ser otro.
+        self._on_disk = package
         # El respaldo guarda el libro como estaba al abrirlo, no como quedó en cada guardado.
         self._backed_up = False
         # El motor carga el libro como se abrió, y después recibe las celdas editadas.
@@ -158,14 +160,34 @@ class OpenWorkbook:
 
     @property
     def has_changes(self) -> bool:
-        return self._content.has_changes
+        return self._content.has_changes or self._content.package is not self._on_disk
+
+    def current_package(self) -> Package:
+        """El libro como está ahora, con las ediciones puestas. No se debe cambiar."""
+        if self._content.has_changes or self._content.unsaved_styles:
+            return self._patched(self.path)
+        return self._content.package
+
+    def with_package(self, package: Package) -> OpenWorkbook:
+        """
+        Otro libro abierto con ese contenido, ya calculado, que se guarda en el mismo archivo.
+        Este no cambia: si algo falla, sigue sirviendo.
+        """
+        try:
+            book = OpenWorkbook(package, self.path)
+        except PackageError as exc:
+            raise WorkbookFileError(f"No se pudo leer {self.path.name}: {exc}.") from exc
+        book._on_disk, book._backed_up = self._on_disk, self._backed_up
+        book.load_formulas().check_all(book._content.sheets)
+        book.recalculate()
+        return book
 
     def save(self) -> None:
         """Guarda sobre el mismo archivo, con respaldo. Sin ediciones no toca el disco."""
         if not self.has_changes:
             return
         package = self._patched(self.path)
-        replace_workbook(self.path, self._content.package, package, backup=not self._backed_up)
+        replace_workbook(self.path, self._on_disk, package, backup=not self._backed_up)
         self._backed_up = True
         self._mark_saved(package)
 
@@ -179,6 +201,7 @@ class OpenWorkbook:
 
     def _mark_saved(self, package: Package) -> None:
         self._content.mark_saved(package)
+        self._on_disk = package
         self._recalculated.clear()
 
     def _patched(self, target: Path) -> Package:
