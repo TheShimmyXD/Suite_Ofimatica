@@ -8,26 +8,24 @@ from collections.abc import Callable
 from domain.formulas.moving import drop_sheet, drop_table
 from domain.sheets.editing import EditError
 from domain.sheets.workbook import Visibility, WorkbookInfo
-from services.ooxml.package import CONTENT_TYPES, Package, Part
-from services.ooxml.recalculation import (
-    drop_calculation_chain,
-    has_formulas,
-    request_recalculation,
-)
-from services.ooxml.relations import read_relations, relations_part
+from services.ooxml.package import Package, Part
+from services.ooxml.recalculation import ask_to_recalculate
 from services.ooxml.structure.formulas import change_drawings, change_other_sheets
 from services.ooxml.structure.parts import (
     check_parts,
+    declare_part,
+    free_part_name,
     put_tree,
+    relate,
     remove_part,
     table_parts,
     tree_of,
 )
 from services.ooxml.structure.sheet_cells import Change
 from services.ooxml.workbook_reader import read_workbook_info, workbook_part
-from services.ooxml.xml_names import DOC_REL, MAIN, PKG_REL, PKG_TYPES, is_true
+from services.ooxml.xml_names import MAIN, is_true
 from services.ooxml.xml_splice import set_attribute
-from services.ooxml.xml_tree import Node, new_node
+from services.ooxml.xml_tree import Node
 
 _SHEET_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
 _NEW_NAME = "Hoja"
@@ -46,12 +44,23 @@ def insert_sheet(package: Package, index: int) -> Package:
     info = read_workbook_info(package)
     book = workbook_part(package)
     tree = tree_of(package, book)
-    _check_structure(tree.root)
-    holder = tree.root.find("sheets")
-    relation = _add_part(package, book)
+    check_structure(tree.root)
+    folder = book.rpartition("/")[0]
+    model = package.parts[book]
+    name = free_part_name(package, f"{folder}/worksheets/sheet.xml".lstrip("/"))
+    package.parts[name] = Part(_EMPTY.encode(), model.date_time, model.compress_type)
+    declare_part(package, name, _SHEET_TYPE)
+    add_entry(tree.root, index, _free_name(info), relate(package, book, "worksheet", name))
+    put_tree(package, book, tree)
+    return package
+
+
+def add_entry(root: Node, index: int, name: str, relation: str) -> None:
+    """Pone una hoja en la lista del libro y corre el número de las que siguen."""
+    holder = root.find("sheets")
     model = holder.children[0]
     new = model.copy()
-    new.set("name", _free_name(info))
+    new.set("name", name)
     new.set("sheetId", str(max(int(node.get("sheetId")) for node in holder.children) + 1))
     new.set("state", None)
     # El prefijo de r:id lo pone cada libro.
@@ -61,9 +70,7 @@ def insert_sheet(package: Package, index: int) -> Package:
         holder.replace(after, [new, after])
     else:
         holder.append(new)
-    _renumber(tree.root, lambda number: number + (number >= index))
-    put_tree(package, book, tree)
-    return package
+    renumber(root, lambda number: number + (number >= index))
 
 
 def delete_sheet(package: Package, index: int) -> Package:
@@ -73,7 +80,7 @@ def delete_sheet(package: Package, index: int) -> Package:
     sheet = info.sheets[index]
     book = workbook_part(package)
     tree = tree_of(package, book)
-    _check_structure(tree.root)
+    check_structure(tree.root)
     others = [item for item in info.sheets if item is not sheet]
     if all(item.visibility is not Visibility.VISIBLE for item in others):
         raise EditError("Un libro necesita al menos una hoja visible.")
@@ -92,20 +99,19 @@ def delete_sheet(package: Package, index: int) -> Package:
     holder = tree.root.find("sheets")
     holder.remove(holder.children[index])
     _drop_names(tree.root, index, change)
-    _renumber(tree.root, lambda number: number - (number > index))
+    renumber(tree.root, lambda number: number - (number > index))
     put_tree(package, book, tree)
     remove_part(package, book, sheet.part)
     change_drawings(package, read_workbook_info(package), change)
-    drop_calculation_chain(package)
-    if has_formulas(package):
-        request_recalculation(package)
+    ask_to_recalculate(package)
     return package
 
 
-def _check_structure(root: Node) -> None:
+def check_structure(root: Node) -> None:
+    """EditError si el libro está protegido contra cambios en sus hojas."""
     protection = root.find("workbookProtection")
     if protection is not None and is_true(protection.get("lockStructure") or None):
-        raise EditError("El libro está protegido: no deja agregar ni quitar hojas.")
+        raise EditError("El libro está protegido: no deja cambiar sus hojas.")
 
 
 def _free_name(info: WorkbookInfo) -> str:
@@ -114,37 +120,6 @@ def _free_name(info: WorkbookInfo) -> str:
     while f"{_NEW_NAME}{number}".casefold() in taken:
         number += 1
     return f"{_NEW_NAME}{number}"
-
-
-def _add_part(package: Package, book: str) -> str:
-    """Pone una hoja vacía ya declarada en el paquete, y da el id de su relación."""
-    folder = book.rpartition("/")[0]
-    number = 1
-    while f"{folder}/worksheets/sheet{number}.xml".lstrip("/") in package.parts:
-        number += 1
-    name = f"{folder}/worksheets/sheet{number}.xml".lstrip("/")
-    model = package.parts[book]
-    package.parts[name] = Part(_EMPTY.encode(), model.date_time, model.compress_type)
-    types = tree_of(package, CONTENT_TYPES)
-    override = f"{types.root.prefix}Override"
-    types.root.append(
-        new_node(f"{PKG_TYPES}Override", override, PartName=f"/{name}", ContentType=_SHEET_TYPE)
-    )
-    put_tree(package, CONTENT_TYPES, types)
-    taken = read_relations(package, book)
-    key = next(f"rId{i}" for i in range(1, len(taken) + 2) if f"rId{i}" not in taken)
-    links = tree_of(package, relations_part(book))
-    links.root.append(
-        new_node(
-            f"{PKG_REL}Relationship",
-            f"{links.root.prefix}Relationship",
-            Id=key,
-            Type=f"{DOC_REL}/worksheet",
-            Target=f"worksheets/sheet{number}.xml",
-        )
-    )
-    put_tree(package, relations_part(book), links)
-    return key
 
 
 def _drop_names(root: Node, index: int, change: Change) -> None:
@@ -160,7 +135,7 @@ def _drop_names(root: Node, index: int, change: Change) -> None:
         root.remove(holder)
 
 
-def _renumber(root: Node, moved: Callable[[int], int]) -> None:
+def renumber(root: Node, moved: Callable[[int], int]) -> None:
     """Las hojas se nombran por su número de orden en los nombres propios y en las vistas."""
     names, views = root.find("definedNames"), root.find("bookViews")
     for name in names.children if names else []:

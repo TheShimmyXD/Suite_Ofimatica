@@ -16,6 +16,7 @@ from tests.fixtures.drawn_book import drawn, png
 from tests.fixtures.formatted_book import formatted
 from tests.fixtures.helping_book import helping
 from tests.fixtures.reading_book import reading
+from tests.fixtures.sheets_book import sheets
 from tests.fixtures.structured_book import structured, tabled
 from tests.fixtures.styled_book import styled
 from tests.fixtures.xlsx_package import (
@@ -411,6 +412,7 @@ BOOKS = {
     "table": tabled,
     "reading": reading,
     "helping": helping,
+    "sheets": sheets,
 }
 
 

@@ -32,6 +32,7 @@ FEATURES = {
     "table": ("xl/tables/table1.xml", b"<calculatedColumnFormula>"),
     "reading": ("xl/sharedStrings.xml", b"<r><rPr><b/>"),
     "helping": ("xl/tables/table1.xml", b'displayName="Ventas"'),
+    "sheets": ("xl/worksheets/sheet5.xml", b"SUM(Hoja2:Hoja4!B2)"),
 }
 
 

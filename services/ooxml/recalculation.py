@@ -35,6 +35,13 @@ def has_formulas(package: Package) -> bool:
     )
 
 
+def ask_to_recalculate(package: Package) -> None:
+    """Tras un cambio del libro entero: ni los resultados ni el orden de cálculo valen."""
+    drop_calculation_chain(package)
+    if has_formulas(package):
+        request_recalculation(package)
+
+
 def request_recalculation(package: Package) -> None:
     """Pide a Excel que recalcule todo al abrir: los resultados guardados ya no valen."""
     name = workbook_part(package)

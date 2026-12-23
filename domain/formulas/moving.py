@@ -1,5 +1,6 @@
 """
-Pone al día una fórmula cuando cambian de sitio las celdas que usa, o cuando se borran.
+Pone al día una fórmula cuando las celdas, hojas o tablas que usa se mueven, se borran o cambian
+de nombre.
 
 Al revés que translate, que copia la fórmula a otra celda, aquí se corre también lo fijo ($).
 """
@@ -16,6 +17,8 @@ BROKEN = "#REF!"
 
 _CELL = r"\$?[A-Za-z]{1,3}\$?[0-9]{1,7}"
 _NAME = r"[^\W\d][\w.]*"
+# Una hoja sin comillas: Excel tampoco se las pone a un emoji ni a otros signos fuera del ASCII.
+SHEET_NAME = r"[A-Za-z_\u0080-\U0010ffff][\w.\u0080-\U0010ffff]*"
 _BRACKETS = r"\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*\])*\]"
 _AREA = rf"(?:{_CELL}(?::{_CELL})?|\$?[A-Za-z]{{1,3}}:\$?[A-Za-z]{{1,3}}|\$?[0-9]{{1,7}}:\$?[0-9]{{1,7}})"
 # En orden: lo que no se toca (textos y otros libros) va antes que las celdas. book es una hoja o
@@ -23,16 +26,18 @@ _AREA = rf"(?:{_CELL}(?::{_CELL})?|\$?[A-Za-z]{{1,3}}:\$?[A-Za-z]{{1,3}}|\$?[0-9
 _RX_REFERENCE = re.compile(
     rf"""
       (?P<keep> "(?:[^"]|"")*" | (?<![\w\]])\[\d+\][\w.:]*!(?:{_AREA}|[\w.\\?]+) | {_BRACKETS} )
-    | (?P<book> (?: '(?:[^']|'')*' | {_NAME}(?::{_NAME})? ) ! )?
+    | (?P<book> (?: '(?:[^']|'')*' | {SHEET_NAME}(?::{SHEET_NAME})? ) ! )?
       (?P<area> {_AREA} ) (?![\w.(!\\?\[])
-    | (?P<owner> '(?:[^']|'')*' | {_NAME}(?::{_NAME})? ) ! (?P<name> [\w.\\?]+ )
+    | (?P<owner> '(?:[^']|'')*' | {SHEET_NAME}(?::{SHEET_NAME})? ) ! (?P<name> [\w.\\?]+ )
     | [\w.\\?]+
     """,
     re.VERBOSE,
 )
+# Lo que sin comillas sería una celda o un valor lógico.
+_RX_NEEDS_QUOTES = re.compile(rf"{_CELL}|[Rr]\d*[Cc]\d*|[RrCc]|(?i:true|false)")
 _RX_CORNER = re.compile(r"(\$?)([A-Za-z]*)(\$?)([0-9]*)")
 _RX_TABLE = re.compile(
-    rf"""(?P<keep>"(?:[^"]|"")*"|'(?:[^']|'')*'!?)|(?P<table>[\w.\\?]+)(?P<part>{_BRACKETS})?"""
+    rf"""(?P<keep>"(?:[^"]|"")*"|'(?:[^']|'')*'!?)|(?P<table>[\w.\\?]++)(?!!)(?P<part>{_BRACKETS})?"""
 )
 _RX_COLUMN = re.compile(r"\[((?:[^\[\]'#]|'.)(?:[^\[\]']|'.)*)\]")
 
@@ -67,20 +72,87 @@ def drop_sheet(text: str, sheet: str, order: Sequence[str]) -> str:
     gone = names.index(sheet.casefold())
 
     def drop(match: re.Match[str]) -> str:
-        book = match["book"] or (match["owner"] and f"{match['owner']}!")
-        if not book:
-            return match.group()
-        named = [name.casefold() for name in _sheets(book)]
+        named = [name.casefold() for name in _named(match)]
         if names[gone] not in named:
             return match.group()
         if len(set(named)) == 1 or any(name not in names for name in named):
             return BROKEN
-        first, last = sorted(names.index(name) for name in named)
-        first, last = first + (first == gone), last - (last == gone)
-        kept = order[first] if first == last else f"{order[first]}:{order[last]}"
-        return quoted(kept) + (match["area"] or match["name"])
+        return _without(match, sorted(names.index(name) for name in named), gone, order)
 
     return _RX_REFERENCE.sub(drop, text)
+
+
+def rename_sheet(text: str, old: str, new: str) -> str:
+    """La fórmula con el nombre nuevo de una hoja, también si es de las que limitan varias."""
+
+    def rename(match: re.Match[str]) -> str:
+        named = _named(match)
+        if old.casefold() not in [name.casefold() for name in named]:
+            return match.group()
+        found = [new if name.casefold() == old.casefold() else name for name in named]
+        return quoted(":".join(found)) + (match["area"] or match["name"])
+
+    return _RX_REFERENCE.sub(rename, text)
+
+
+def reorder_sheets(text: str, sheet: str, before: Sequence[str], after: Sequence[str]) -> str:
+    """
+    La fórmula tras mover una hoja. before y after son los nombres en orden.
+
+    Hoja1:Hoja3 sigue igual y suma lo que quede en medio. Solo si la hoja movida es un extremo y
+    pasa al otro lado del otro, su lugar lo toma la que era su vecina.
+    """
+    old = [name.casefold() for name in before]
+    new = [name.casefold() for name in after]
+
+    def reorder(match: re.Match[str]) -> str:
+        named = [name.casefold() for name in _named(match)]
+        if len(set(named)) < 2 or sheet.casefold() not in named or not set(named) <= set(old):
+            return match.group()
+        first, last = sorted(old.index(name) for name in named)
+        if new.index(old[first]) < new.index(old[last]):
+            return match.group()
+        return _without(match, [first, last], old.index(sheet.casefold()), before)
+
+    return _RX_REFERENCE.sub(reorder, text)
+
+
+def point_to_copy(text: str, sheet: str, copy: str) -> str:
+    """
+    La fórmula de una hoja en su copia: lo que decía de su hoja lo dice de la copia.
+
+    Varias hojas con ella en un extremo quedan en #REF!, como en Excel.
+    """
+
+    def point(match: re.Match[str]) -> str:
+        named = [name.casefold() for name in _named(match)]
+        if sheet.casefold() not in named:
+            return match.group()
+        if len(set(named)) > 1:
+            return BROKEN
+        return quoted(copy) + (match["area"] or match["name"])
+
+    return _RX_REFERENCE.sub(point, text)
+
+
+def uses_sheet(text: str, sheet: str, order: Sequence[str]) -> bool:
+    """Si la fórmula nombra la hoja, o varias entre las que está."""
+    names = [name.casefold() for name in order]
+    place = names.index(sheet.casefold())
+    for match in _RX_REFERENCE.finditer(text):
+        found = [names.index(n.casefold()) for n in _named(match) if n.casefold() in names]
+        if found and min(found) <= place <= max(found):
+            return True
+    return False
+
+
+def rename_table(text: str, old: str, new: str) -> str:
+    def rename(match: re.Match[str]) -> str:
+        if (match["table"] or "").casefold() != old.casefold():
+            return match.group()
+        return new + (match["part"] or "")
+
+    return _RX_TABLE.sub(rename, text)
 
 
 def drop_table(text: str, table: str, columns: Collection[str] | None = None) -> str:
@@ -104,7 +176,7 @@ def drop_table(text: str, table: str, columns: Collection[str] | None = None) ->
 def quoted(sheets: str) -> str:
     """El nombre de una hoja, o de varias seguidas, como va delante de una celda."""
     is_plain = all(
-        re.fullmatch(_NAME, name) and not re.fullmatch(rf"{_CELL}|[Rr]\d*[Cc]\d*|[RrCc]", name)
+        re.fullmatch(_NAME, name) and not _RX_NEEDS_QUOTES.fullmatch(name)
         for name in sheets.split(":")
     )
     return f"{sheets}!" if is_plain else "'" + sheets.replace("'", "''") + "'!"
@@ -143,6 +215,20 @@ def relative_lines(text: str, by_columns: bool) -> set[int]:
             elif not by_columns and digits and not fixed_row:
                 found.add(int(digits))
     return found
+
+
+def _named(match: re.Match[str]) -> list[str]:
+    """Las hojas que lleva delante una celda o un nombre; ninguna si no lleva."""
+    if match["book"]:
+        return _sheets(match["book"])
+    return _sheets(f"{match['owner']}!") if match["owner"] else []
+
+
+def _without(match: re.Match[str], ends: list[int], gone: int, order: Sequence[str]) -> str:
+    """Varias hojas, de ends[0] a ends[1], cuando una de las dos se va."""
+    first, last = ends[0] + (ends[0] == gone), ends[1] - (ends[1] == gone)
+    kept = order[first] if first == last else f"{order[first]}:{order[last]}"
+    return quoted(kept) + (match["area"] or match["name"])
 
 
 def _sheets(book: str) -> list[str]:

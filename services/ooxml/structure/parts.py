@@ -2,21 +2,26 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
-from posixpath import basename
+from posixpath import basename, dirname, relpath
 
 from domain.sheets.editing import EditError
 from domain.sheets.workbook import SheetInfo
 from services.ooxml.package import CONTENT_TYPES, Package, PackageError
 from services.ooxml.relations import read_relations, relations_part
 from services.ooxml.structure.tables import TablePart
-from services.ooxml.xml_tree import Tree, parse_tree
+from services.ooxml.xml_names import DOC_REL, PKG_REL, PKG_TYPES
+from services.ooxml.xml_tree import Tree, new_node, parse_tree
 
 # Lo que una hoja usa y se sabe correr, o no nombra celdas.
 _KNOWN = frozenset(
     ("drawing", "vmlDrawing", "comments", "hyperlink", "table", "control", "ctrlProp", "image")
     + ("printerSettings", "customProperty")
 )
+# Lo que usan varias partes a la vez sin cambiarlo.
+_SHARED = frozenset(("image", "hdphoto", "theme"))
+_RX_NUMBERED = re.compile(r"(.*?)(\d*)(\.\w+)")
 _UNKNOWN = {
     "pivotTable": "una tabla dinámica",
     "queryTable": "datos traídos de una consulta",
@@ -37,6 +42,11 @@ def check_parts(package: Package, sheet: SheetInfo) -> None:
         if kind not in _KNOWN:
             what = _UNKNOWN.get(kind, f"algo que la suite no conoce ({kind})")
             raise EditError(f"La hoja tiene {what}, que todavía no se puede correr.")
+    check_pivot_source(package, sheet)
+
+
+def check_pivot_source(package: Package, sheet: SheetInfo) -> None:
+    """EditError si una tabla dinámica nombra la hoja."""
     for name, part in package.parts.items():
         if "pivotCacheDefinition" in name and name.endswith(".xml"):
             source = next(
@@ -68,6 +78,74 @@ def related(package: Package, source: str, kind: str) -> list[str]:
     return [name for name in dict.fromkeys(found) if name in package.parts]
 
 
+def free_part_name(package: Package, model: str) -> str:
+    """Un nombre sin usar en la misma carpeta: de xl/charts/chart1.xml, xl/charts/chart2.xml."""
+    stem, number, ending = _RX_NUMBERED.fullmatch(model).groups()
+    taken = {name.casefold() for name in package.parts}
+    count = int(number or 0) + 1
+    while f"{stem}{count}{ending}".casefold() in taken:
+        count += 1
+    return f"{stem}{count}{ending}"
+
+
+def declare_part(package: Package, name: str, content_type: str) -> None:
+    types = tree_of(package, CONTENT_TYPES)
+    types.root.append(
+        new_node(
+            f"{PKG_TYPES}Override",
+            f"{types.root.prefix}Override",
+            PartName=f"/{name}",
+            ContentType=content_type,
+        )
+    )
+    put_tree(package, CONTENT_TYPES, types)
+
+
+def relate(package: Package, source: str, kind: str, target: str) -> str:
+    """Anota que source usa target, y da el identificador de esa relación."""
+    taken = read_relations(package, source)
+    key = next(f"rId{i}" for i in range(1, len(taken) + 2) if f"rId{i}" not in taken)
+    links = tree_of(package, relations_part(source))
+    links.root.append(
+        new_node(
+            f"{PKG_REL}Relationship",
+            f"{links.root.prefix}Relationship",
+            Id=key,
+            Type=f"{DOC_REL}/{kind}",
+            Target=relpath(target, dirname(source)),
+        )
+    )
+    put_tree(package, relations_part(source), links)
+    return key
+
+
+def copy_part(package: Package, name: str) -> str:
+    """
+    Copia una parte y todo lo que solo le sirve a ella: el dibujo de una hoja, su gráfico, sus
+    tablas. Las imágenes se comparten. Da el nombre de la copia.
+    """
+    new = free_part_name(package, name)
+    package.parts[new] = package.parts[name]
+    if content_type := _declared_type(package, name):
+        declare_part(package, new, content_type)
+    if (relations := relations_part(name)) in package.parts:
+        # Primero ocupa su sitio, para que nada de lo que cuelga de ella tome ese nombre.
+        package.parts[relations_part(new)] = package.parts[relations]
+        copies = {
+            key: relation.target
+            if basename(relation.kind) in _SHARED or relation.target not in package.parts
+            else copy_part(package, relation.target)
+            for key, relation in read_relations(package, name).items()
+            if not relation.external
+        }
+        tree = tree_of(package, relations)
+        for node in tree.root.children:
+            if node.get("Id") in copies:
+                node.set("Target", relpath(copies[node.get("Id")], dirname(new)))
+        put_tree(package, relations_part(new), tree)
+    return new
+
+
 def table_parts(package: Package, sheet_part: str) -> list[TablePart]:
     return [
         TablePart(name, tree_of(package, name)) for name in related(package, sheet_part, "table")
@@ -95,6 +173,14 @@ def remove_part(package: Package, source: str, target: str) -> None:
     else:
         del package.parts[relations]
     _drop_unused(package, target)
+
+
+def _declared_type(package: Package, name: str) -> str:
+    """El tipo de una parte, si lo dice una por una y no por su extensión."""
+    for node in tree_of(package, CONTENT_TYPES).root.children:
+        if node.get("PartName").lstrip("/").casefold() == name.casefold():
+            return node.get("ContentType")
+    return ""
 
 
 def _drop_unused(package: Package, name: str) -> None:

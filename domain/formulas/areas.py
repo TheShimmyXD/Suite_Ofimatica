@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
+from domain.formulas.moving import SHEET_NAME
 from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area, column_number
 
 _CELL = r"\$?[A-Za-z]{1,3}\$?[0-9]{1,7}"
@@ -13,7 +14,7 @@ _CELL = r"\$?[A-Za-z]{1,3}\$?[0-9]{1,7}"
 _RX_AREA = re.compile(
     rf"""
       (?P<keep> "(?:[^"]|"")*" | \[(?:[^\[\]]|\[[^\[\]]*\])*\](?:[\w.]*!{_CELL}(?::{_CELL})?)? )
-    | (?: (?: '(?P<quoted>(?:[^']|'')*)' | (?P<sheet>[^\W\d][\w.]*) ) ! )?
+    | (?: (?: '(?P<quoted>(?:[^']|'')*)' | (?P<sheet>{SHEET_NAME}) ) ! )?
       (?P<area> {_CELL}(?::{_CELL})?
               | \$?[A-Za-z]{{1,3}}:\$?[A-Za-z]{{1,3}}
               | \$?[0-9]{{1,7}}:\$?[0-9]{{1,7}} )

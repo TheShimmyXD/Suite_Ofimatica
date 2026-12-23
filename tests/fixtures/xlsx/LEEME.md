@@ -22,9 +22,12 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `table.xlsx` | Una sola tabla con totales y columna calculada, y las fórmulas que la usan |
 | `reading.xlsx` | Rangos con filas y columnas ocultas, un filtro, nombres, zoom guardado y textos con varios formatos |
 | `helping.xlsx` | Una tabla, nombres (uno oculto y uno de hoja), una hoja con espacio en el nombre, zonas que sumar y un filtro |
+| `sheets.xlsx` | Cinco hojas, una con color, y fórmulas y nombres que suman de una hoja a otra (`Hoja1:Hoja3!B2`) |
 
 Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
 imagen, el gráfico, las 2 reglas, la nota y el control.
 `drawings.xlsx` también lo abre y lo pinta (2026-12-22): de ahí salen los colores de las pruebas.
 `structure.xlsx`, `table.xlsx` y `activex.xlsx` tienen además su banco, `excel_structure.json`
 (2026-12-22): qué deja Excel en cada uno tras insertar o borrar filas, columnas y hojas.
+`sheets.xlsx` y otras nueve tienen el banco `excel_sheets.json` (2026-12-23): qué deja Excel al
+cambiar nombre, orden, color y visibilidad de las hojas, y al duplicarlas; y qué nombres admite.

@@ -8,11 +8,7 @@ from domain.sheets.fonts import measure
 from domain.sheets.references import Area
 from domain.sheets.shifting import Shift
 from services.ooxml.package import Package
-from services.ooxml.recalculation import (
-    drop_calculation_chain,
-    has_formulas,
-    request_recalculation,
-)
+from services.ooxml.recalculation import ask_to_recalculate
 from services.ooxml.relations import read_relations
 from services.ooxml.sheet_reader import read_sheet
 from services.ooxml.structure.drawings import (
@@ -50,10 +46,8 @@ from services.ooxml.structure.tables import (
     keeps_first_row,
     shift_table,
 )
-from services.ooxml.workbook_reader import read_workbook_info, workbook_part
+from services.ooxml.workbook_reader import FILTER_NAME, read_workbook_info, workbook_part
 from services.ooxml.xml_tree import Node, Tree
-
-_FILTER_NAME = "_xlnm._FilterDatabase"
 
 
 def shift_package(package: Package, index: int, shift: Shift) -> Package:
@@ -115,9 +109,7 @@ class _Shifting:
         )
         change_drawings(package, self._info, self._change)
         self._change_names()
-        drop_calculation_chain(package)
-        if has_formulas(package):
-            request_recalculation(package)
+        ask_to_recalculate(package)
         return package
 
     def _change(self, text: str, home: str | None, only_fixed: bool = False) -> str:
@@ -208,7 +200,7 @@ class _Shifting:
             return
         for name in holder.children:
             is_own = name.get("localSheetId") == str(self._index)
-            if self._loses_filter and is_own and name.get("name") == _FILTER_NAME:
+            if self._loses_filter and is_own and name.get("name") == FILTER_NAME:
                 holder.remove(name)
             elif (moved := self._change(name.text, None, only_fixed=True)) != name.text:
                 name.text = moved

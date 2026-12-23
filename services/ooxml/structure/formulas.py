@@ -39,41 +39,50 @@ def change_other_sheets(
     for sheet in info.sheets:
         if sheet is skip or not sheet.has_cells:
             continue
-        here = _at(change, sheet.name)
-        if _mentions(package.parts[sheet.part].data, sheet_name, tables):
-            tree = tree_of(package, sheet.part)
-            data = tree.root.find("sheetData")
-            if data is not None:
-                change_formulas(data, here)
-            change_sheet_formulas(tree.root, here)
-            put_tree(package, sheet.part, tree)
-        for table in table_parts(package, sheet.part):
-            change_table_formulas(table, here)
-            put_tree(package, table.part, table.tree)
+        change_sheet(package, sheet.part, _at(change, sheet.name), sheet_name, tables)
+
+
+def change_sheet(
+    package: Package, part: str, change: Change, sheet_name: str, tables: Sequence[str]
+) -> None:
+    """Las fórmulas de una hoja y de sus tablas. sheet_name y tables, como en change_other_sheets."""
+    if _mentions(package.parts[part].data, sheet_name, tables):
+        tree = tree_of(package, part)
+        data = tree.root.find("sheetData")
+        if data is not None:
+            change_formulas(data, change)
+        change_sheet_formulas(tree.root, change)
+        put_tree(package, part, tree)
+    for table in table_parts(package, part):
+        change_table_formulas(table, change)
+        put_tree(package, table.part, table.tree)
 
 
 def change_drawings(package: Package, info: WorkbookInfo, change: ChangeAt) -> None:
     """Lo que las formas, los controles y los gráficos de todas las hojas toman de las celdas."""
     for sheet in info.sheets:
-        here = _at(change, sheet.name)
-        for part in related(package, sheet.part, "vmlDrawing"):
-            tree = tree_of(package, part)
-            change_box_formulas(tree.root, here)
-            put_tree(package, part, tree)
-        for part in related(package, sheet.part, "ctrlProp"):
-            tree = tree_of(package, part)
-            for name in _CONTROL_FORMULAS:
-                if text := tree.root.get(name):
-                    tree.root.set(name, here(text))
-            put_tree(package, part, tree)
-        for part in related(package, sheet.part, "drawing"):
-            tree = tree_of(package, part)
-            change_links(tree.root, here)
-            put_tree(package, part, tree)
-            for chart in related(package, part, "chart") + related(package, part, "chartEx"):
-                plot = tree_of(package, chart)
-                _change_chart(plot.root, here)
-                put_tree(package, chart, plot)
+        change_sheet_drawings(package, sheet.part, _at(change, sheet.name))
+
+
+def change_sheet_drawings(package: Package, sheet_part: str, change: Change) -> None:
+    for part in related(package, sheet_part, "vmlDrawing"):
+        tree = tree_of(package, part)
+        change_box_formulas(tree.root, change)
+        put_tree(package, part, tree)
+    for part in related(package, sheet_part, "ctrlProp"):
+        tree = tree_of(package, part)
+        for name in _CONTROL_FORMULAS:
+            if text := tree.root.get(name):
+                tree.root.set(name, change(text))
+        put_tree(package, part, tree)
+    for part in related(package, sheet_part, "drawing"):
+        tree = tree_of(package, part)
+        change_links(tree.root, change)
+        put_tree(package, part, tree)
+        for chart in related(package, part, "chart") + related(package, part, "chartEx"):
+            plot = tree_of(package, chart)
+            _change_chart(plot.root, change)
+            put_tree(package, chart, plot)
 
 
 def _change_chart(parent: Node, change: Change) -> None:

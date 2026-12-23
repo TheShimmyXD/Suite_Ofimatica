@@ -106,7 +106,7 @@ class FormatChange:
             raise EditError("El estilo del borde no es válido.")
         colors = [self.color if self.color != AUTOMATIC else None]
         colors += [self.fill if self.fill != NO_FILL else None, borders and borders.color]
-        if any(color is not None and not _RX_COLOR.fullmatch(color) for color in colors):
+        if any(color is not None and not is_color(color) for color in colors):
             raise EditError("El color no es válido.")
         if self.number_format is not None:
             _check_code(self.number_format)
@@ -193,6 +193,11 @@ def reformatted_runs(runs: tuple[TextRun, ...], change: FormatChange) -> tuple[T
     demás queda como estaba en cada uno (tests/fixtures/excel_status.json).
     """
     return tuple(replace(run, font=run.font and _font(run.font, change)) for run in runs)
+
+
+def is_color(text: str) -> bool:
+    """Si es un color escrito como RRGGBB."""
+    return _RX_COLOR.fullmatch(text) is not None
 
 
 def _check_code(code: str) -> None:
