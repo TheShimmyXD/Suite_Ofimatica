@@ -5,6 +5,7 @@ import "./features/files/files.css";
 import { RecoveryNotice } from "./features/files/RecoveryNotice";
 import { StartScreen } from "./features/files/StartScreen";
 import { useFiles } from "./features/files/useFiles";
+import { useAnnotations } from "./features/annotations/useAnnotations";
 import { FormulaBar } from "./features/workbook/FormulaBar";
 import { FormulaHelper } from "./features/workbook/FormulaHelper";
 import { FormatRibbon } from "./features/workbook/FormatRibbon";
@@ -31,6 +32,7 @@ export default function App() {
   const formatting = useFormatting(workbook, editing);
   const structure = useStructure(workbook, editing);
   const summary = useSummary(workbook, editing);
+  const notes = useAnnotations(workbook, editing);
   const [zoom, setZoom] = useZoom(workbook);
 
   /** Si se puede dejar el libro: no hay cambios, o el autor dijo qué hacer con ellos. */
@@ -136,6 +138,7 @@ export default function App() {
           pictures={sheet.pictures}
           theme={theme}
           editing={editing}
+          notes={notes}
           onZoom={setZoom}
           onLines={structure.changeLines}
         />

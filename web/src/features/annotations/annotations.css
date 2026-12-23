@@ -1,0 +1,55 @@
+.note {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #000000;
+  color: #000000;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+
+.note-editor {
+  z-index: 6;
+  overflow: auto;
+  outline: 2px solid #1e6b45;
+  pointer-events: auto;
+  resize: none;
+}
+
+.link-tip {
+  position: absolute;
+  z-index: 5;
+  max-width: 420px;
+  padding: 5px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  box-shadow: 0 2px 8px #0003;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.link-tip p {
+  margin: 0;
+}
+
+.link-address,
+.link-hint {
+  color: var(--color-text-muted);
+}
+
+.grid.over-link {
+  cursor: pointer;
+}
+
+.menu-hint {
+  max-width: 260px;
+  margin: 0;
+  padding: 5px 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}

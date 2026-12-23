@@ -10,10 +10,12 @@ import type {
   EditState,
   FormatChoices,
   Place,
+  SheetAnnotations,
   SheetLayout,
   StyleView,
   SummaryView,
 } from "../../api/types";
+import { NO_ANNOTATIONS } from "../annotations/notes";
 import { CellStore } from "./cellStore";
 import { PictureStore } from "./pictureStore";
 import type { Cell } from "./selection";
@@ -24,6 +26,7 @@ export interface OpenSheet {
   /** La misma aunque la hoja cambie de posición o de nombre, y distinta en cada libro que se abre. */
   key: string;
   layout: SheetLayout;
+  annotations: SheetAnnotations;
   store: CellStore;
   /** Las mismas para todas las hojas del libro. */
   pictures: PictureStore;
@@ -40,6 +43,12 @@ const namesOf = (book: BookView | null) =>
 
 const picturesOf = (api: ApiSession) =>
   new PictureStore(async (part) => createImageBitmap(await workbookApi.image(api, part)));
+
+/** Unas notas dañadas no impiden ver la hoja: no se muestran ni se cambian, y se dice por qué. */
+const annotationsOf = (api: ApiSession, index: number): Promise<SheetAnnotations> =>
+  workbookApi
+    .annotations(api, index)
+    .catch((reason: unknown) => ({ ...NO_ANNOTATIONS, locked: messageOf(reason) }));
 
 /** El libro abierto, su hoja elegida y las órdenes de la pantalla. */
 export function useWorkbook() {
@@ -125,13 +134,16 @@ export function useWorkbook() {
       pictures: PictureStore,
       key = keyOf(index),
     ): Promise<OpenSheet> => {
-      const layout = await workbookApi.layout(api, index);
+      const [layout, annotations] = await Promise.all([
+        workbookApi.layout(api, index),
+        annotationsOf(api, index),
+      ]);
       const store: CellStore = new CellStore(
         (area) => workbookApi.cells(api, index, area),
         // La hoja que ya no se ve pudo quitarse mientras llegaban sus celdas.
         (reason) => shown.current.sheet?.store === store && fail(reason),
       );
-      return { index, key, layout, store, pictures };
+      return { index, key, layout, annotations, store, pictures };
     },
     [fail, keyOf],
   );
@@ -229,6 +241,10 @@ export function useWorkbook() {
     async (api: ApiSession, edited: Edited) => {
       if (edited.styles !== shown.current.styles) {
         showStyles(await workbookApi.styles(api));
+      }
+      const open = shown.current.sheet;
+      if (edited.annotated && open !== null && edited.sheet === open.index) {
+        showSheet({ ...open, annotations: await annotationsOf(api, open.index) });
       }
       const now = shown.current.sheet;
       if (now === null || !edited.sheets.includes(now.index)) {

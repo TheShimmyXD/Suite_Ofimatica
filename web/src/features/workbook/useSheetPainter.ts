@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import type { Area, SheetLayout } from "../../api/types";
+import type { Area, SheetLayout, Spot } from "../../api/types";
 import type { Theme } from "../../shared/theme/useTheme";
 import type { Axis } from "./axis";
 import { BLOCK_COLUMNS, BLOCK_ROWS, type CellStore } from "./cellStore";
@@ -24,6 +24,8 @@ export interface Drawing {
   styles: SheetStyle[];
   store: CellStore;
   pictures: PictureStore;
+  /** Las celdas con nota, para su marca. */
+  noted: Spot[];
   theme: Theme;
   /** El zoom: 1 es el 100 %. */
   scale: number;
@@ -85,7 +87,7 @@ function styleOf(
 /** Pinta la hoja y lo de encima, una vez por cuadro y solo cuando algo cambió. */
 export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: Overlay): void {
   const { box, paper, marks, editor } = surfaces;
-  const { rows, columns, layout, styles, store, pictures, theme, scale } = drawing;
+  const { rows, columns, layout, styles, store, pictures, noted, theme, scale } = drawing;
   const { text, referred } = overlay;
   const { top, left, bottom, right } = overlay.range;
   const { top: row, left: column, bottom: lastRow, right: lastColumn } = overlay.active;
@@ -122,6 +124,7 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
         styles,
         store,
         pictures,
+        noted,
         scale,
         scrollTop: Math.round(scroller.scrollTop),
         scrollLeft: Math.round(scroller.scrollLeft),
@@ -173,5 +176,19 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       scroller.removeEventListener("scroll", schedule);
     };
     // Al cambiar el tema hay que repintar los encabezados.
-  }, [box, paper, marks, editor, rows, columns, layout, styles, store, pictures, theme, scale]);
+  }, [
+    box,
+    paper,
+    marks,
+    editor,
+    rows,
+    columns,
+    layout,
+    styles,
+    store,
+    pictures,
+    noted,
+    theme,
+    scale,
+  ]);
 }

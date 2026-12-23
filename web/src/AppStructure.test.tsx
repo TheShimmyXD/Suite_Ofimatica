@@ -120,9 +120,8 @@ describe("filas y columnas", () => {
     expect(item("Insertar fila")).toBeVisible();
   });
 
-  it("en una celda o en la esquina no hay menú", async () => {
+  it("en la esquina no hay menú", async () => {
     await openBook();
-    fireEvent.contextMenu(grid(), { clientX: 100, clientY: 100 });
     fireEvent.contextMenu(grid(), { clientX: 10, clientY: 10 });
     expect(screen.queryByRole("menu")).toBeNull();
   });

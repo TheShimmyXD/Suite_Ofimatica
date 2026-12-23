@@ -63,6 +63,37 @@ export interface Edited {
   state: EditState;
   /** Solo si entraron o salieron filas, columnas u hojas: lo recordado del libro ya no sirve. */
   book: BookView | null;
+  /** Si cambiaron las notas o los enlaces de sheet. */
+  annotated?: boolean;
+}
+
+/** Una nota y su caja. Sin start, el archivo no dice dónde va: queda junto a su celda. */
+export interface NoteView extends Spot {
+  author: string;
+  runs: CellRun[];
+  fill: string;
+  always_shown: boolean;
+  /** Ancho y alto, en píxeles. */
+  size: [number, number];
+  start: Corner | null;
+  end: Corner | null;
+}
+
+/** place lleva a un sitio del libro; other es un archivo o algo que la suite no abre. */
+export interface LinkView {
+  area: Area;
+  address: string;
+  kind: "web" | "place" | "other";
+  tip: string;
+}
+
+export interface SheetAnnotations {
+  notes: NoteView[];
+  links: LinkView[];
+  /** Quién firma las notas nuevas. */
+  author: string;
+  /** Por qué no se pueden cambiar las notas; null si se puede. */
+  locked: string | null;
 }
 
 /** Filas o columnas enteras y seguidas. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Area, CellRun, CellView, SheetLayout } from "../../api/types";
+import type { Area, CellRun, CellView, SheetLayout, Spot } from "../../api/types";
 import { Axis } from "./axis";
 import { CellStore } from "./cellStore";
 import { isInSight, paintSheet, type Scene } from "./paintSheet";
@@ -62,6 +62,8 @@ interface Text {
 function fakePen() {
   const texts: Text[] = [];
   const fills: string[] = [];
+  /** Donde empieza cada trazo, con su color. */
+  const starts: [string, number, number][] = [];
   let rect: [number, number] = [0, 0];
   const pen = {
     fillStyle: "",
@@ -69,11 +71,12 @@ function fakePen() {
     rect: (left: number, _top: number, width: number) => (rect = [left, left + width]),
     fillText: (text: string, left: number) => texts.push({ text, left, clip: rect }),
     fillRect: () => fills.push(pen.fillStyle),
+    moveTo: (left: number, top: number) => starts.push([pen.fillStyle, left, top]),
   };
   const silent = new Proxy(pen, {
     get: (target, name) => (name in target ? target[name as keyof typeof pen] : () => {}),
   });
-  return { pen: silent as unknown as CanvasRenderingContext2D, texts, fills };
+  return { pen: silent as unknown as CanvasRenderingContext2D, texts, fills, starts };
 }
 
 const cell = (row: number, column: number, more: Partial<CellView> = {}): CellView => ({
@@ -109,6 +112,7 @@ async function paint(
   layout: Partial<SheetLayout> = {},
   styles: Partial<SheetStyle>[] = [],
   scrollLeft = 0,
+  noted: Spot[] = [],
 ) {
   const store = new CellStore((area: Area) => Promise.resolve(area.top === 1 ? cells : []));
   if (cells.length > 0) {
@@ -117,7 +121,7 @@ async function paint(
       store.request({ top: 1, left: 1, bottom: 1, right: 1 });
     });
   }
-  const { pen, texts, fills } = fakePen();
+  const { pen, texts, fills, starts } = fakePen();
   const canvas = document.createElement("canvas");
   canvas.getContext = (() => pen) as unknown as typeof canvas.getContext;
   paintSheet(canvas, {
@@ -127,6 +131,7 @@ async function paint(
     styles: [PLAIN, ...styles.map((style) => ({ ...PLAIN, ...style }))],
     store,
     pictures: PICTURES,
+    noted,
     scale: 1,
     scrollTop: 0,
     scrollLeft,
@@ -134,13 +139,28 @@ async function paint(
     height: 150,
   });
   const find = (text: string) => texts.find((item) => item.text === text);
-  return { find, texts, fills };
+  return { find, texts, fills, starts };
 }
 
 describe("paintSheet", () => {
   it("un texto largo ocupa las vecinas vacías y se corta en la primera ocupada", async () => {
     const { find } = await paint([cell(1, 1, { text: "abcdefghijklmno" }), cell(1, 3)]);
     expect(find("abcdefghijklmno")?.clip).toEqual([HEAD_WIDTH, HEAD_WIDTH + 100 - 1]);
+  });
+
+  it("la marca de una nota va en la esquina de su celda o de su combinada, si se ve", async () => {
+    const merged = [{ top: 2, left: 1, bottom: 3, right: 2 }];
+    const noted = [
+      { row: 1, column: 1 },
+      { row: 2, column: 1 },
+      { row: 1, column: 9 },
+    ];
+    const { starts } = await paint([], { merged }, [], 0, noted);
+    // Mide 6 y no tapa la línea de la derecha.
+    expect(starts.filter(([color]) => color === "#ff0000")).toEqual([
+      ["#ff0000", HEAD_WIDTH + 50 - 7, HEAD_HEIGHT],
+      ["#ff0000", HEAD_WIDTH + 100 - 7, HEAD_HEIGHT + 20],
+    ]);
   });
 
   it("una vecina con estilo pero sin contenido cuenta como vacía", async () => {
@@ -254,6 +274,7 @@ describe("al desplazar", () => {
       styles: [PLAIN],
       store,
       pictures: PICTURES,
+      noted: [] as Spot[],
       scale: 1,
       scrollTop: 0,
       scrollLeft: 0,
@@ -291,6 +312,9 @@ describe("al desplazar", () => {
     expect(await scroll({ scrollTop: 200 })).toMatchObject({ copies: [], rows: { length: 10 } });
     const restyled = await scroll({ scrollTop: 40, styles: [PLAIN] });
     expect(restyled).toMatchObject({ copies: [], rows: { length: 11 } });
+    // Una nota nueva también: su marca puede caer en lo que solo se correría.
+    const marked = await scroll({ scrollTop: 40, noted: [{ row: 5, column: 1 }] });
+    expect(marked.copies).toEqual([]);
   });
 
   it("solo repinta por un bloque que se ve, entra en la vista o es de una combinada", () => {

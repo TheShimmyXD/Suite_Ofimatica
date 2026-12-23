@@ -44,6 +44,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   duplicar, ocultar, mostrar y color. Las fórmulas y los nombres del libro quedan al día, y se deshace.
 - Formato condicional a la vista y al día tras cada cambio: comparaciones, fórmulas, valores repetidos y
   barras de datos. Lo que no se muestra se conserva, y un aviso lo dice.
+- Notas: la marca en la esquina, el texto al pasar el ratón, y crear, editar y eliminar con clic
+  derecho o con Shift+F2, con deshacer.
+- Enlaces: al pasar el ratón se ve a dónde van, y Ctrl+clic lleva a la celda o abre la página después
+  de preguntar.
 
 ### Cambiado
 - Al escribir una fórmula, las flechas señalan o dejan lo escrito, como en Excel; para mover el cursor

@@ -33,8 +33,8 @@ def test_the_window_gets_each_note_with_its_box_and_letters(desk):
         ("Tahoma", 12, False),
     ]
     assert (merged.runs[1].color, merged.runs[1].italic) == ("#ff0000", True)
-    # Un tramo que no dice su letra lleva la de las notas, no la de la celda.
-    assert (pinned.always_shown, pinned.runs[0].family) == (True, "Tahoma")
+    # Un tramo que no dice su letra lleva la normal del libro: así lo pinta Excel 2024.
+    assert (pinned.always_shown, pinned.runs[0].family) == (True, "Calibri")
 
 
 def test_the_window_gets_where_each_link_goes(desk):

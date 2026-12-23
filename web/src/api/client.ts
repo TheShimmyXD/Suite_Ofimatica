@@ -16,6 +16,7 @@ import type {
   Lines,
   MergeKind,
   Place,
+  SheetAnnotations,
   SheetLayout,
   Spot,
   StyleView,
@@ -171,6 +172,18 @@ export const workbookApi = {
   /** color en RRGGBB; null lo quita. */
   paintTab: (session: ApiSession, sheet: number, color: string | null) =>
     request<Edited>(session, `/sheets/${sheet}/tab-color`, { color }),
+  annotations: (session: ApiSession, sheet: number) =>
+    request<SheetAnnotations>(session, `/sheets/${sheet}/annotations`),
+  writeNote: (session: ApiSession, sheet: number, { row, column }: Spot, text: string) =>
+    request<Edited>(session, `/sheets/${sheet}/notes`, { cell: cellName(row, column), text }),
+  removeNotes: (session: ApiSession, sheet: number, area: Area) =>
+    request<Edited>(session, `/sheets/${sheet}/notes/remove`, { area: rangeName(area) }),
+  /** address es la que se mostró: el Python no abre otra. */
+  openLink: (session: ApiSession, sheet: number, { row, column }: Spot, address: string) =>
+    request<object>(session, `/sheets/${sheet}/links/open`, {
+      cell: cellName(row, column),
+      address,
+    }),
   undo: (session: ApiSession) => request<Edited>(session, "/undo", {}),
   redo: (session: ApiSession) => request<Edited>(session, "/redo", {}),
   save: (session: ApiSession) => request<EditState>(session, "/save", {}),

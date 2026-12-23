@@ -330,7 +330,7 @@ class WorkbookDesk:
         with self._lock:
             self._sheet(index)
             book = self._open_book()
-            return annotations_view(book.annotations, index, book.info.palette, self._author)
+            return annotations_view(book.annotations, index, book.info, self._author)
 
     def write_note(self, index: int, spot: Spot, text: str) -> Edited:
         """Pone ese texto en la nota de una celda; si no tiene, le hace una."""

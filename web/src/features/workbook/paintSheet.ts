@@ -1,5 +1,5 @@
 // Dibuja en el canvas la parte de la hoja que se ve.
-import type { Area, SheetLayout } from "../../api/types";
+import type { Area, SheetLayout, Spot as Cell } from "../../api/types";
 import { columnLetters } from "../../shared/references";
 import type { CellStore } from "./cellStore";
 import { gradientOf } from "./gradient";
@@ -31,6 +31,9 @@ const HEAD_FAMILY = '"Ubuntu Sans", system-ui, sans-serif';
 const PAPER = "#ffffff";
 const GRID_LINE = "#e1e3e5";
 const FROZEN_LINE = "#8a9296";
+// La marca de una celda con nota, medida en Excel.
+const NOTE_MARK = "#ff0000";
+const NOTE_MARK_SIZE = 6;
 // Hasta cuántas columnas fuera de la vista se busca un texto que entre en ella.
 const REACH = 30;
 
@@ -38,6 +41,8 @@ export interface Scene extends View {
   store: CellStore;
   styles: SheetStyle[];
   pictures: PictureStore;
+  /** Las celdas con nota. */
+  noted: Cell[];
   /** El zoom: 1 es el 100 %. Lo demás ya viene multiplicado. */
   scale: number;
 }
@@ -88,7 +93,16 @@ export function isInSight(block: Area, layout: SheetLayout, panes: Pane[]): bool
 }
 
 function onlyScrolled(before: Scene, scene: Scene): boolean {
-  const same = ["rows", "columns", "layout", "styles", "store", "width", "height"] as const;
+  const same = [
+    "rows",
+    "columns",
+    "layout",
+    "styles",
+    "store",
+    "noted",
+    "width",
+    "height",
+  ] as const;
   // Con una escala como 1,25 lo corrido no cae en píxeles enteros y se vería borroso.
   return Number.isInteger(window.devicePixelRatio) && same.every((k) => before[k] === scene[k]);
 }
@@ -211,6 +225,31 @@ class PanePainter {
     this.paintFills();
     this.paintBorders();
     this.paintTexts();
+    this.paintNoteMarks();
+  }
+
+  /** El triángulo de la esquina, por dentro de la celda o de su combinada. */
+  private paintNoteMarks(): void {
+    const { pen, scene, area } = this;
+    const side = Math.max(Math.round(NOTE_MARK_SIZE * scene.scale), 2);
+    for (const { row, column } of scene.noted) {
+      const cell = { top: row, left: column, bottom: row, right: column };
+      const whole = this.merged.find((item) => overlaps(item, cell)) ?? cell;
+      if (!overlaps(whole, area)) {
+        continue;
+      }
+      const { left, top, width, height } = this.boxOf(whole);
+      if (width === 0 || height === 0) {
+        continue;
+      }
+      const right = left + width - 1;
+      pen.fillStyle = NOTE_MARK;
+      pen.beginPath();
+      pen.moveTo(right - side, top);
+      pen.lineTo(right, top);
+      pen.lineTo(right, top + side);
+      pen.fill();
+    }
   }
 
   private styleAt(row: number, column: number): SheetStyle | undefined {

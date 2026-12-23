@@ -8,14 +8,12 @@ from app.annotations import Annotations
 from app.cell_look import RunView, run_views
 from domain.annotations.links import Link, LinkKind, link_at
 from domain.annotations.notes import NEW_SIZE, Note
-from domain.sheets.colors import Palette
 from domain.sheets.drawings import Corner
 from domain.sheets.editing import EditError
 from domain.sheets.references import Area
-from domain.sheets.styles import CellStyle, Font
+from domain.sheets.styles import CellStyle
+from domain.sheets.workbook import WorkbookInfo
 
-# La letra con que Excel escribe las notas. La usa el tramo que no dice la suya.
-_NOTE_STYLE = CellStyle(font=Font(name="Tahoma", size=9.0))
 _DEFAULT_FILL = "#ffffe1"
 
 
@@ -58,11 +56,11 @@ class AnnotationsView:
 
 
 def annotations_view(
-    annotations: Annotations, index: int, palette: Palette, author: str
+    annotations: Annotations, index: int, info: WorkbookInfo, author: str
 ) -> AnnotationsView:
     found = annotations.of_sheet(index)
     return AnnotationsView(
-        [_note(note, palette) for note in found.notes],
+        [_note(note, info) for note in found.notes],
         [_link(link) for link in found.links],
         author,
         found.locked,
@@ -82,14 +80,16 @@ def address_to_open(annotations: Annotations, index: int, spot: tuple[int, int],
     return link.address
 
 
-def _note(note: Note, palette: Palette) -> NoteView:
+def _note(note: Note, info: WorkbookInfo) -> NoteView:
     box = note.box
+    # Un tramo que no dice su letra va con la normal del libro, como lo pinta Excel.
+    plain = CellStyle(font=info.normal_font)
     start, end = box.corners if box and box.corners else (None, None)
     return NoteView(
         row=note.row,
         column=note.column,
         author=note.author,
-        runs=run_views(note.runs, _NOTE_STYLE, palette),
+        runs=run_views(note.runs, plain, info.palette),
         fill=box.fill if box else _DEFAULT_FILL,
         always_shown=box.always_shown if box else False,
         size=box.size if box and box.size else NEW_SIZE,
