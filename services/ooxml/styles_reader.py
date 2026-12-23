@@ -55,10 +55,7 @@ def read_styles(root: Element) -> tuple[CellStyle, ...]:
     fonts = [_font(item) for item in root.iterfind(f"{MAIN}fonts/{MAIN}font")]
     fills = [_fill(item) for item in root.iterfind(f"{MAIN}fills/{MAIN}fill")]
     borders = [_border(item) for item in root.iterfind(f"{MAIN}borders/{MAIN}border")]
-    own_formats = {
-        int(item.get("numFmtId", "0")): item.get("formatCode", "")
-        for item in root.iterfind(f"{MAIN}numFmts/{MAIN}numFmt")
-    }
+    own_formats = read_number_formats(root)
     formats = BUILTIN_FORMATS | own_formats
     styles = []
     for item in root.iterfind(f"{MAIN}cellXfs/{MAIN}xf"):
@@ -75,6 +72,14 @@ def read_styles(root: Element) -> tuple[CellStyle, ...]:
             )
         )
     return tuple(styles) or (CellStyle(),)
+
+
+def read_number_formats(root: Element) -> dict[int, str]:
+    """Los formatos de número que define el libro, también los que no usa ninguna celda."""
+    return {
+        int(item.get("numFmtId", "0")): item.get("formatCode", "")
+        for item in root.iterfind(f"{MAIN}numFmts/{MAIN}numFmt")
+    }
 
 
 def read_indexed_colors(root: Element) -> tuple[str, ...]:

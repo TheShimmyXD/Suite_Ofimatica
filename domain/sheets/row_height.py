@@ -27,12 +27,11 @@ _MARGINS = 8
 _SMALL_LINE = 20
 # El tope de Excel, en píxeles: 409,5 puntos.
 _TALLEST = 546
-# Los bordes que, debajo de la fila, le suman un píxel; encima solo lo hace el grueso.
-_THICK = "thick"
+# Los bordes que le suman un píxel a la fila que los lleva abajo, y a la que los lleva encima.
+_THICK = {"thick", "double"}
 _WIDE = {
-    _THICK,
+    *_THICK,
     "medium",
-    "double",
     "mediumDashed",
     "mediumDashDot",
     "mediumDashDotDot",
@@ -58,16 +57,19 @@ def fitted_height(
     merged = sheet.merged_in(Area(row, min(cells), row, max(cells))) if cells else []
     for column, cell in cells.items():
         style = styles[cell.style]
+        around = [area for area in merged if area.left <= column <= area.right]
+        if any(area.top < area.bottom for area in around):
+            continue
         if style.alignment.rotation and now is not None:
             # Lo que mide un texto girado está sin medir: la fila no se encoge.
             fitted = max(fitted, height_pixels(now))
         font, lines = measure(style.font), 1
-        in_merged = any(area.left <= column <= area.right for area in merged)
-        # Una combinada cuenta como una sola línea, y un número no se parte.
-        if style.alignment.wrap and isinstance(cell.value, str) and not in_merged:
+        # Una combinada en su fila cuenta como una sola línea; en varias, no cuenta. Un número no
+        # se parte.
+        if style.alignment.wrap and isinstance(cell.value, str) and not around:
             lines = line_count(cell.value, _room(sheet, column, style, normal), font)
         fitted = max(fitted, lines * font.line + (font.line < _SMALL_LINE))
-    fitted += _border_pixels(sheet, row, styles)
+    fitted += border_pixels(sheet, row, styles)
     return None if fitted == default else pixels_height(min(fitted, _TALLEST))
 
 
@@ -77,12 +79,15 @@ def _room(sheet: Sheet, column: int, style: CellStyle, normal: FontMeasure) -> i
     return width - _MARGINS - indent_pixels(style, normal) if width else None
 
 
-def _border_pixels(sheet: Sheet, row: int, styles: Sequence[CellStyle]) -> int:
+def border_pixels(sheet: Sheet, row: int, styles: Sequence[CellStyle]) -> int:
+    """Lo que los bordes gruesos le suman a una fila."""
+    above = [styles[cell.style].border for cell in sheet.rows.get(row - 1, {}).values()]
     here = [styles[cell.style].border for cell in sheet.rows.get(row, {}).values()]
     below = [styles[cell.style].border for cell in sheet.rows.get(row + 1, {}).values()]
     under = any(item.bottom.style in _WIDE for item in here)
     under = under or any(item.top.style in _WIDE for item in below)
-    return under + any(item.top.style == _THICK for item in here)
+    over = any(item.bottom.style in _THICK for item in above)
+    return under + (over or any(item.top.style in _THICK for item in here))
 
 
 def fits_itself(row_format: RowFormat | None) -> bool:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 
@@ -38,6 +38,8 @@ class WorkbookInfo:
     # Cuántos libros enlaza: [1] en una fórmula es el primero.
     linked_books: int = 0
     palette: Palette = Palette()
+    # Los formatos de número propios del libro, por su número.
+    number_formats: dict[int, str] = field(default_factory=dict)
 
     @property
     def normal_font(self) -> Font:

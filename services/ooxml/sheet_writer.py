@@ -34,18 +34,23 @@ Heights = Mapping[int, float | None]
 
 
 def patch_sheet(
-    data: bytes, cells: Cells, heights: Heights | None = None, results: Cells | None = None
+    data: bytes,
+    cells: Cells,
+    heights: Heights | None = None,
+    results: Cells | None = None,
+    restyled: Cells | None = None,
 ) -> bytes:
     """
     La parte de la hoja con esas celdas cambiadas o agregadas en su sitio.
 
     heights son las filas que se ajustan a su texto. Excel les vuelve a medir el alto al abrir.
     De results solo se escribe el valor, y solo si no es el que ya está: la fórmula, sus
-    atributos y su grupo quedan como vienen.
+    atributos y su grupo quedan como vienen. De restyled, solo el estilo: un texto con varios
+    formatos los conserva.
     """
-    if not cells and not heights and not results:
+    if not cells and not heights and not results and not restyled:
         return data
-    patcher = _Patcher(data, cells, heights or {}, results or {})
+    patcher = _Patcher(data, cells, heights or {}, results or {}, restyled or {})
     parse_utf8(data, patcher.start, patcher.end)
     return apply_splices(data, patcher.finish())
 
@@ -145,7 +150,9 @@ def _with_height(tag: bytes, height: float | None) -> bytes:
 class _Patcher:
     """Recorre la hoja y anota qué bytes cambian."""
 
-    def __init__(self, data: bytes, cells: Cells, heights: Heights, results: Cells) -> None:
+    def __init__(
+        self, data: bytes, cells: Cells, heights: Heights, results: Cells, restyled: Cells
+    ) -> None:
         self._data = data
         self._heights = heights
         self._splices: list[Splice] = []
@@ -153,9 +160,15 @@ class _Patcher:
         self._pending: dict[int, dict[int, Cell]] = {}
         # Una celda editada se escribe entera, también si está entre los resultados.
         self._results = results.keys() - cells.keys()
-        for (row, column), cell in sorted({**results, **cells}.items()):
-            self._pending.setdefault(row, {})[column] = cell
-        self._touched = [*cells, *self._results]
+        self._restyled = restyled.keys() - cells.keys()
+        # Una fila que solo cambió de alto puede no estar en el archivo.
+        rows = {row for row, height in heights.items() if height is not None}
+        everything = {**results, **restyled, **cells}
+        for row in sorted(rows | {row for row, _ in everything}):
+            self._pending[row] = {}
+        for (row, column), cell in sorted(everything.items()):
+            self._pending[row][column] = cell
+        self._touched = [*cells, *self._results, *self._restyled]
         self._prefix = ""
         self._row = 0
         self._row_start = 0
@@ -216,26 +229,34 @@ class _Patcher:
         """En una celda sin contenido, expat avisa del cierre en la misma posición."""
         start, self._cell_start = self._cell_start or 0, None
         cell = self._pending[self._row].pop(self._column)
-        if (self._row, self._column) in self._results:
-            self._replace_value(start, cell.value)
+        spot = (self._row, self._column)
+        if spot in self._results or spot in self._restyled:
+            tag = tag_at(self._data, start)
+            new_tag = set_attribute(tag, "s", str(cell.style)) if spot in self._restyled else tag
+            if spot not in self._results or not self._replace_value(start, new_tag, cell.value):
+                self._splices.append(Splice(start, start + len(tag), new_tag))
             return
         phonetic = is_true(self._cell_attributes.get("ph"))
         xml = cell_xml(self._prefix, self._row, self._column, cell, phonetic=phonetic)
         self._splices.append(Splice(start, self._after(start, index), xml))
 
-    def _replace_value(self, start: int, value: Value) -> None:
-        """Cambia solo <v> y el tipo de la celda que empieza ahí, si su valor es otro."""
+    def _replace_value(self, start: int, new_tag: bytes, value: Value) -> bool:
+        """
+        Cambia solo <v> y el tipo de la celda que empieza ahí. new_tag es su etiqueta. Falso, y
+        sin cambiar nada, si el valor es el que ya está.
+        """
         old_kind = self._cell_attributes.get("t", "n").removeprefix("n")
         old = self._children.get(_VALUE)
         if old is not None:
             inside = self._data[old[0] + len(tag_at(self._data, old[0])) : old[1]]
             if _is_saved(value, old_kind, inside):
-                return
+                return False
         elif value is None and _INLINE not in self._children:
-            return
+            return False
         kind = _raw(value)[0]
         tag = tag_at(self._data, start)
-        new_tag = tag if kind == old_kind else set_attribute(tag, "t", kind or None)
+        if kind != old_kind:
+            new_tag = set_attribute(new_tag, "t", kind or None)
         # vm dice qué valor enriquecido o qué error nuevo era el de antes.
         new_tag = set_attribute(new_tag, "vm", None) if "vm" in self._cell_attributes else new_tag
         xml = b"" if value is None else _value_xml(self._prefix, value).encode()
@@ -251,6 +272,7 @@ class _Patcher:
             formula = self._children.get(_FORMULA)
             place = formula[2] if formula else start + len(tag)
             self._splices.append(Splice(place, place, xml))
+        return True
 
     def _after(self, start: int, end: int) -> int:
         """Dónde termina un elemento, a partir de dónde empieza y dónde avisó expat su cierre."""

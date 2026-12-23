@@ -17,6 +17,7 @@ from domain.sheets.display import column_pixels
 from domain.sheets.editing import own_formula
 from domain.sheets.entry import entry_text, formula_text, read_entry
 from domain.sheets.fonts import measure
+from domain.sheets.formatting import FormatChange
 from domain.sheets.history import Change, History, Snapshot
 from domain.sheets.navigation import edge_of_data
 from domain.sheets.references import Area
@@ -27,6 +28,8 @@ logger = logging.getLogger(__name__)
 
 # Más de lo que cabe en una pantalla grande: la ventana pide lo que se ve, no la hoja entera.
 MAX_AREA_CELLS = 20_000
+# Con más, cada celda guardaría su formato y el libro crecería sin necesidad.
+MAX_FORMAT_CELLS = 100_000
 
 
 class DeskError(Exception):
@@ -148,7 +151,7 @@ class WorkbookDesk:
 
     def cells(self, index: int, area: Area) -> list[CellView]:
         """Las celdas del área con contenido o con un estilo propio."""
-        if (area.bottom - area.top + 1) * (area.right - area.left + 1) > MAX_AREA_CELLS:
+        if _count(area) > MAX_AREA_CELLS:
             raise DeskError("El rango pedido es demasiado grande.")
         with self._lock:
             return _cell_views(self._open_book(), self._sheet(index), area)
@@ -199,6 +202,19 @@ class WorkbookDesk:
                 if cell.value is not None or cell.formula is not None
             }
             return self._change(book, index, filled)
+
+    def format(self, index: int, area: Area, change: FormatChange) -> Edited:
+        """Cambia el formato del área. EditError si el cambio no es válido."""
+        if _count(area) > MAX_FORMAT_CELLS:
+            raise DeskError("Son demasiadas celdas: el formato se cambia hasta en 100 000.")
+        with self._lock:
+            book = self._open_book()
+            self._sheet(index)
+            made = book.format_cells(index, area, change)
+            if not made.before.cells:
+                return self._edited(book, [], None)
+            self._history.add(made)
+            return self._edited(book, [index], made)
 
     def undo(self) -> Edited:
         with self._lock:
@@ -273,6 +289,10 @@ class WorkbookDesk:
         if not 0 <= index < len(book.info.sheets):
             raise DeskError("El libro no tiene esa hoja.")
         return book.sheet(index)
+
+
+def _count(area: Area) -> int:
+    return (area.bottom - area.top + 1) * (area.right - area.left + 1)
 
 
 def _changed_sheets(book: OpenWorkbook, index: int) -> list[int]:

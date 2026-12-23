@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from app.desk import DeskError, WorkbookDesk
 from app.workbooks import EditError, WorkbookFileError
+from domain.sheets.formatting import BorderChange, Edge, FormatChange
 from domain.sheets.references import Area
 
 
@@ -26,6 +27,39 @@ class CellRequest(BaseModel):
 
 class AreaRequest(BaseModel):
     area: str
+
+
+class BorderRequest(BaseModel):
+    edges: list[Edge]
+    line: str | None = "thin"
+    color: str | None = None
+
+
+class FormatRequest(BaseModel):
+    """Lo que no viene no se cambia."""
+
+    area: str
+    font: str | None = None
+    size: float | None = None
+    bold: bool | None = None
+    italic: bool | None = None
+    strike: bool | None = None
+    underline: bool | None = None
+    color: str | None = None
+    fill: str | None = None
+    horizontal: str | None = None
+    vertical: str | None = None
+    indent: int = 0
+    wrap: bool | None = None
+    number_format: str | None = None
+    borders: BorderRequest | None = None
+
+    def change(self) -> FormatChange:
+        borders = self.borders
+        return FormatChange(
+            **self.model_dump(exclude={"area", "borders"}),
+            borders=borders and BorderChange(frozenset(borders.edges), borders.line, borders.color),
+        )
 
 
 def workbook_router(desk: WorkbookDesk) -> APIRouter:
@@ -82,6 +116,10 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     @router.post("/api/workbook/sheets/{index}/clear")
     def clear(index: int, body: AreaRequest) -> dict:
         return asdict(desk.clear(index, _area(body.area)))
+
+    @router.post("/api/workbook/sheets/{index}/format")
+    def format_cells(index: int, body: FormatRequest) -> dict:
+        return asdict(desk.format(index, _area(body.area), body.change()))
 
     @router.post("/api/workbook/undo")
     def undo() -> dict:

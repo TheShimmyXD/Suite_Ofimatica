@@ -10,7 +10,11 @@ from domain.sheets.workbook import SheetInfo, Visibility, WorkbookInfo
 from services.ooxml.core_properties import read_saved_at
 from services.ooxml.package import Package, PackageError
 from services.ooxml.relations import Relation, parse_part, read_relations
-from services.ooxml.styles_reader import read_indexed_colors, read_styles
+from services.ooxml.styles_reader import (
+    read_indexed_colors,
+    read_number_formats,
+    read_styles,
+)
 from services.ooxml.theme_reader import read_theme
 from services.ooxml.xml_names import DOC_REL, MAIN, is_true, unescape
 
@@ -37,10 +41,10 @@ def read_workbook_info(package: Package) -> WorkbookInfo:
         )
     properties = root.find(f"{MAIN}workbookPr")
     uses_1904 = properties is not None and is_true(properties.get("date1904"))
-    styles, palette = _look(package, relations)
+    styles, palette, formats = _look(package, relations)
     links = root.findall(f"{MAIN}externalReferences/{MAIN}externalReference")
     saved_at = read_saved_at(package)
-    return WorkbookInfo(tuple(sheets), styles, uses_1904, saved_at, len(links), palette)
+    return WorkbookInfo(tuple(sheets), styles, uses_1904, saved_at, len(links), palette, formats)
 
 
 def read_shared_strings(package: Package) -> list[str]:
@@ -87,15 +91,17 @@ def styles_part(package: Package) -> str | None:
 
 def _look(
     package: Package, relations: dict[str, Relation]
-) -> tuple[tuple[CellStyle, ...], Palette]:
-    styles, indexed, theme = (CellStyle(),), (), ()
+) -> tuple[tuple[CellStyle, ...], Palette, dict[int, str]]:
+    styles, indexed, theme, formats = (CellStyle(),), (), (), {}
     if target := _target(relations, "styles"):
         root = parse_part(package, target)
         styles, indexed = read_styles(root), read_indexed_colors(root)
+        formats = read_number_formats(root)
     if target := _target(relations, "theme"):
         theme = read_theme(parse_part(package, target))
     # La tabla propia puede traer menos colores: el resto sigue siendo el de la norma.
-    return styles, Palette(theme or OFFICE_THEME, indexed + INDEXED[len(indexed) :])
+    palette = Palette(theme or OFFICE_THEME, indexed + INDEXED[len(indexed) :])
+    return styles, palette, formats
 
 
 def _target(relations: dict[str, Relation], kind: str) -> str | None:

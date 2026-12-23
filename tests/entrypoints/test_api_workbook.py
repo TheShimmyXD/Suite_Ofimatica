@@ -93,3 +93,19 @@ def test_drawings_and_their_images(client):
     assert (answer.headers["content-type"], answer.content[:4]) == ("image/png", b"\x89PNG")
     missing = client.get("/api/workbook/images", params={"part": "xl/workbook.xml"})
     assert missing.status_code == 400
+
+
+def test_format_changes_the_style_and_rejects_what_is_not_valid(client, tmp_path):
+    path = tmp_path / "formats.xlsx"
+    path.write_bytes((FIXTURES_DIR / "formats.xlsx").read_bytes())
+    client.post("/api/workbook/open", json={"path": str(path)})
+    url = "/api/workbook/sheets/0/format"
+    borders = {"edges": ["bottom"], "line": "double"}
+    edited = client.post(url, json={"area": "B2:C2", "bold": True, "borders": borders}).json()
+    assert (edited["sheets"], edited["resized"], edited["state"]["unsaved"]) == ([0], True, True)
+    cell = client.get("/api/workbook/sheets/0/cells", params={"area": "B2:B2"}).json()["cells"][0]
+    assert client.get("/api/workbook/styles").json()["styles"][cell["style"]]["bold"]
+
+    wrong = client.post(url, json={"area": "B2:C2", "fill": "rojo"})
+    assert (wrong.status_code, wrong.json()) == (400, {"detail": "El color no es válido."})
+    assert client.post(url, json={"area": "B2", "borders": {"edges": ["medio"]}}).status_code == 422

@@ -13,6 +13,7 @@ import uuid
 
 from paths import FIXTURES_DIR
 from tests.fixtures.drawn_book import drawn, png
+from tests.fixtures.formatted_book import formatted
 from tests.fixtures.styled_book import styled
 from tests.fixtures.xlsx_package import (
     DOC_REL,
@@ -401,6 +402,7 @@ BOOKS = {
     "activex": activex,
     "formulas": formulas,
     "styles": styled,
+    "formats": formatted,
     "drawings": drawn,
 }
 
