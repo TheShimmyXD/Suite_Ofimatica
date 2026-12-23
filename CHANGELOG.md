@@ -57,6 +57,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   dentro, F2 o un clic.
 
 ### Corregido
+- Rehacer un cambio sobre la primera celda de una fórmula compartida dejaba un libro que Excel no
+  abría.
+- Guardar sobre otro libro fallaba si el archivo abierto ya no existía.
 - El icono del tema claro muestra todos sus rayos.
 - Los tonos claros y oscuros de un color del tema salen idénticos a los de Excel.
 - Guardar una hoja en la que solo cambió el alto de una fila ya no falla.
