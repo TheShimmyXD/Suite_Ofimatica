@@ -1,6 +1,10 @@
 import type { BookView, EditState } from "../../api/types";
 import { Icon } from "../../shared/Icon";
+import { Menu } from "../../shared/Menu";
 import type { Theme } from "../../shared/theme/useTheme";
+import { RecentList } from "../files/RecentList";
+import { SaveMenu } from "../files/SaveMenu";
+import type { Files } from "../files/useFiles";
 
 interface Props {
   ready: boolean;
@@ -9,32 +13,70 @@ interface Props {
   /** Con el editor abierto: hay algo que guardar, y deshacer es del texto. */
   isTyping: boolean;
   theme: Theme;
+  files: Files;
   onOpen: () => void;
+  onOpenRecent: (path: string) => void;
+  onRestore: () => void;
   onSave: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleTheme: () => void;
 }
 
-export function Toolbar({ ready, book, state, isTyping, theme, ...on }: Props) {
+export function Toolbar({ ready, book, state, isTyping, theme, files, ...on }: Props) {
   const themeName = theme === "dark" ? "Tema claro" : "Tema oscuro";
   const unsaved = state.unsaved || isTyping;
   return (
     // Un clic en un botón no le quita el teclado a la hoja.
     <header className="toolbar" onMouseDown={(event) => event.preventDefault()}>
-      <button className="tool" disabled={!ready} onClick={on.onOpen}>
-        <Icon name="open" />
-        Abrir
-      </button>
-      <button
-        className="tool"
-        disabled={book === null || !unsaved}
-        title="Guardar (Ctrl+S)"
-        onClick={on.onSave}
-      >
-        <Icon name="save" />
-        Guardar
-      </button>
+      <span className="split">
+        <button className="tool" disabled={!ready} title="Abrir (Ctrl+O)" onClick={on.onOpen}>
+          <Icon name="open" />
+          Abrir
+        </button>
+        <Menu
+          name="Libros recientes"
+          className="chevron"
+          disabled={files.recent.length === 0}
+          face={<Icon name="chevron" />}
+        >
+          {(close) => (
+            <RecentList
+              recent={files.recent}
+              onChoose={(path) => {
+                close();
+                on.onOpenRecent(path);
+              }}
+            />
+          )}
+        </Menu>
+      </span>
+      <span className="split">
+        <button
+          className="tool"
+          disabled={book === null || !unsaved}
+          title="Guardar (Ctrl+S)"
+          onClick={on.onSave}
+        >
+          <Icon name="save" />
+          Guardar
+        </button>
+        <Menu
+          name="Más formas de guardar"
+          className="chevron"
+          disabled={book === null}
+          face={<Icon name="chevron" />}
+        >
+          {(close) => (
+            <SaveMenu
+              readBackup={files.readBackup}
+              onSaveAs={() => void files.saveAs()}
+              onRestore={on.onRestore}
+              close={close}
+            />
+          )}
+        </Menu>
+      </span>
       <span className="separator" />
       <button
         className="tool"

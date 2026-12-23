@@ -176,9 +176,25 @@ export function useWorkbook() {
     [session, inTurn, clearError],
   );
 
-  const open = useCallback(
-    (path: string) => command(async (api) => show(api, await workbookApi.open(api, path))),
+  /** Una pregunta que nadie hizo a mano: si sale bien, no quita el error que esté a la vista. */
+  const ask = useCallback(
+    async <T>(order: Order<T>): Promise<T | null> => session && inTurn(session, order),
+    [session, inTurn],
+  );
+
+  /** Pone en la pantalla el libro que abre esa orden. */
+  const load = useCallback(
+    (order: Order<BookView>) => command(async (api) => show(api, await order(api))),
     [command, show],
+  );
+  const open = useCallback((path: string) => load((api) => workbookApi.open(api, path)), [load]);
+  /** El mismo libro, que ahora se guarda en otro archivo. */
+  const rename = useCallback(
+    (found: BookView) => {
+      showBook(found);
+      showState(found.state);
+    },
+    [showBook, showState],
   );
 
   const choose = useCallback(
@@ -303,7 +319,11 @@ export function useWorkbook() {
     state,
     revision,
     error,
+    command,
+    ask,
+    load,
     open,
+    rename,
     choose,
     change,
     save,

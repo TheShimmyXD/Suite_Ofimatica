@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "La ventana principal usa lo básico de Tauri, la orden api_session de jacck_tauri el diálogo de Abrir y la pregunta al cerrar sin guardar.",
+  "description": "La ventana principal usa lo básico de Tauri, la orden api_session de jacck_tauri los diálogos de Abrir y Guardar como, y la pregunta al cerrar sin guardar.",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-destroy",
     "dialog:allow-open",
+    "dialog:allow-save",
     "dialog:allow-message"
   ]
 }

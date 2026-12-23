@@ -44,7 +44,12 @@ async function errorFor(response: Response): Promise<ApiError> {
   return new ApiError(`La API respondió con el código ${response.status}.`);
 }
 
-async function send(session: ApiSession, path: string, body?: unknown): Promise<Response> {
+async function send(
+  session: ApiSession,
+  path: string,
+  body?: unknown,
+  base = "/workbook",
+): Promise<Response> {
   if (session.port === null) {
     throw new ApiError(session.error ?? "La API de Python no está lista.");
   }
@@ -55,15 +60,21 @@ async function send(session: ApiSession, path: string, body?: unknown): Promise<
     init.method = "POST";
     init.body = JSON.stringify(body);
   }
-  const response = await fetch(`http://127.0.0.1:${session.port}/api/workbook${path}`, init);
+  const response = await fetch(`http://127.0.0.1:${session.port}/api${base}${path}`, init);
   if (!response.ok) {
     throw await errorFor(response);
   }
   return response;
 }
 
-async function request<T>(session: ApiSession, path: string, body?: unknown): Promise<T> {
-  return (await (await send(session, path, body)).json()) as T;
+/** Con body es un POST. base es la parte de la API; si no se dice, la del libro abierto. */
+export async function request<T>(
+  session: ApiSession,
+  path: string,
+  body?: unknown,
+  base?: string,
+): Promise<T> {
+  return (await (await send(session, path, body, base)).json()) as T;
 }
 
 const rangeName = (area: Area) =>

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { workbookApi } from "../../api/client";
+import { filesApi } from "../../api/files";
 import type { ApiSession, Edited, Lines } from "../../api/types";
 import type { CellEditing } from "./useCellEditing";
 import type { Workbook } from "./useWorkbook";
 
-/** Inserta y borra filas, columnas y hojas. En un libro grande tarda: solo va un cambio a la vez. */
+/** Los cambios del libro entero: filas, columnas, hojas y volver al respaldo. En un libro grande tarda: solo va un cambio a la vez. */
 export function useStructure(workbook: Workbook, editing: CellEditing) {
   const [isBusy, setBusy] = useState(false);
   // El estado llega con la pantalla; un segundo clic puede llegar antes.
@@ -46,5 +47,6 @@ export function useStructure(workbook: Workbook, editing: CellEditing) {
     /** Pone una hoja vacía antes de esa. */
     addSheet: (sheet: number) => void run((api) => workbookApi.addSheet(api, sheet)),
     removeSheet: (sheet: number) => void run((api) => workbookApi.removeSheet(api, sheet)),
+    restoreBackup: () => void run((api) => filesApi.restoreBackup(api, index)),
   };
 }

@@ -1,6 +1,10 @@
 import { message, open as askForFile } from "@tauri-apps/plugin-dialog";
 import { useEffect, useEffectEvent } from "react";
 import "./App.css";
+import "./features/files/files.css";
+import { RecoveryNotice } from "./features/files/RecoveryNotice";
+import { StartScreen } from "./features/files/StartScreen";
+import { useFiles } from "./features/files/useFiles";
 import { FormulaBar } from "./features/workbook/FormulaBar";
 import { FormatRibbon } from "./features/workbook/FormatRibbon";
 import { SheetGrid } from "./features/workbook/SheetGrid";
@@ -44,22 +48,35 @@ export default function App() {
     // Cerrar la pregunta sin responder es cancelar.
     return answer === LEAVING.yes ? workbook.save() : answer === LEAVING.no;
   };
-  useCloseGuard(mayLeave);
+  const files = useFiles(workbook, editing, mayLeave);
+  useCloseGuard(mayLeave, files.forgetChanges);
 
+  const openPath = async (path: string) => {
+    if (await mayLeave()) {
+      await workbook.open(path);
+    }
+  };
   const openFile = async () => {
     const path = await askForFile({ multiple: false, filters: BOOK_FILES });
-    if (path !== null && (await mayLeave())) {
-      await workbook.open(path);
+    if (path !== null) {
+      await openPath(path);
     }
   };
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    const key = event.key.toLowerCase();
+    if (key === "f12") {
+      event.preventDefault();
+      void files.saveAs();
+      return;
+    }
     if (!event.ctrlKey || event.altKey) {
       return;
     }
-    const key = event.key.toLowerCase();
     if (key === "s") {
-      void editing.save();
+      void (event.shiftKey ? files.saveAs() : editing.save());
+    } else if (key === "o" && !event.shiftKey) {
+      void openFile();
     } else if (editing.draft !== null) {
       // Con el editor abierto, Ctrl+Z y Ctrl+Y son del texto.
       return;
@@ -86,7 +103,10 @@ export default function App() {
         state={state}
         isTyping={editing.draft !== null}
         theme={theme}
+        files={files}
         onOpen={() => void openFile()}
+        onOpenRecent={(path) => void openPath(path)}
+        onRestore={structure.restoreBackup}
         onSave={() => void editing.save()}
         onUndo={() => void editing.undo()}
         onRedo={() => void editing.redo()}
@@ -94,6 +114,11 @@ export default function App() {
       />
       {sheet && <FormatRibbon formatting={formatting} />}
       {sheet && <FormulaBar editing={editing} />}
+      <RecoveryNotice
+        lost={files.lost}
+        onRecover={(lost) => void files.recover(lost)}
+        onDiscard={(lost) => void files.discard(lost)}
+      />
       {error !== null && (
         <p className="error" role="alert">
           {error}
@@ -114,7 +139,7 @@ export default function App() {
           onLines={structure.changeLines}
         />
       ) : (
-        <main className="empty">{ready ? "Abre un libro para empezar." : "Preparando…"}</main>
+        <StartScreen ready={ready} recent={files.recent} onChoose={(path) => void openPath(path)} />
       )}
       <StatusBar
         tabs={book?.tabs ?? []}

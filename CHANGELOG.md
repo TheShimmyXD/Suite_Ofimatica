@@ -33,8 +33,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Cuadro de nombres: lleva a una celda, un rango, otra hoja o un nombre del libro.
 - Zoom de 10 a 400 %, con botones, deslizador o Ctrl+rueda; cada hoja se abre con el guardado.
 - Textos con varios formatos en una misma celda.
+- Guardar como (Ctrl+Mayús+S o F12), y libros recientes en la flecha de Abrir y en la pantalla de inicio.
+- Copia de recuperación: si la suite se cierra de golpe, al reabrir ofrece lo que no se guardó.
+- Volver al respaldo, como un cambio que se puede deshacer y que no toca el disco hasta guardar.
 
 ### Corregido
+- El icono del tema claro muestra todos sus rayos.
 - Los tonos claros y oscuros de un color del tema salen idénticos a los de Excel.
 - Guardar una hoja en la que solo cambió el alto de una fila ya no falla.
 - Excel ya no pierde los espacios de los extremos en el resultado de una fórmula.

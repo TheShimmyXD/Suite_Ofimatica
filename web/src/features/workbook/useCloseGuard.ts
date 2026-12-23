@@ -2,9 +2,21 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useEffectEvent } from "react";
 import { runsInDesktop } from "../../api/session";
 
-/** Pregunta antes de cerrar la ventana. mayLeave devuelve false para dejarla abierta. */
-export function useCloseGuard(mayLeave: () => Promise<boolean>): void {
-  const ask = useEffectEvent(mayLeave);
+/**
+ * Pregunta antes de cerrar la ventana. mayLeave devuelve false para dejarla abierta; onLeave es
+ * lo último que se hace antes de cerrarla.
+ */
+export function useCloseGuard(
+  mayLeave: () => Promise<boolean>,
+  onLeave: () => Promise<unknown>,
+): void {
+  const ask = useEffectEvent(async () => {
+    const leaves = await mayLeave();
+    if (leaves) {
+      await onLeave();
+    }
+    return leaves;
+  });
   useEffect(() => {
     if (!runsInDesktop()) {
       return;
