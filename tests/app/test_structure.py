@@ -16,6 +16,7 @@ from domain.sheets.workbook import Visibility
 from paths import FIXTURES_DIR
 from services.files.workbook_files import read_workbook
 from tests.app.test_desk_editing import desk_for, shown, write
+from tests.fixtures.excel_copying import copying_summary
 from tests.fixtures.structure_summary import summary
 from tests.services.test_structure_lines import BANK, CASES, RX_ARRAY, SHEET_CASES, shift_of
 
@@ -186,3 +187,36 @@ def test_only_the_last_books_are_remembered(desk, monkeypatch):
         desk.undo()
     # Quedan dos inserciones por deshacer: la primera y lo escrito antes ya no se recuerdan.
     assert shown(desk, "H2") == "1"
+
+
+def test_cut_cells_come_back_and_can_be_redone(tmp_path):
+    path = tmp_path / "copying.xlsx"
+    path.write_bytes((FIXTURES_DIR / "copying.xlsx").read_bytes())
+    book = open_workbook(path)
+    book.recalculate()
+    before = copying_summary(book.current_package())
+    cut, change = structure.cut_cells(book, 0, Area.parse("A2:B3"), 1, Area.parse("F2:F9"))
+    assert (change.sheet, change.sheet_before) == (1, 0)
+    assert (str(change.area), str(change.area_before)) == ("F2:G3", "A2:B3")
+    assert cut.sheet(1).cell(2, 7).value == 20
+    after = copying_summary(cut.current_package())
+    back = structure.step_back(cut, change)
+    assert copying_summary(back.current_package()) == before
+    assert copying_summary(structure.step_forward(back, change).current_package()) == after
+
+
+def test_cutting_onto_itself_changes_nothing():
+    book = open_workbook(FIXTURES_DIR / "copying.xlsx")
+    assert structure.cut_cells(book, 0, Area.parse("A2"), 0, Area.parse("A2")) == (book, None)
+
+
+def test_what_does_not_fit_is_not_cut():
+    book = open_workbook(FIXTURES_DIR / "copying.xlsx")
+    with pytest.raises(EditError, match="no cabe"):
+        structure.cut_cells(book, 0, Area.parse("A2:B3"), 0, Area.parse("XFD1"))
+
+
+def test_the_row_of_a_wrapped_text_grows_where_it_lands():
+    book = open_workbook(FIXTURES_DIR / "copying.xlsx")
+    found, _ = structure.cut_cells(book, 0, Area.parse("G6"), 0, Area.parse("J20"))
+    assert found.sheet(0).row_formats[20].height > 15

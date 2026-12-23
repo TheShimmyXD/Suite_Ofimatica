@@ -7,7 +7,7 @@ filas, dos celdas de la misma regla pueden dejar de tener la misma: Excel parte 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from domain.formulas.moving import relative_key, relative_lines, shift_formula
@@ -34,26 +34,36 @@ def shift_rule(
 ) -> list[RulePart]:
     """Una regla de formato de la hoja que cambia. Ninguna parte es que se borró entera."""
     top, left = first_cell(areas)
-    groups: dict[tuple[str, ...], list[tuple[Area, tuple[int, int], list[str]]]] = {}
+    pieces = []
     for area in areas:
         for piece in _pieces(area, formulas, shift, top, left):
-            moved = shift.formatted_area(piece)
-            if moved is None:
-                continue
-            texts = _formulas_at(formulas, piece, moved, shift, sheet, top, left)
-            spot = (moved.top, moved.left)
-            key = tuple(relative_key(text, *spot) for text in texts)
-            groups.setdefault(key, []).append((moved, spot, texts))
+            if moved := shift.formatted_area(piece):
+                texts = _formulas_at(formulas, piece, moved, shift, sheet, top, left)
+                pieces.append((moved, texts))
+    return grouped_parts(pieces, lambda areas: _joined(areas, shift.by_columns))
+
+
+def grouped_parts(
+    pieces: Sequence[tuple[Area, list[str]]], join: Callable[[list[Area]], list[Area]]
+) -> list[RulePart]:
+    """
+    Los trozos de una regla, cada uno con sus fórmulas escritas para su primera celda, juntos los
+    que tienen la misma. join une los que quedan seguidos.
+    """
+    groups: dict[tuple[str, ...], list[tuple[Area, list[str]]]] = {}
+    for area, texts in pieces:
+        key = tuple(relative_key(text, area.top, area.left) for text in texts)
+        groups.setdefault(key, []).append((area, texts))
     found = []
-    for pieces in groups.values():
-        joined = _joined([area for area, _, _ in pieces], shift.by_columns)
+    for same in groups.values():
+        joined = join([area for area, _ in same])
         row, column = first_cell(joined)
-        _, spot, texts = pieces[0]
+        area, texts = same[0]
         try:
-            formed = [translate(text, row - spot[0], column - spot[1]) for text in texts]
+            formed = [translate(text, row - area.top, column - area.left) for text in texts]
         except ValueError:
             # Escrita para la primera celda se saldría de la hoja: cada trozo va por su cuenta.
-            found += [RulePart([area], texts) for area, _, texts in pieces]
+            found += [RulePart([area], texts) for area, texts in same]
             continue
         found.append(RulePart(joined, formed))
     return found

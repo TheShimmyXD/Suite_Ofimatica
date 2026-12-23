@@ -69,6 +69,14 @@ class Area:
             and other.left <= self.right
         )
 
+    def contains(self, other: Area) -> bool:
+        return (
+            self.top <= other.top
+            and self.left <= other.left
+            and other.bottom <= self.bottom
+            and other.right <= self.right
+        )
+
     def __str__(self) -> str:
         first = f"{column_letters(self.left)}{self.top}"
         last = f"{column_letters(self.right)}{self.bottom}"

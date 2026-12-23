@@ -7,12 +7,15 @@ from dataclasses import dataclass
 
 from app.workbooks import OpenWorkbook, WorkbookFileError
 from domain.sheets.editing import EditError
+from domain.sheets.formatting import grown_over_merged
 from domain.sheets.history import History
 from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
 from domain.sheets.shifting import Shift
 from domain.sheets.workbook import Visibility
 from services.ooxml.package import Package, PackageError
 from services.ooxml.structure import sheet_changes
+from services.ooxml.structure.cut_cells import has_whole_columns, has_whole_rows
+from services.ooxml.structure.cutting import cut_package
 from services.ooxml.structure.lines import shift_package
 from services.ooxml.structure.sheet_copy import duplicate
 from services.ooxml.structure.sheets import delete_sheet, insert_sheet
@@ -25,8 +28,7 @@ MAX_BOOKS = 50
 class StructureChange:
     """
     Un cambio del libro entero. before y after son los paquetes de los que se vuelve a leer;
-    sheet y area, lo que se muestra al hacerlo, y sheet_before, la hoja que se muestra al
-    deshacerlo.
+    sheet y area, lo que se muestra al hacerlo, y sheet_before y area_before, al deshacerlo.
     """
 
     sheet: int
@@ -34,6 +36,7 @@ class StructureChange:
     area: Area | None
     before: Package
     after: Package
+    area_before: Area | None = None
 
 
 def change_lines(
@@ -52,6 +55,34 @@ def change_lines(
     else:
         area = Area(shift.first, 1, shift.last, MAX_COLUMN)
     return _change(book, lambda package: shift_package(package, index, shift), index, index, area)
+
+
+def cut_cells(
+    book: OpenWorkbook, index: int, source: Area, to: int, target: Area
+) -> tuple[OpenWorkbook, StructureChange | None]:
+    """
+    El libro con las celdas de source, de la hoja index, en la hoja to desde la primera celda de
+    target. EditError si Excel no lo deja o la suite todavía no puede.
+    """
+    if not all(book.info.sheets[i].has_cells for i in (index, to)):
+        raise EditError("Una hoja de gráfico no tiene celdas.")
+    # Dentro de una combinada se pega desde su primera celda.
+    corner = grown_over_merged(
+        book.sheet(to), Area(target.top, target.left, target.top, target.left)
+    )
+    top = 1 if has_whole_columns(source) else corner.top
+    left = 1 if has_whole_rows(source) else corner.left
+    area = Area(top, left, top + source.bottom - source.top, left + source.right - source.left)
+    if area.bottom > MAX_ROW or area.right > MAX_COLUMN:
+        raise EditError("Lo cortado no cabe en la hoja desde esa celda.")
+    if index == to and area == source:
+        return book, None
+    found, change = _change(
+        book, lambda package: cut_package(package, index, source, to, (top, left)), to, index, area
+    )
+    change.area_before = source
+    found.fit_moved(to, area)
+    return found, change
 
 
 def add_sheet(book: OpenWorkbook, index: int) -> tuple[OpenWorkbook, StructureChange]:

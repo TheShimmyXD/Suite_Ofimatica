@@ -146,6 +146,10 @@ class OpenWorkbook:
         """Copia la primera fila (is_down) o columna de un rango en las demás."""
         return repeat_first(self._content, index, area, is_down=is_down)
 
+    def fit_moved(self, index: int, area: Area) -> None:
+        """Mide otra vez las filas a las que llegaron celdas que cambian su alto."""
+        self._content.fit_moved(index, area)
+
     def filtered_areas(self, index: int) -> list[Area]:
         """Los rangos de una hoja con un filtro que esconde alguna fila."""
         return filtered_areas(self._content, index)

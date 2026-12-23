@@ -46,7 +46,7 @@ def change_sheet(
     package: Package, part: str, change: Change, sheet_name: str, tables: Sequence[str]
 ) -> None:
     """Las fórmulas de una hoja y de sus tablas. sheet_name y tables, como en change_other_sheets."""
-    if _mentions(package.parts[part].data, sheet_name, tables):
+    if mentions(package.parts[part].data, sheet_name, tables):
         tree = tree_of(package, part)
         data = tree.root.find("sheetData")
         if data is not None:
@@ -101,7 +101,8 @@ def _at(change: ChangeAt, home: str) -> Change:
     return lambda text: change(text, home)
 
 
-def _mentions(data: bytes, sheet: str, tables: Sequence[str]) -> bool:
+def mentions(data: bytes, sheet: str, tables: Sequence[str]) -> bool:
+    """Si la parte puede nombrar esa hoja o alguna de esas tablas."""
     # Una letra puede venir como &#243;, y un apóstrofo va doble en el nombre de una hoja.
     text = unescape(data.decode("utf-8", "ignore")).casefold()
     # Una hoja va seguida de ! o, si es la primera de varias, de dos puntos.

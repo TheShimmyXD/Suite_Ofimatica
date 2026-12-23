@@ -238,6 +238,20 @@ class BookContent:
                 self._set_height(index, row, height)
         return old
 
+    def fit_moved(self, index: int, area: Area) -> None:
+        """
+        Ajusta las filas de un área a la que llegaron celdas de otro sitio: las que traen un texto
+        ajustado o una letra que no es la normal.
+        """
+        sheet, styles = self.sheet(index), self.info.styles
+        cells = {(row, column): cell for row, column, cell in sheet.cells_in(area)}
+        rows = {
+            row
+            for row, column in cells
+            if styles[sheet.style_at(row, column)].font != styles[0].font
+        }
+        self.refit(index, sorted(rows | {*self.fitting_rows(sheet, cells)}))
+
     def fitting_rows(self, sheet: Sheet, cells: Cells) -> list[int]:
         """Las filas de esas celdas a las que Excel les mediría el alto otra vez."""
         styles = self.info.styles

@@ -306,23 +306,23 @@ def shift_columns_look(columns: Node, shift: Shift) -> bool:
         first, last = int(column.get("min")), int(column.get("max"))
         if shift.deletes or first >= shift.first or last < shift.first - 1:
             moved = shift.span(first, last)
-            columns.replace(column, [] if moved is None else [_with_span(column, *moved)])
+            columns.replace(column, [] if moved is None else [with_span(column, *moved)])
             continue
         end = min(last + shift.count, MAX_COLUMN)
         if not is_true(column.get("hidden")):
-            columns.replace(column, [_with_span(column, first, end)])
+            columns.replace(column, [with_span(column, first, end)])
             continue
         # La nueva no sale oculta.
-        shown = _with_span(column, shift.first, min(shift.last, MAX_COLUMN))
+        shown = with_span(column, shift.first, min(shift.last, MAX_COLUMN))
         shown.set("hidden", None)
-        pieces = [_with_span(column, first, shift.first - 1), shown]
+        pieces = [with_span(column, first, shift.first - 1), shown]
         if last >= shift.first and shift.last < end:
-            pieces.append(_with_span(column, shift.last + 1, end))
+            pieces.append(with_span(column, shift.last + 1, end))
         columns.replace(column, pieces)
     return not columns.children
 
 
-def _with_span(column: Node, first: int, last: int) -> Node:
+def with_span(column: Node, first: int, last: int) -> Node:
     found = column.copy()
     found.set("min", str(first))
     found.set("max", str(last))

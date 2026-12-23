@@ -26,6 +26,9 @@ _ANCHORS = frozenset(("twoCellAnchor", "oneCellAnchor"))
 _VML_FORMULAS = frozenset(("FmlaLink", "FmlaRange", "FmlaTxbx", "FmlaPict", "FmlaGroup"))
 _RX_SHAPE = re.compile(r"_x0000_s(\d+)")
 
+# A qué fila y columna va una celda; None si no queda.
+Place = Callable[[int, int], tuple[int, int] | None]
+
 
 class Placement(Enum):
     """Qué hace un objeto cuando cambian las celdas que tiene debajo."""
@@ -191,24 +194,42 @@ def shift_boxes(root: Node, ruler: Ruler, controls: Mapping[str, Placement]) -> 
             continue
         anchor, row, column = (data.find(name) for name in ("Anchor", "Row", "Column"))
         if data.get("ObjectType") == "Note" and row is not None and column is not None:
-            old = (int(row.text) + 1, int(column.text) + 1)
-            place = shift.place(*old)
-            if place is None:
+            if not _carry_note(data, shift.place):
                 root.remove(shape)
-                continue
-            row.text, column.text = str(place[0] - 1), str(place[1] - 1)
-            # La caja va con su celda y no cambia de tamaño.
-            moved = [new - before for new, before in zip(place, old, strict=True)]
-            if anchor is not None:
-                numbers = _numbers(anchor)
-                for index, (step, size) in enumerate(((1, MAX_COLUMN), (0, MAX_ROW)) * 2):
-                    line = numbers[2 * index] + moved[step]
-                    numbers[2 * index] = min(max(0, line), size - 1)
-                anchor.text = ", ".join(map(str, numbers))
         elif anchor is not None:
             number = _RX_SHAPE.fullmatch(shape.get("id"))
             placement = controls.get(number[1] if number else "") or _written_placement(data)
             _shift_box(anchor, ruler, placement)
+
+
+def move_notes(root: Node, place: Place) -> None:
+    """Lleva la caja de cada nota con su celda, y quita la de la que se queda sin sitio."""
+    for shape in root.children:
+        data = next((node for node in shape.walk() if node.local == "ClientData"), None)
+        if data is None or data.get("ObjectType") != "Note":
+            continue
+        if None not in (data.find("Row"), data.find("Column")) and not _carry_note(data, place):
+            root.remove(shape)
+
+
+def _carry_note(data: Node, place: Place) -> bool:
+    """La caja va con su celda y no cambia de tamaño. False si la celda no quedó."""
+    anchor, row, column = (data.find(name) for name in ("Anchor", "Row", "Column"))
+    old = (int(row.text) + 1, int(column.text) + 1)
+    new = place(*old)
+    if new is None:
+        return False
+    if new == old:
+        return True
+    row.text, column.text = str(new[0] - 1), str(new[1] - 1)
+    moved = [now - before for now, before in zip(new, old, strict=True)]
+    if anchor is not None:
+        numbers = _numbers(anchor)
+        for index, (step, size) in enumerate(((1, MAX_COLUMN), (0, MAX_ROW)) * 2):
+            line = numbers[2 * index] + moved[step]
+            numbers[2 * index] = min(max(0, line), size - 1)
+        anchor.text = ", ".join(map(str, numbers))
+    return True
 
 
 def _written_placement(data: Node) -> Placement:

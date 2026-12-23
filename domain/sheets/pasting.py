@@ -257,7 +257,7 @@ def _merged(
     inner = [
         found
         for area in copied.sheet.merged_in(copied.area)
-        if not (_has_whole_lines(copied.area) and not _contains(copied.area, area))
+        if not (_has_whole_lines(copied.area) and not copied.area.contains(area))
         and (found := _in_block(area, copied, block))
         and (found.top, found.left) != (found.bottom, found.right)
     ]
@@ -272,7 +272,7 @@ def _merged(
             raise EditError("Para pegar ahí, las combinadas deben tener el mismo tamaño.")
         return list(sheet.merged)
     whole = _around(tiles)
-    if any(not _contains(whole, area) for area in touched):
+    if any(not whole.contains(area) for area in touched):
         raise EditError("No se puede pegar sobre una parte de una celda combinada.")
     return [area for area in sheet.merged if area not in touched] + new
 
@@ -296,7 +296,7 @@ def _cut_by_lines(copied: Copied, block: _Block) -> list[Area]:
     """
     if not _has_whole_lines(copied.area):
         return []
-    cut = [a for a in copied.sheet.merged_in(copied.area) if not _contains(copied.area, a)]
+    cut = [a for a in copied.sheet.merged_in(copied.area) if not copied.area.contains(a)]
     return [found for area in cut if (found := _in_block(area, copied, block))]
 
 
@@ -307,18 +307,9 @@ def _has_whole_lines(area: Area) -> bool:
 def _check_blocks(sheet: Sheet, tiles: list[Area]) -> None:
     whole = _around(tiles)
     for area in blocks_of(sheet):
-        if any(area.overlaps(tile) for tile in tiles) and not _contains(whole, area):
+        if any(area.overlaps(tile) for tile in tiles) and not whole.contains(area):
             raise EditError(f"No se puede cambiar parte de la matriz {area}.")
 
 
 def _around(tiles: list[Area]) -> Area:
     return Area(tiles[0].top, tiles[0].left, tiles[-1].bottom, tiles[-1].right)
-
-
-def _contains(outer: Area, inner: Area) -> bool:
-    return (
-        outer.top <= inner.top
-        and outer.left <= inner.left
-        and inner.bottom <= outer.bottom
-        and inner.right <= outer.right
-    )

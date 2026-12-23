@@ -1,4 +1,4 @@
-"""Las fórmulas tras copiar, trasponer y cortar, contra lo que dejó Excel (excel_copying.json)."""
+"""Las fórmulas tras copiar y trasponer, contra lo que dejó Excel (excel_copying.json)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from functools import cache
 
 import pytest
 
-from domain.formulas.cutting import Cut, cut_formula
 from domain.formulas.translate import Turn, copy_formula, turn_formula
 from domain.sheets.editing import own_formula
 from domain.sheets.references import MAX_ROW, Area, column_letters, parse_cell
@@ -24,9 +23,8 @@ from tests.fixtures.excel_copying import BANK, BOOKS
 
 BANKED = json.loads(BANK.read_text("utf-8"))
 Formulas = dict[tuple[str, int, int], str]
-# Lo que no es una sola copia o un solo corte de fórmulas normales.
+# Una sola copia de fórmulas normales.
 RX_COPY = re.compile(r"(\S+) > (\S+?)(?: > (formulas|trasponer|formulas trasponer))?")
-RX_CUT = re.compile(r"(\S+) x (\S+)")
 RX_WHOLE = re.compile(r"[A-Z]+:[A-Z]+|\d+:\d+")
 
 
@@ -101,34 +99,6 @@ def test_copied_formula_is_as_in_excel(name: str, case: str) -> None:
         where == sheet and source.overlaps(Area(row, column, row, column))
         for where, row, column in formulas
     )
-
-
-@pytest.mark.parametrize(("name", "case"), cases(RX_CUT))
-def test_cut_formula_is_as_in_excel(name: str, case: str) -> None:
-    source_text, target_text = RX_CUT.fullmatch(case).groups()
-    (sheet, source), (other, target) = place(source_text), place(target_text)
-    if case in ("B3:D8 x J3", "B3 x J3"):
-        pytest.skip("las tablas no se mueven con esto")
-    if name == "copying" and target.overlaps(Area(2, 7, 3, 8)) and source != Area(2, 7, 3, 8):
-        # Se pega en la primera celda de la combinada.
-        target = Area(2, 7, 2, 7)
-    if case == "G2:H3 x G3":
-        target = Area(2, 7, 2, 7)
-    cut = Cut(source, sheet, target.top, target.left, other)
-    formulas, names = book(name)
-    new = {}
-    for (where, row, column), text in formulas.items():
-        is_cut = where == sheet and source.overlaps(Area(row, column, row, column))
-        if where == other and not is_cut and cut.target.overlaps(Area(row, column, row, column)):
-            continue
-        spot = (other, row + cut.rows, column + cut.columns) if is_cut else (where, row, column)
-        new[spot] = cut_formula(text, cut, where, is_cut)
-    wanted = {**formulas, **in_excel(BANKED[name][case])}
-    wanted = {spot: plain(text) for spot, text in wanted.items() if text is not None}
-    assert {spot: plain(text) for spot, text in new.items()} == wanted
-    for key, text in names.items():
-        found = BANKED[name][case].get(f"nombre {key}", text)
-        assert plain(cut_formula(text, cut, None)) == plain(found), key
 
 
 def plain(text: str) -> str:

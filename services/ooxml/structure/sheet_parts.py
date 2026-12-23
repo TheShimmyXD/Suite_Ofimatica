@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from uuid import NAMESPACE_OID, uuid5
 
 from domain.formulas.moving import shift_formula
@@ -13,7 +14,7 @@ from services.ooxml.structure.sheet_cells import Change
 from services.ooxml.xml_tree import Node
 
 # Los hijos de la hoja que no nombran celdas, o que se corren en otro archivo de esta carpeta.
-_WITHOUT_PLACES = frozenset(
+WITHOUT_PLACES = frozenset(
     ("sheetPr", "sheetFormatPr", "cols", "sheetData", "sheetCalcPr", "sheetProtection")
     + ("phoneticPr", "printOptions", "pageMargins", "pageSetup", "headerFooter")
     + ("customProperties", "drawing", "legacyDrawing", "legacyDrawingHF", "picture")
@@ -29,22 +30,25 @@ _UNKNOWN = {
 }
 _FORMULA_TAGS = frozenset(("formula", "formula1", "formula2"))
 
+# En qué trozos queda una regla, de dónde se aplica y sus fórmulas.
+Split = Callable[[Sequence[Area], Sequence[str]], list[RulePart]]
+
 
 def shift_parts(root: Node, shift: Shift, sheet: str) -> None:
     """Corre todo lo de la hoja menos celdas, columnas, controles y tablas."""
     for part in root.children:
         name = part.local
-        if name in _WITHOUT_PLACES:
+        if name in WITHOUT_PLACES:
             continue
         if name == "conditionalFormatting":
             root.replace(part, _shift_rules(part, shift, sheet))
         elif name == "extLst":
             _shift_extensions(root, part, shift, sheet)
-        elif name in _SHIFTERS:
-            if _SHIFTERS[name](part, shift, sheet):
+        elif name in SHIFTERS:
+            if SHIFTERS[name](part, shift, sheet):
                 root.remove(part)
         else:
-            raise EditError(_not_yet(name))
+            raise EditError(not_yet(name))
 
 
 def change_sheet_formulas(root: Node, change: Change) -> None:
@@ -72,7 +76,8 @@ def is_formula(node: Node) -> bool:
     return node.local == "f" or (node.local in _FORMULA_TAGS and not node.children)
 
 
-def _not_yet(name: str) -> str:
+def not_yet(name: str) -> str:
+    """Por qué no se puede cambiar una hoja que tiene ese elemento."""
     what = _UNKNOWN.get(name, f"algo que la suite no conoce ({name})")
     return f"La hoja tiene {what}, que todavía no se puede correr."
 
@@ -189,27 +194,38 @@ def _shift_breaks(part: Node, shift: Shift, _: str) -> bool:
 
 def _shift_validations(part: Node, shift: Shift, sheet: str) -> bool:
     for item in part.children:
-        areas, formulas = _areas(_place(item)), [n for n in item.walk() if is_formula(n)]
+        areas, formulas = areas_of(item), [n for n in item.walk() if is_formula(n)]
         moved = shift_validation(areas, [node.text for node in formulas], shift, sheet)
         if moved is None:
             part.remove(item)
         else:
-            _write_part(item, formulas, moved)
+            write_part(item, formulas, moved)
     return is_left_empty(part)
 
 
 def _shift_rules(block: Node, shift: Shift, sheet: str) -> list[Node]:
-    """Los bloques que quedan de uno: las reglas que siguen cubriendo lo mismo van juntas."""
-    areas = _areas(_place(block))
+    return split_block(
+        block,
+        lambda areas, texts: shift_rule(areas, texts, shift, sheet),
+        lambda text: shift_formula(text, shift, sheet, sheet),
+    )
+
+
+def split_block(block: Node, split: Split, change: Change) -> list[Node]:
+    """
+    Los bloques que quedan de uno: las reglas que siguen cubriendo lo mismo van juntas. split dice
+    en qué trozos queda cada regla; change es para las demás fórmulas, como el límite de una barra.
+    """
+    areas = areas_of(block)
     blocks: dict[tuple[Area, ...], list[Node]] = {}
     for rule in [child for child in block.children if child.local == "cfRule"]:
         texts = [node.text for node in rule.children if is_formula(node)]
-        for number, part in enumerate(shift_rule(areas, texts, shift, sheet)):
+        for number, part in enumerate(split(areas, texts)):
             new = rule.copy()
             own = [node for node in new.children if is_formula(node)]
             for node in new.walk():
                 if not any(node is one for one in own):
-                    change_node(node, lambda text: shift_formula(text, shift, sheet, sheet))
+                    change_node(node, change)
             for node, text in zip(own, part.formulas, strict=True):
                 if node.text != text:
                     node.text = text
@@ -228,7 +244,8 @@ def _shift_rules(block: Node, shift: Shift, sheet: str) -> list[Node]:
     return found
 
 
-def _write_part(node: Node, formulas: list[Node], part: RulePart) -> None:
+def write_part(node: Node, formulas: list[Node], part: RulePart) -> None:
+    """Pone en una validación sus fórmulas y dónde se aplica."""
     for formula, text in zip(formulas, part.formulas, strict=True):
         if formula.text != text:
             formula.text = text
@@ -244,7 +261,7 @@ def _shift_extensions(root: Node, part: Node, shift: Shift, sheet: str) -> None:
             elif content.local == "dataValidations":
                 _shift_validations(content, shift, sheet)
             elif any(n.local in ("f", "sqref") or n.get("ref") for n in content.walk()):
-                raise EditError(_not_yet(content.local))
+                raise EditError(not_yet(content.local))
             else:
                 continue
             if not content.children:
@@ -255,10 +272,10 @@ def _shift_extensions(root: Node, part: Node, shift: Shift, sheet: str) -> None:
         root.remove(part)
 
 
-def _place(node: Node) -> str:
+def areas_of(node: Node) -> list[Area]:
     """Dónde se aplica: en un atributo o, en x14, en un elemento de dentro."""
     inside = node.find("sqref")
-    return node.get("sqref") if inside is None else inside.text
+    return _areas(node.get("sqref") if inside is None else inside.text)
 
 
 def _set_place(node: Node, areas: list[Area] | tuple[Area, ...]) -> None:
@@ -284,7 +301,7 @@ def is_left_empty(part: Node) -> bool:
     return not part.children
 
 
-_SHIFTERS = {
+SHIFTERS = {
     "dimension": _shift_dimension,
     "sheetViews": _shift_views,
     "autoFilter": _shift_filter,

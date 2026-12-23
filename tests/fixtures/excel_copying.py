@@ -123,6 +123,23 @@ _COLUMNS += [
     "Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!K1 = =SUM(Tabla1[Item]) ;; Hoja2!J1:K1 rellena Hoja2!G1:K1",
 ]  # fmt: skip
 _LINES += ["A1:A5 filtra >25 ;; B4:B5 derecha"]
+# Cortes sobre reglas, validaciones, notas, enlaces, combinadas y tablas, medidos al programarlos.
+_MOVED = [
+    "B3 x J3", "B3 x B2", "B2 x B5", "B3 x A8", "D3 x A3", "D3 x A5", "D11 x A3", "J1 x B2", "J1 x B3", "D3 x B2", "A10 x A3", "A5 x B2", "B5 x A3",
+    "J1:J2 x B2", "J1:K1 x A3", "Hoja2!B2:C5 x A2", "Hoja2!B2 x A3", "A2:A4 x G2", "A2:B2 x G2", "A2:A3 x G2", "A2:B3 x F2", "A2:C4 x F1",
+    "D11 x D10", "A2 x D11", "J1 x D11", "J1:J2 x D10", "G6 x J10", "G6 x A2", "A2 x G6", "A5:B5 x Hoja2!F5", "10:10 x 30:30", "A:A x B:B",
+    "D10 x A2", "A1:H6 x A3",
+]  # fmt: skip
+_MOVED_PARTS = [
+    "B6 x D12", "D12 x B6", "B2:C6 x Hoja2!J20", "B6 x Hoja2!J20", "J1 x B6", "J1:J2 x B6", "B4 x J20", "C4 x C9", "C9 x J9", "B2:C6 x B4",
+    "J1 x B17", "Hoja2!J1:J2 x B6", "Hoja2!J1 x B6", "Hoja2!A1:A2 x B4", "Hoja2!C1 x B6", "D:D x J:J", "6:6 x 30:30", "F20 = 5 ;; F20 x J20",
+    "J20 = 5 ;; J20 x F20", "D5 x J5", "D4:D9 x J4", "D4:D6 x J4", "E4 x E12", "A1:C1 x A20", "B3:D9 x J3", "B3:D9 x Hoja2!J3", "B22:B24 x J22",
+    "B4:B9 x C4",
+]  # fmt: skip
+_MOVED_TABLES = [
+    "C5 x B5", "B8:D8 x J8", "J3:L8 x B3", "J5 x B3", "B3:D7 x J3", "B2:E9 x J2", "B3:D8 x Hoja2!J3", "B3:D8 x C4", "B3:D8 x B5", "D3 x D12",
+    "J8 x C8",
+]  # fmt: skip
 _OTHERS = {
     "structure": [
         "B2 > J20",
@@ -130,11 +147,22 @@ _OTHERS = {
         "B2:C6 x J20",
         "B2:C6 > J20 > formatos",
         "B2:C6 > J20 > valores",
+        *_MOVED_PARTS,
     ]
 }
 BOOKS: dict[str, list[str]] = {
-    "copying": [*_COPIES, *_SPECIAL, *_CUTS, *_ARRAYS, *_FILLS, *_DOUBTS, *_PLACES, *_LINES],
-    "table": [*_TABLE, *_COLUMNS],
+    "copying": [
+        *_COPIES,
+        *_SPECIAL,
+        *_CUTS,
+        *_ARRAYS,
+        *_FILLS,
+        *_DOUBTS,
+        *_PLACES,
+        *_LINES,
+        *_MOVED,
+    ],
+    "table": [*_TABLE, *_COLUMNS, *_MOVED_TABLES],
     **_OTHERS,
 }
 
