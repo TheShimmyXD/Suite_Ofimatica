@@ -319,3 +319,17 @@ def test_save_as_respects_a_read_only_book(start, book, tmp_path):
     with pytest.raises(WorkbookFileError, match="solo lectura"):
         session.files.save_as(other)
     assert other.read_bytes() == old
+
+
+@pytest.mark.parametrize("without_file", ["new", "deleted"])
+def test_a_book_without_file_can_replace_another_one(start, book, tmp_path, without_file):
+    target = shutil.copyfile(FIXTURES_DIR / "cells.xlsx", tmp_path / "viejo.xlsx")
+    session = start()
+    if without_file == "new":
+        session.files.new()
+    else:
+        session.files.open(book)
+        book.unlink()
+    session.write("encima")
+    session.files.save_as(target)
+    assert open_workbook(target).sheet(0).cell(9, 1).value == "encima"

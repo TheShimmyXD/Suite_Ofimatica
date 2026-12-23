@@ -17,6 +17,7 @@ from domain.sheets.editing import (
     rejoin_groups,
     set_cell,
     shared_group,
+    split_group,
 )
 from domain.sheets.fonts import measure
 from domain.sheets.formatting import Styles
@@ -289,14 +290,19 @@ class BookContent:
             self.set_merged(index, snapshot.merged)
         for row, height in snapshot.heights.items():
             self._set_height(index, row, height)
-        olds = {spot: sheet.cell(*spot) for spot in cells}
+        olds: Cells = {}
         for (row, column), cell in cells.items():
             now = independent(sheet, row, column)
+            olds.setdefault((row, column), sheet.cell(row, column))
             if has_same_content(now, cell):
                 # Solo cambió el formato: la fórmula sigue en su grupo y con su resultado de hoy.
                 cell = cell and replace(sheet.cell(row, column) or cell, style=cell.style)
             else:
                 self.unsent.add((index, row, column))
+                # Las que tomaban de ella su fórmula la perderían, y Excel no abriría el libro.
+                for spot, old in shared_group(sheet, row, column).items():
+                    olds.setdefault(spot, old)
+                split_group(sheet, row, column)
             if cell is None:
                 sheet.rows.get(row, {}).pop(column, None)
             else:

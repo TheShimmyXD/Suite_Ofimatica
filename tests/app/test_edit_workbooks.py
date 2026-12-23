@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 
 import pytest
 from openpyxl.formula.translate import Translator
@@ -130,3 +131,16 @@ def test_shared_formulas_translate_like_openpyxl(source):
                 theirs = Translator(f"={text}", origin).translate_formula(spot)
                 wrong += f"={translate(text, row - top, column - left)}" != theirs
     assert wrong == 0, f"{wrong} fórmulas traducidas distinto"
+
+
+def test_redoing_over_the_first_cell_of_a_shared_formula_keeps_the_others(tmp_path):
+    book = open_workbook(shutil.copy(FIXTURES_DIR / "cells.xlsx", tmp_path / "libro.xlsx"))
+    change = book.change_cells(0, {(2, 3): (5.0, None)})
+    edited = book.current_package().parts
+    book.put_back(0, change.before)
+    assert not book.has_changes
+    book.put_back(0, change.after)
+    assert book.current_package().parts == edited
+    assert book.sheet(0).cell(3, 3).formula == Formula("B3*2")
+    book.put_back(0, change.before)
+    assert not book.has_changes

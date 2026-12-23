@@ -267,7 +267,7 @@ class OpenWorkbook:
         """
         named = named_for(self._content.package, target)
         if overwrite and named == target and target.exists():
-            if target.samefile(self.path):
+            if self.path.exists() and target.samefile(self.path):
                 self.save()
                 return
             package = self._patched(target)

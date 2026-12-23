@@ -46,7 +46,7 @@ def set_cell(
         raise EditError("Todavía no se puede cambiar una fórmula matricial; sí borrarla.")
     # Solo la primera celda del grupo trae el texto: sin ella, las demás lo perderían.
     if formula is not None and formula.kind is FormulaKind.SHARED and formula.text:
-        changed |= _split_group(sheet, row, column, formula)
+        changed |= split_group(sheet, row, column)
     if style is None:
         style = sheet.style_at(row, column)
     if isinstance(content, Formula):
@@ -192,9 +192,13 @@ def _is_number(content: object) -> bool:
     return isinstance(content, int | float) and not isinstance(content, bool)
 
 
-def _split_group(sheet: Sheet, row: int, column: int, master: Formula) -> set[tuple[int, int]]:
-    """Da a cada celda del grupo su propia fórmula. Los valores no cambian."""
-    changes = {}
+def split_group(sheet: Sheet, row: int, column: int) -> set[tuple[int, int]]:
+    """
+    Da su propia fórmula a las celdas que dependen de esta, si guarda el texto de un grupo
+    compartido. Los valores no cambian.
+    """
+    changes, cell = {}, sheet.cell(row, column)
+    master = cell.formula if cell else None
     for (other_row, other_column), cell in shared_group(sheet, row, column).items():
         if (other_row, other_column) == (row, column):
             continue
