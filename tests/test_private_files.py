@@ -11,6 +11,8 @@ from paths import FIXTURES_DIR, OUTPUT_DIR, ROOT, SAMPLES_DIR
 
 def is_ignored(path) -> bool:
     """True si Git ignora la ruta. El archivo no tiene que existir."""
+    # En un segundo arbol de Git estas carpetas son enlaces: Git no entra, y cuenta el enlace.
+    path = next((parent for parent in path.parents if parent.is_symlink()), path)
     result = subprocess.run(
         ["git", "check-ignore", "--quiet", "--no-index", str(path)], cwd=ROOT, check=False
     )
