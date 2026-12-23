@@ -25,6 +25,12 @@ export interface Ground {
 
 export const selectionAt = (cell: Cell): Selection => ({ anchor: cell, corner: cell });
 
+/** Un área como si se hubiera elegido desde su primera celda. */
+export const areaSelection = ({ top, left, bottom, right }: Area): Selection => ({
+  anchor: { row: top, column: left },
+  corner: { row: bottom, column: right },
+});
+
 /** La hoja con las filas y columnas que hagan falta para mostrar lo elegido. */
 export function reaching(ground: Ground, { anchor, corner, whole }: Selection): Ground {
   // Una columna entera llega hasta el final: no obliga a ofrecer todas las filas.
@@ -94,6 +100,44 @@ export function moved(ground: Ground, from: Cell, down: number, right: number): 
   };
 }
 
+/** Lo que mueve una tecla: unos pasos, o al principio de la fila o de la hoja. */
+export type Movement =
+  /** extend lleva el rango en vez de mover la celda activa. */
+  | { do: "move"; down: number; right: number; extend: boolean }
+  /** Ctrl con una flecha: hasta el borde de los datos. */
+  | { do: "jump"; down: number; right: number; extend: boolean }
+  | { do: "home"; extend: boolean; toTop: boolean };
+
+/** Lo elegido tras moverse. El borde de un salto lo dice el Python: ahí se usa reached. */
+export function movedBy(
+  ground: Ground,
+  now: Selection,
+  by: Exclude<Movement, { do: "jump" }>,
+): Selection {
+  const active = activeCell(ground.merged, now);
+  if (by.do === "home") {
+    return reached(now, { row: by.toTop ? 1 : active.row, column: 1 }, by.extend);
+  }
+  const from = by.extend ? now.corner : active;
+  return reached(now, moved(ground, from, by.down, by.right), by.extend);
+}
+
+/** Lo elegido al llegar a una celda; con extend, el rango que ya había, hasta ella. */
+export const reached = (now: Selection, cell: Cell, extend: boolean): Selection =>
+  extend ? { anchor: now.anchor, corner: cell } : selectionAt(cell);
+
+/** Ctrl+Espacio y Mayús+Espacio: las columnas o las filas enteras de lo elegido. */
+export function widened(merged: Area[], now: Selection, byColumns: boolean): Selection {
+  const { top, left, bottom, right } = rangeOf(merged, now);
+  return byColumns
+    ? { anchor: { row: 1, column: left }, corner: { row: MOST_ROWS, column: right }, whole: true }
+    : {
+        anchor: { row: top, column: 1 },
+        corner: { row: bottom, column: MOST_COLUMNS },
+        whole: true,
+      };
+}
+
 function step(axis: Axis, from: number, first: number, last: number, by: number): number {
   if (by === 0) {
     return from;
@@ -142,7 +186,7 @@ export function linesAt(ground: Ground, selection: Selection, hit: Hit): Lines |
     : { first: line, count: 1, by_columns };
 }
 
-const same = (one: Area, other: Area) =>
+export const same = (one: Area, other: Area) =>
   one.top === other.top &&
   one.left === other.left &&
   one.bottom === other.bottom &&

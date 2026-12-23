@@ -16,3 +16,13 @@ export function cellName(row: number, column: number): string {
 export function columnNumber(letters: string): number {
   return [...letters.toUpperCase()].reduce((sum, one) => sum * 26 + one.charCodeAt(0) - 64, 0);
 }
+
+// Lo que se confunde con una celda o con una fila y columna, y lo que no es solo letras y números.
+const PLAIN_SHEET = /^[\p{L}_][\p{L}\d_.]*$/u;
+const LIKE_CELL = /^([A-Z]{1,3}\d+|[RLFC]\d*([RLFC]\d*)?)$/i;
+
+/** Lo que va delante de una celda de esa hoja: 'Mi hoja'! Ante la duda, con comillas. */
+export function sheetPrefix(name: string): string {
+  const isPlain = PLAIN_SHEET.test(name) && !LIKE_CELL.test(name);
+  return isPlain ? `${name}!` : `'${name.replaceAll("'", "''")}'!`;
+}

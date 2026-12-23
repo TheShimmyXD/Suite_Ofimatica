@@ -19,10 +19,12 @@ from services.ooxml.workbook_reader import FILTER_NAME
 class FunctionView:
     """
     forms son las maneras de escribirla, con los argumentos que se pueden dejar entre corchetes.
-    older: hay otra más nueva y va al final. calculated es False si solo la calcula Excel.
+    english es como la muestra la ventana en una fórmula ya escrita. older: hay otra más nueva y
+    va al final. calculated es False si solo la calcula Excel.
     """
 
     name: str
+    english: str
     forms: tuple[tuple[str, ...], ...]
     older: bool
     calculated: bool
@@ -73,7 +75,13 @@ def _functions() -> tuple[FunctionView, ...]:
     # Saber qué calcula el motor cuesta: se le pregunta una sola vez.
     check = SupportCheck()
     return tuple(
-        FunctionView(item.name, item.forms, item.is_older, check(f"{item.english}()") is None)
+        FunctionView(
+            item.name,
+            item.english,
+            item.forms,
+            item.is_older,
+            check(f"{item.english}()") is None,
+        )
         for item in FUNCTION_HELPS
     )
 

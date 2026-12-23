@@ -1,0 +1,73 @@
+.helper {
+  position: fixed;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  /* Lo que queda libre alrededor sigue siendo de la hoja. */
+  pointer-events: none;
+}
+
+.helper-hint,
+.helper-list {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 14px #0003;
+}
+
+.helper-hint {
+  max-width: 560px;
+  padding: 3px 8px;
+  color: var(--color-text-muted);
+  line-height: 18px;
+}
+
+.helper-hint b {
+  color: var(--color-text);
+}
+
+/* Se ven 12, como en Excel. */
+.helper-list {
+  min-width: 230px;
+  max-height: 274px;
+  padding: 4px;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.helper-list [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 22px;
+  padding: 0 8px 0 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.helper-list [role="option"]:hover {
+  background: var(--color-hover);
+}
+
+.helper-list [aria-selected="true"],
+.helper-list [aria-selected="true"]:hover {
+  background: var(--color-accent-soft);
+}
+
+.helper-kind {
+  width: 18px;
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.helper-aside {
+  margin-left: auto;
+  padding-left: 18px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}

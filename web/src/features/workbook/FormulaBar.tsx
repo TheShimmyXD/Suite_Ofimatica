@@ -7,7 +7,7 @@ export function FormulaBar({ editing }: { editing: CellEditing }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const { draft, text, note } = editing;
 
-  // Si lo escrito aquí no se admitió, el cursor vuelve aquí.
+  // El cursor vuelve aquí si lo escrito no se admitió, o si la fórmula sigue en otra hoja.
   const inBar = draft?.place === "bar";
   useEffect(() => {
     if (inBar) {
@@ -30,7 +30,11 @@ export function FormulaBar({ editing }: { editing: CellEditing }) {
           const height = seen.clientHeight || 1;
           seen.scrollTop = Math.round(seen.scrollTop / height) * height;
         }}
-        onChange={(event) => editing.type(event.target.value, "bar")}
+        onChange={({ target: { value, selectionStart: start, selectionEnd: end } }) =>
+          editing.type(value, "bar", { start, end })
+        }
+        onSelect={editing.followCaret}
+        onPointerDown={editing.correct}
         onKeyDown={(event) => {
           if (!event.nativeEvent.isComposing && editing.press(event, 1)) {
             event.preventDefault();

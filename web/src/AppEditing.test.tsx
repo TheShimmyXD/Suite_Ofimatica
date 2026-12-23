@@ -105,6 +105,7 @@ beforeEach(() => {
   vi.spyOn(workbookApi, "edit").mockImplementation((_session, sheet, row, column) =>
     Promise.resolve(edited(sheet, row, column)),
   );
+  vi.spyOn(workbookApi, "helps").mockResolvedValue({ functions: [], names: [], tables: [] });
   vi.spyOn(workbookApi, "edge").mockResolvedValue({ row: 1_048_576, column: 1 });
   vi.spyOn(workbookApi, "summary").mockResolvedValue({ count: null, average: null, total: null });
   vi.spyOn(workbookApi, "clear").mockResolvedValue(edited(0, 1, 1));

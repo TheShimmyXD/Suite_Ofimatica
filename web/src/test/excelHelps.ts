@@ -12,7 +12,7 @@ export interface Seen {
   chosen: number | null;
 }
 
-type Case = [
+export type Case = [
   asked: [sheet: string, spot: string, steps: string[], read: string[]],
   answer: [seen: Seen[], cells: Record<string, string>],
 ];
@@ -23,6 +23,9 @@ const bank = read("excel_helps") as Record<string, Case[]>;
 
 /** Lo que ofrece la suite en ese mismo libro, helping.xlsx. */
 export const HELPS = read("helping_helps") as FormulaHelps;
+
+/** Los casos de un grupo, con todos sus pasos. */
+export const measuredCases = (group: string): Case[] => bank[group];
 
 export interface Step {
   name: string;

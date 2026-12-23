@@ -71,6 +71,16 @@ function atStep(text: string, step: number): string {
   return `${column}${cell[2].toUpperCase()}${row}${cell[4]}`;
 }
 
+/** La referencia con los $ que le tocan tras oprimir F4 esas veces, en todas sus esquinas. */
+export function fixedAt(name: string, step: number): string {
+  let [written, last] = ["", 0];
+  for (const one of referencesIn(name)) {
+    written += name.slice(last, one.start) + atStep(one.text, step);
+    last = one.end;
+  }
+  return written + name.slice(last);
+}
+
 /** null si ahí no hay ninguna referencia. */
 export function cycleFixed(text: string, start: number, end: number): Written | null {
   if (!isFormula(text)) {

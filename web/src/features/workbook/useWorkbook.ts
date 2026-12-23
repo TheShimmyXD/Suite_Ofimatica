@@ -245,23 +245,44 @@ export function useWorkbook() {
     [loadSheet, showBook, showSheet, showStyles],
   );
 
+  /** Pone la pantalla al día con lo que cambió. */
+  const showEdited = useCallback(
+    async (api: ApiSession, edited: Edited) => {
+      if (edited.book !== null && edited.sheet !== null) {
+        await rebuild(api, edited.book, edited.sheet);
+        showState(edited.state);
+        setRevision((now) => now + 1);
+        return;
+      }
+      showState(edited.state);
+      setRevision((now) => now + 1);
+      await refresh(api, edited);
+    },
+    [rebuild, refresh, showState],
+  );
+
   /** Cambia el libro y pone la pantalla al día. null si no se pudo: el motivo queda a la vista. */
   const change = useCallback(
     (order: Order<Edited>) =>
       command(async (api) => {
         const edited = await order(api);
-        if (edited.book !== null && edited.sheet !== null) {
-          await rebuild(api, edited.book, edited.sheet);
-          showState(edited.state);
-          setRevision((now) => now + 1);
-          return edited;
-        }
-        showState(edited.state);
-        setRevision((now) => now + 1);
-        await refresh(api, edited);
+        await showEdited(api, edited);
         return edited;
       }),
-    [command, rebuild, refresh, showState],
+    [command, showEdited],
+  );
+
+  /** Alt+=: propone una suma o la escribe. null si no se pudo. */
+  const autoSum = useCallback(
+    (index: number, area: Area, active: Cell) =>
+      command(async (api) => {
+        const found = await workbookApi.autoSum(api, index, area, active);
+        if (found.edited !== null) {
+          await showEdited(api, found.edited);
+        }
+        return found;
+      }),
+    [command, showEdited],
   );
 
   const save = useCallback(
@@ -326,6 +347,7 @@ export function useWorkbook() {
     rename,
     choose,
     change,
+    autoSum,
     save,
     readEntry,
     readEdge,

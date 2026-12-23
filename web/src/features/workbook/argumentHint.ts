@@ -18,12 +18,12 @@ export function hintAt(text: string, caret: number, helps: FormulaHelps): Hint |
     .calls.filter(({ name }) => name !== "")
     .at(-1);
   const wanted = call?.name.toUpperCase();
-  const found = helps.functions.find(({ name }) => name === wanted);
+  const found = helps.functions.find(({ name, english }) => name === wanted || english === wanted);
   if (call === undefined || found === undefined) {
     return null;
   }
   const forms = found.forms.map((parts) => ({ parts, at: positionOf(parts, call.argument) }));
-  return { name: found.name, forms };
+  return { name: call.name.toUpperCase(), forms };
 }
 
 function positionOf(parts: string[], argument: number): number {

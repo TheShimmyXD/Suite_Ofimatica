@@ -6,6 +6,7 @@ import { RecoveryNotice } from "./features/files/RecoveryNotice";
 import { StartScreen } from "./features/files/StartScreen";
 import { useFiles } from "./features/files/useFiles";
 import { FormulaBar } from "./features/workbook/FormulaBar";
+import { FormulaHelper } from "./features/workbook/FormulaHelper";
 import { FormatRibbon } from "./features/workbook/FormatRibbon";
 import { SheetGrid } from "./features/workbook/SheetGrid";
 import { StatusBar } from "./features/workbook/StatusBar";
@@ -141,6 +142,7 @@ export default function App() {
       ) : (
         <StartScreen ready={ready} recent={files.recent} onChoose={(path) => void openPath(path)} />
       )}
+      {sheet && <FormulaHelper editing={editing} />}
       <StatusBar
         tabs={book?.tabs ?? []}
         chosen={sheet?.index}

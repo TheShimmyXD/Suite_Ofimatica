@@ -292,6 +292,25 @@ export interface Place {
   whole: boolean;
 }
 
+/** Lo que hizo la autosuma: dejar abierta una suma (draft) o escribir las que tocaban (edited). */
+export interface AutoSummed {
+  /** Lo que queda elegido. */
+  selection: Area;
+  draft: SumDraft | null;
+  edited: Edited | null;
+}
+
+export interface SumDraft {
+  row: number;
+  column: number;
+  text: string;
+  /** Lo que va elegido del texto. */
+  start: number;
+  end: number;
+  /** El rango que cambian las flechas, si es uno solo. */
+  pointed: Area | null;
+}
+
 /** Lo que se ofrece mientras se escribe una fórmula. */
 export interface FormulaHelps {
   functions: FunctionHelp[];
@@ -303,6 +322,8 @@ export interface FormulaHelps {
 
 export interface FunctionHelp {
   name: string;
+  /** Como la muestra la ventana en una fórmula ya escrita. */
+  english: string;
   /** Las maneras de escribirla. Entre corchetes, los argumentos que se pueden dejar. */
   forms: string[][];
   /** Hay otra más nueva: va al final de la lista. */

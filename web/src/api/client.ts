@@ -3,6 +3,7 @@ import { cellName } from "../shared/references";
 import type {
   ApiSession,
   Area,
+  AutoSummed,
   BookView,
   CellEntry,
   CellView,
@@ -100,9 +101,15 @@ export const workbookApi = {
   /** Lo que muestra la barra de una celda, listo para editarlo. */
   entry: (session: ApiSession, sheet: number, row: number, column: number) =>
     request<CellEntry>(session, `/sheets/${sheet}/entry?cell=${cellName(row, column)}`),
-  /** A dónde lleva Ctrl+flecha desde una celda. */
+  /** Lo que se ofrece al escribir una fórmula. */
   helps: (session: ApiSession) => request<FormulaHelps>(session, "/helps"),
-
+  /** Lo que hace Alt+= con esa área elegida. */
+  autoSum: (session: ApiSession, sheet: number, area: Area, active: Spot) =>
+    request<AutoSummed>(session, `/sheets/${sheet}/sum`, {
+      area: rangeName(area),
+      cell: cellName(active.row, active.column),
+    }),
+  /** A dónde lleva Ctrl+flecha desde una celda. */
   edge: (session: ApiSession, sheet: number, from: Spot, down: number, right: number) => {
     const cell = cellName(from.row, from.column);
     const path = `/sheets/${sheet}/edge?cell=${cell}&down=${down}&right=${right}`;

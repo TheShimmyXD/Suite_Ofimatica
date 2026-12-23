@@ -60,17 +60,17 @@ export function SheetGrid(props: Props) {
     [layout, scale],
   );
   const looks = useMemo(() => scaledStyles(styles, scale), [styles, scale]);
-  const { draft, range, referred, active, selection } = editing;
+  const { draft, written, aimed, range, referred, active, selection } = editing;
 
   useSheetPainter(
     { box, paper, marks, editor },
     { rows, columns, layout: seen, styles: looks, store, pictures, theme, scale },
-    { range, referred, active: areaAt(layout.merged, active), text: draft?.text ?? null },
+    { range, referred, active: areaAt(layout.merged, active), text: written },
   );
 
-  // Lo elegido siempre a la vista. Con filas o columnas enteras la hoja no se mueve.
-  const { corner, whole } = selection;
-  const isOpen = draft !== null;
+  // Lo elegido o lo señalado, siempre a la vista. Con filas o columnas enteras no se mueve.
+  const { corner, whole } = aimed ?? selection;
+  const isOpen = written !== null && aimed === null;
   const target = isOpen ? active : corner;
   const [row, column] = [target.row, target.column];
   const reveal = useEffectEvent(() => {
@@ -127,15 +127,6 @@ export function SheetGrid(props: Props) {
       editor.current?.focus({ preventScroll: true });
     }
   }, [inBar, selection]);
-
-  // Al corregir, el cursor empieza al final.
-  const corrects = draft?.place === "cell" && draft.mode === "edit";
-  useEffect(() => {
-    const field = editor.current;
-    if (corrects && field !== null) {
-      field.setSelectionRange(field.value.length, field.value.length);
-    }
-  }, [corrects]);
 
   /** null si el punto cae en una barra de desplazamiento. */
   const hitOf = (event: MouseEvent<HTMLDivElement>, inside: boolean): Hit | null => {
@@ -238,8 +229,12 @@ export function SheetGrid(props: Props) {
         aria-label="Celda"
         rows={1}
         spellCheck={false}
-        value={draft?.text ?? ""}
-        onChange={(event) => editing.type(event.target.value, "cell")}
+        value={written ?? ""}
+        onChange={({ target: { value, selectionStart: start, selectionEnd: end } }) =>
+          editing.type(value, "cell", { start, end })
+        }
+        onSelect={editing.followCaret}
+        onPointerDown={editing.correct}
         onKeyDown={onKeyDown}
         onFocus={() => inBar && void editing.begin("cell")}
         // Todavía no se pega en la hoja, solo dentro de lo que se escribe.
