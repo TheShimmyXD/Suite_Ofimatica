@@ -160,6 +160,8 @@ describe("filas y columnas", () => {
     expect(sent()).toHaveLength(1);
     finish(rebuilt(bookOf("Precios", "Avance"), 0, rows(5, 5)));
     await settle();
+    // Tampoco quedó en la fila, esperando a que terminara el primero.
+    expect(sent()).toHaveLength(1);
     expect(screen.queryByRole("status", { name: "Cambiando el libro…" })).toBeNull();
   });
 
@@ -235,16 +237,23 @@ describe("el nombre de una hoja", () => {
 
   it("si no se admite, dice por qué y sigue abierto con el teclado", async () => {
     await openBook();
-    vi.spyOn(workbookApi, "renameSheet").mockRejectedValue(new Error("Ya hay una así."));
+    const rename = vi
+      .spyOn(workbookApi, "renameSheet")
+      .mockRejectedValueOnce(new Error("Ya hay una así."))
+      .mockResolvedValue(rebuilt(bookOf("Ventas", "Avance"), 0));
     fireEvent.contextMenu(tab("Precios"));
     await pick("Cambiar nombre");
     type("Avance");
-    fireEvent.blur(field());
+    act(() => field().blur());
     await settle();
     expect(screen.getByRole("alert")).toHaveTextContent("Ya hay una así.");
     expect(field()).toHaveFocus();
-    fireEvent.keyDown(field(), { key: "Escape" });
-    expect(tab("Precios")).toBeVisible();
+    type("Ventas");
+    fireEvent.keyDown(field(), { key: "Enter" });
+    await settle();
+    expect(rename.mock.calls.map((call) => call[2])).toEqual(["Avance", "Ventas"]);
+    expect(tab("Ventas")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

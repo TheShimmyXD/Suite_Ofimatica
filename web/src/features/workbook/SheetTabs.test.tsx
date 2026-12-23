@@ -101,6 +101,27 @@ describe("arrastrar una pestaña", () => {
     expect(onChoose.mock.calls).toEqual([[1]]);
   });
 
+  it("cerca de un extremo corre las pestañas que no caben", () => {
+    open();
+    const strip = screen.getByRole("tablist");
+    // La tira va de 0 a 600.
+    drag("Hoja1", 30, 300);
+    expect(strip.scrollLeft).toBe(0);
+    fireEvent.pointerMove(tab("Hoja1"), { clientX: 590 });
+    expect(strip.scrollLeft).toBe(12);
+    fireEvent.pointerMove(tab("Hoja1"), { clientX: 10 });
+    expect(strip.scrollLeft).toBe(0);
+  });
+
+  it("si el sistema lo interrumpe, no mueve nada", () => {
+    open();
+    drag("Hoja1", 30, 130);
+    fireEvent.pointerCancel(tab("Hoja1"));
+    expect(tab("Hoja4")).not.toHaveAttribute("data-drop");
+    fireEvent.pointerUp(tab("Hoja1"));
+    expect(orders.move).not.toHaveBeenCalled();
+  });
+
   it("con el botón derecho no arrastra", () => {
     open();
     fireEvent.pointerDown(tab("Hoja1"), { button: 2, clientX: 30 });
