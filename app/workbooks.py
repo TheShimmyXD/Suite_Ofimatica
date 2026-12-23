@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
+from app.annotations import Annotations
 from app.book_content import BookContent, has_same_content, has_same_value, row_height
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
@@ -51,6 +52,7 @@ class OpenWorkbook:
     def __init__(self, package: Package, path: Path, on_disk: Package | None = None) -> None:
         """on_disk es lo que hay en path, si package no salió de ahí sino de una copia."""
         self._content = BookContent(package)
+        self.annotations = Annotations(self._content)
         self.path = path
         # El libro que hay en el disco. Al insertar o borrar, el abierto pasa a ser otro.
         self._on_disk = on_disk or package
@@ -222,7 +224,8 @@ class OpenWorkbook:
 
     @property
     def has_changes(self) -> bool:
-        return self._content.has_changes or self._content.package is not self._on_disk
+        # Por su contenido: deshacer deja otro paquete, igual al del archivo.
+        return self._content.has_changes or self._content.package.parts != self._on_disk.parts
 
     def current_package(self) -> Package:
         """El libro como está ahora, con las ediciones puestas. No se debe cambiar."""
