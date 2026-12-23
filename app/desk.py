@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 import threading
-from datetime import date
+from collections.abc import Callable
+from datetime import date, datetime
 from pathlib import Path
 
 from app.cell_look import StyleView, run_views, style_views
 from app.desk_views import (
+    BackupView,
     BookView,
     CellEntry,
     CellView,
@@ -21,6 +23,7 @@ from app.desk_views import (
     Spot,
     SummaryView,
 )
+from app.recovery import Draft
 from app.sheet_layout import SheetLayout, sheet_layout
 from app.structure import (
     StructureChange,
@@ -28,6 +31,7 @@ from app.structure import (
     change_lines,
     forget_old_books,
     remove_sheet,
+    restore,
     step_back,
     step_forward,
 )
@@ -49,6 +53,7 @@ from domain.sheets.references import Area
 from domain.sheets.shifting import Shift
 from domain.sheets.summary import summarize, summary_text
 from domain.sheets.workbook import Visibility
+from services.files.workbook_files import backup_path, read_workbook
 from services.ooxml.images import image_type
 
 logger = logging.getLogger(__name__)
@@ -71,14 +76,28 @@ class WorkbookDesk:
         self._book: OpenWorkbook | None = None
         self._history: History[Change | StructureChange] = History()
         self._lock = threading.Lock()
+        self._on_change: Callable[[bool], None] = lambda _unsaved: None
+
+    def watch(self, on_change: Callable[[bool], None]) -> None:
+        """
+        Tras cada orden que pudo cambiar el libro, on_change recibe si tiene algo sin guardar.
+        Se llama con el libro ocupado: no debe tardar ni pedirle nada al escritorio.
+        """
+        self._on_change = on_change
 
     def open(self, path: Path) -> BookView:
         """WorkbookFileError si no se puede; el libro que estaba abierto sigue abierto."""
-        book = open_workbook(path)
+        return self.show(open_workbook(path))
+
+    def show(self, book: OpenWorkbook) -> BookView:
+        """Pone ese libro en lugar del que estaba abierto."""
         with self._lock:
             self._book = book
             self._history = History()
             self.requested = None
+            # Lo que quedara del anterior ya no se quiere, aunque este también traiga cambios.
+            self._on_change(False)
+            self._on_change(book.has_changes)
             return self._view(book)
 
     def current(self) -> BookView | None:
@@ -270,7 +289,42 @@ class WorkbookDesk:
         with self._lock:
             book = self._open_book()
             book.save()
+            self._on_change(book.has_changes)
             return self._state(book)
+
+    def save_as(self, path: Path) -> BookView:
+        """El libro abierto pasa a ser el de path. Lo que se podía deshacer sigue ahí."""
+        with self._lock:
+            book = self._open_book()
+            book.save_as(path, overwrite=True)
+            self._on_change(book.has_changes)
+            return self._view(book)
+
+    def draft(self) -> Draft | None:
+        """El libro con sus cambios, o None si no hay nada sin guardar."""
+        with self._lock:
+            book = self._book
+            if book is None or not book.has_changes:
+                return None
+            return Draft(book.current_package(), book.path.absolute(), book.on_disk)
+
+    def backup(self) -> BackupView | None:
+        """El respaldo que hay junto al libro abierto, si lo hay."""
+        with self._lock:
+            path = backup_path(self._open_book().path.resolve())
+        try:
+            saved_at = datetime.fromtimestamp(path.stat().st_mtime)
+        except OSError:
+            return None
+        return BackupView(path.name, saved_at.isoformat(timespec="seconds"))
+
+    def restore_backup(self, index: int) -> Edited:
+        """Trae al libro abierto lo que tiene su respaldo. En el disco no cambia nada aún."""
+        with self._lock:
+            self._sheet(index)
+            book = self._open_book()
+            package = read_workbook(backup_path(book.path.resolve()))
+            return self._restructure(*restore(book, package, index))
 
     def _format(self, index: int, area: Area, change: FormatChange) -> Edited:
         if _count(area) > MAX_FORMAT_CELLS:
@@ -309,6 +363,7 @@ class WorkbookDesk:
         book = self._open_book()
         sheets = [i for i, sheet in enumerate(book.info.sheets) if sheet.has_cells]
         styles, view = len(book.info.styles), self._view(book)
+        self._on_change(book.has_changes)
         return Edited(sheets, index, area, styles, True, view.state, view)
 
     def _put(self, book: OpenWorkbook, change: Change, snapshot: Snapshot) -> list[int]:
@@ -317,6 +372,7 @@ class WorkbookDesk:
 
     def _edited(self, book: OpenWorkbook, sheets: list[int], change: Change | None) -> Edited:
         styles, state = len(book.info.styles), self._state(book)
+        self._on_change(book.has_changes)
         if change is None:
             return Edited(sheets, None, None, styles, False, state)
         area = change.area

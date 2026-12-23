@@ -65,6 +65,18 @@ def remove_sheet(book: OpenWorkbook, index: int) -> tuple[OpenWorkbook, Structur
     return _change(book, lambda package: delete_sheet(package, index), shown, index, None)
 
 
+def restore(
+    book: OpenWorkbook, package: Package, index: int
+) -> tuple[OpenWorkbook, StructureChange]:
+    """El libro con todo su contenido cambiado por el de package. index es la hoja a la vista."""
+    before = book.current_package()
+    found = book.with_package(package)
+    # Al guardar, lo que se reemplaza pasa a ser el respaldo: restaurar también tiene vuelta.
+    found.renew_backup()
+    shown = _visible_near(found, index)
+    return found, StructureChange(shown, index, None, before, package)
+
+
 def step_back(book: OpenWorkbook, change: StructureChange) -> OpenWorkbook:
     """El libro de antes del cambio. Lo que hay ahora queda anotado para rehacerlo."""
     after = book.current_package()

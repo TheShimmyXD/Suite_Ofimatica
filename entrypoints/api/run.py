@@ -14,8 +14,10 @@ from jacck_common.webapi.serve import serve, session_token
 from jacck_common.webapi.server import create_base_api
 
 from app.desk import WorkbookDesk
+from app.file_desk import FileDesk
+from entrypoints.api.files import files_router
 from entrypoints.api.workbook import add_error_answers, workbook_router
-from paths import API_SESSION_JSON
+from paths import API_SESSION_JSON, user_data_dir
 
 # El mismo prefijo que usa la ventana en desktop/src-tauri/src/main.rs.
 NAMES = SidecarNames("SUITE")
@@ -23,7 +25,10 @@ NAMES = SidecarNames("SUITE")
 VITE_PORT = 5175
 
 
-def create_api(token: str, desk: WorkbookDesk, version: str = "") -> FastAPI:
+def create_api(
+    token: str, desk: WorkbookDesk, version: str = "", files: FileDesk | None = None
+) -> FastAPI:
+    """Sin files, la ventana abre y guarda igual, pero no recuerda nada entre sesiones."""
     api = create_base_api(
         title="Suite Ofimática",
         token=token,
@@ -31,6 +36,7 @@ def create_api(token: str, desk: WorkbookDesk, version: str = "") -> FastAPI:
         health=lambda: {"version": version},
     )
     api.include_router(workbook_router(desk))
+    api.include_router(files_router(desk, files or FileDesk(desk)))
     add_error_answers(api)
     return api
 
@@ -38,5 +44,11 @@ def create_api(token: str, desk: WorkbookDesk, version: str = "") -> FastAPI:
 def run_api(requested: Path | None, version: str) -> int:
     """Corre hasta que la ventana cierre la entrada estándar, o hasta Ctrl+C."""
     token = session_token(NAMES)
-    api = create_api(token, WorkbookDesk(requested), version)
-    return serve(api, names=NAMES, token=token, session_path=API_SESSION_JSON)
+    desk = WorkbookDesk(requested)
+    files = FileDesk(desk, user_data_dir())
+    api = create_api(token, desk, version, files)
+    try:
+        return serve(api, names=NAMES, token=token, session_path=API_SESSION_JSON)
+    finally:
+        # Si la ventana murió con algo sin guardar, su copia queda para la próxima vez.
+        files.close()

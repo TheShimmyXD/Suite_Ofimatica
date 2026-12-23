@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from services.files.safe_write import replace_file
@@ -11,12 +12,9 @@ from services.ooxml.package import Package, PackageError, read_package
 
 logger = logging.getLogger(__name__)
 
-WORKBOOK_TYPES = frozenset(
-    {
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
-        "application/vnd.ms-excel.sheet.macroEnabled.main+xml",
-    }
-)
+_PLAIN_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
+_MACRO_TYPE = "application/vnd.ms-excel.sheet.macroEnabled.main+xml"
+WORKBOOK_TYPES = frozenset({_PLAIN_TYPE, _MACRO_TYPE})
 _ZIP_SIGNATURE = b"PK"
 _OLE_SIGNATURE = bytes.fromhex("d0cf11e0a1b11ae1")
 # Office mete el libro con contraseña dentro de un archivo OLE, en una entrada con este nombre.
@@ -69,6 +67,46 @@ def write_new_workbook(package: Package, path: Path) -> None:
     except OSError as exc:
         raise WorkbookFileError(f"No se pudo guardar {path.name}: {exc.strerror}.") from exc
     logger.info("Libro guardado: %d partes, %d bytes", len(package.parts), len(raw))
+
+
+def named_for(package: Package, path: Path) -> Path:
+    """
+    La ruta con la extensión que le toca al libro, puesta si falta. WorkbookFileError si trae la
+    del otro tipo: cambiar de tipo no es cambiar de nombre.
+    """
+    has_macros = _MACRO_TYPE in package.content_types()
+    right, other = (".xlsm", ".xlsx") if has_macros else (".xlsx", ".xlsm")
+    if path.suffix.lower() == right:
+        return path
+    if path.suffix.lower() == other:
+        kind = "tiene macros" if has_macros else "no tiene macros"
+        raise WorkbookFileError(f"El libro {kind}: su nombre debe terminar en {right}.")
+    return path.with_name(path.name + right)
+
+
+def overwrite_workbook(package: Package, path: Path) -> None:
+    """Escribe el libro sobre otro que ya existe, del que deja un respaldo."""
+    path = path.resolve()
+    raw = package.to_bytes()
+    try:
+        if not os.access(path, os.W_OK):
+            raise WorkbookFileError(f"{path.name} es de solo lectura. Elige otro nombre.")
+        current = path.read_bytes()
+        replace_file(backup_path(path), current, _must_be(current))
+        replace_file(path, raw, _must_be(raw))
+    except PackageError as exc:
+        raise WorkbookFileError(f"No se pudo guardar {path.name}: {exc}.") from exc
+    except OSError as exc:
+        raise WorkbookFileError(f"No se pudo guardar {path.name}: {exc.strerror}.") from exc
+    logger.info("Libro escrito sobre otro: %d partes, %d bytes", len(package.parts), len(raw))
+
+
+def _must_be(expected: bytes) -> Callable[[bytes], None]:
+    def check(written: bytes) -> None:
+        if written != expected:
+            raise PackageError("lo escrito en el disco no coincide con el libro")
+
+    return check
 
 
 def backup_path(path: Path) -> Path:

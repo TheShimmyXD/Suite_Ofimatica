@@ -21,6 +21,8 @@ from domain.sheets.references import Area
 from domain.sheets.workbook import WorkbookInfo
 from services.files.workbook_files import (
     WorkbookFileError,
+    named_for,
+    overwrite_workbook,
     read_workbook,
     replace_workbook,
     write_new_workbook,
@@ -43,11 +45,12 @@ __all__ = ["EditError", "OpenWorkbook", "WorkbookFileError", "copy_workbook", "o
 class OpenWorkbook:
     """Un libro abierto: su contenido, el motor que lo calcula y el archivo donde se guarda."""
 
-    def __init__(self, package: Package, path: Path) -> None:
+    def __init__(self, package: Package, path: Path, on_disk: Package | None = None) -> None:
+        """on_disk es lo que hay en path, si package no salió de ahí sino de una copia."""
         self._content = BookContent(package)
         self.path = path
         # El libro que hay en el disco. Al insertar o borrar, el abierto pasa a ser otro.
-        self._on_disk = package
+        self._on_disk = on_disk or package
         # El respaldo guarda el libro como estaba al abrirlo, no como quedó en cada guardado.
         self._backed_up = False
         # El motor carga el libro como se abrió, y después recibe las celdas editadas.
@@ -159,6 +162,11 @@ class OpenWorkbook:
         )
 
     @property
+    def on_disk(self) -> Package:
+        """El libro como quedó en su archivo la última vez que se abrió o se guardó."""
+        return self._on_disk
+
+    @property
     def has_changes(self) -> bool:
         return self._content.has_changes or self._content.package is not self._on_disk
 
@@ -191,10 +199,26 @@ class OpenWorkbook:
         self._backed_up = True
         self._mark_saved(package)
 
-    def save_as(self, target: Path) -> None:
-        """Guarda en un archivo nuevo, y el libro abierto pasa a ser ese."""
-        package = self._patched(target)
-        write_new_workbook(package, target)
+    def renew_backup(self) -> None:
+        """El próximo guardado vuelve a respaldar lo que haya en el disco."""
+        self._backed_up = False
+
+    def save_as(self, target: Path, *, overwrite: bool = False) -> None:
+        """
+        Guarda en otro archivo, y el libro abierto pasa a ser ese. Con overwrite puede ser uno
+        que ya existe; si a target le falta la extensión, no: nadie aceptó pisar ese otro.
+        """
+        named = named_for(self._content.package, target)
+        if overwrite and named == target and target.exists():
+            if target.samefile(self.path):
+                self.save()
+                return
+            package = self._patched(target)
+            overwrite_workbook(package, target)
+        else:
+            target = named
+            package = self._patched(target)
+            write_new_workbook(package, target)
         self.path = target
         self._backed_up = False
         self._mark_saved(package)

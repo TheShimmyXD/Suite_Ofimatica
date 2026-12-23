@@ -38,6 +38,14 @@ class BookView:
 
 
 @dataclass(frozen=True, slots=True)
+class BackupView:
+    """El respaldo del libro abierto. when es hora local, en ISO 8601."""
+
+    name: str
+    when: str
+
+
+@dataclass(frozen=True, slots=True)
 class Edited:
     """
     Qué dejó un cambio: en qué hojas cambió algo y qué área tocó, para mostrarla. sheet y area

@@ -1,9 +1,8 @@
-"""Rutas del libro abierto: abrirlo, sus hojas, sus medidas y las celdas que se ven."""
+"""Rutas del libro abierto: sus hojas, sus medidas y las celdas que se ven."""
 
 from __future__ import annotations
 
 from dataclasses import asdict
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, FastAPI, Request
@@ -16,10 +15,6 @@ from domain.sheets.formatting import BorderChange, Edge, FormatChange
 from domain.sheets.merging import Merge
 from domain.sheets.references import Area
 from domain.sheets.shifting import Shift
-
-
-class OpenRequest(BaseModel):
-    path: str
 
 
 class CellRequest(BaseModel):
@@ -98,10 +93,6 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
             "book": asdict(book) if book else None,
             "requested": str(desk.requested) if desk.requested else None,
         }
-
-    @router.post("/api/workbook/open")
-    def open_book(body: OpenRequest) -> dict:
-        return asdict(desk.open(Path(body.path)))
 
     @router.post("/api/workbook/recalculate")
     def recalculate() -> dict:

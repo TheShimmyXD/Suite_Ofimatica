@@ -10,8 +10,14 @@ from entrypoints.api.run import NAMES
 from paths import API_SESSION_JSON, ROOT
 
 
-def test_process_ends_when_the_window_closes():
-    environ = {**os.environ, NAMES.watch_stdin_env: "1", NAMES.token_env: "secret"}
+def test_process_ends_when_the_window_closes(tmp_path):
+    environ = {
+        **os.environ,
+        NAMES.watch_stdin_env: "1",
+        NAMES.token_env: "secret",
+        "XDG_DATA_HOME": str(tmp_path),
+        "LOCALAPPDATA": str(tmp_path),
+    }
     process = subprocess.Popen(
         [sys.executable, "main.py", "api"],
         cwd=ROOT,
