@@ -124,6 +124,22 @@ def test_new_cycle_is_zero_and_marked(book):
     assert book.load_formulas().circular == {(0, (1, FREE))}
 
 
+@pytest.mark.parametrize("text", ["J1+1", "SUM(J1:J3)", "Hoja1!J1+1"])
+def test_formula_that_reads_itself_is_a_cycle_over_a_cell_with_something(book, text):
+    # El motor la rechazaba si la celda ya tenía algo, también al rehacer.
+    put(book, "J1", 5)
+    book.recalculate()
+    change = book.change_cells(0, {(1, FREE): (Formula(text), None)})
+    book.recalculate()
+    assert book.load_formulas().circular == {(0, (1, FREE))}
+    book.put_back(0, change.before)
+    book.recalculate()
+    assert (value(book, "J1"), book.load_formulas().circular) == (5, set())
+    book.put_back(0, change.after)
+    book.recalculate()
+    assert book.load_formulas().circular == {(0, (1, FREE))}
+
+
 def test_chain_that_becomes_a_cycle_keeps_its_values_until_it_is_broken(book):
     # Mismos pasos y resultados que en Excel 2024, 2026-12-22.
     put(book, "J1", 5)

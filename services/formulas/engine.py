@@ -32,6 +32,7 @@ _ERROR_CODES = {
 }
 _ERROR_KINDS = {code: kind for kind, code in _ERROR_CODES.items()}
 _CIRCULAR = "Circ"
+_SELF_REFERENCE = "#CIRC!"
 # Sin tope: al pasarse, el motor solo diría en qué hojas hubo cambios.
 _NO_LIMIT = 2**40
 # Dónde se calculan las fórmulas que no son de una celda: Excel no admite hojas con ese nombre.
@@ -72,12 +73,21 @@ class FormulaEngine:
         try:
             if isinstance(content, Formula):
                 is_array = content.kind is FormulaKind.ARRAY
-                text = to_engine(content.text, is_array=is_array)
-                self._book.set_formula(sheet, row, column, f"={text}")
+                self._set_formula(sheet, row, column, to_engine(content.text, is_array=is_array))
             else:
                 self._book.set_value(sheet, row, column, _to_engine(content))
         except (RuntimeError, ValueError, fz.ExcelEvaluationError) as exc:
             raise FormulaEngineError(f"el motor no aceptó el cambio de una celda: {exc}") from exc
+
+    def _set_formula(self, sheet: str, row: int, column: int, text: str) -> None:
+        try:
+            self._book.set_formula(sheet, row, column, f"={text}")
+        except RuntimeError as exc:
+            if _SELF_REFERENCE not in str(exc):
+                raise
+            # Si la celda ya tenía algo, el motor rechaza la que se lee a sí misma. En un grupo
+            # de fórmulas sí la admite, y la da por circular como a las demás.
+            self._book.set_formulas_batch(sheet, row, column, [[f"={text}"]])
 
     def calculate(self, now: datetime | None = None) -> list[tuple[str, Area]]:
         """
