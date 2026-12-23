@@ -15,10 +15,11 @@ const BOOK: BookView = {
   name: "obra.xlsx",
   path: "/tmp/obra.xlsx",
   tabs: [
-    { index: 0, name: "Gráfico", has_cells: false },
-    { index: 2, name: "Precios", has_cells: true },
-    { index: 3, name: "Avance", has_cells: true },
+    { index: 0, name: "Gráfico", has_cells: false, color: null },
+    { index: 2, name: "Precios", has_cells: true, color: null },
+    { index: 3, name: "Avance", has_cells: true, color: null },
   ],
+  hidden: [],
   state: { unsaved: false, can_undo: false, can_redo: false },
 };
 const LAYOUT: SheetLayout = {

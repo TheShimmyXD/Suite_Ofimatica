@@ -1,0 +1,80 @@
+/* Las pestañas de las hojas, como las de Excel: en color entero, y la elegida en degradado. */
+.tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding-left: 8px;
+  scrollbar-width: none;
+}
+
+.tabs button {
+  position: relative;
+  flex: none;
+  padding: 0 14px;
+  border-right: 1px solid var(--color-border);
+}
+
+.tabs button:hover:enabled {
+  background: var(--color-hover);
+}
+
+.tabs button:disabled {
+  color: var(--color-text-muted);
+}
+
+.tabs button.colored,
+.tabs button.colored:hover:enabled {
+  background: var(--tab);
+  color: var(--ink);
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--color-surface);
+  box-shadow: inset 0 -2px var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.tabs button.colored[aria-selected="true"],
+.tabs button.colored[aria-selected="true"]:hover:enabled {
+  background: linear-gradient(
+    var(--color-surface) 15%,
+    color-mix(in srgb, var(--tab) 35%, var(--color-surface))
+  );
+  color: var(--color-accent);
+}
+
+/* Dónde quedará la que se arrastra. */
+.tabs button[data-drop]::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--color-accent);
+  content: "";
+}
+
+.tabs button[data-drop="after"]::after {
+  right: 0;
+  left: auto;
+}
+
+.tabs .sheet-name {
+  flex: none;
+  margin: 3px 4px;
+  padding: 0 8px;
+  border: 1px solid var(--color-accent);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  field-sizing: content;
+  outline: 0;
+}
+
+.context-menu p {
+  margin: 6px 6px 3px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}

@@ -6,7 +6,8 @@ editar y guardar un libro sin dañar lo que no se editó. Después, Word y Power
 Estado: la ventana abre un libro, lo muestra como Excel (formatos, combinadas, paneles fijos, imágenes
 y formas), recalcula sus fórmulas y permite editarlo, deshacer y guardar. Los botones de formato
 cambian letra, colores, bordes, alineación, número y combinadas. Con clic derecho se insertan y eliminan
-filas, columnas y hojas. Tiene barra de estado, cuadro de nombres y zoom. Al escribir
+filas, columnas y hojas; en las pestañas se cambia el nombre, el orden y el color de una hoja, y se
+duplica, se oculta o se muestra. Tiene barra de estado, cuadro de nombres y zoom. Al escribir
 una fórmula ofrece funciones y nombres, muestra los argumentos y señala celdas con el teclado. Guarda con
 otro nombre, recuerda los libros recientes, recupera lo que no se guardó si se cierra de golpe y vuelve al
 respaldo. Los resultados recalculados quedan en el archivo. Todavía no muestra gráficos ni formato condicional.

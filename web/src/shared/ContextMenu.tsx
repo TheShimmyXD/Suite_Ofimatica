@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from "react";
 
 /** Dónde se hizo clic, en la pantalla. */
 export interface MenuPlace {
@@ -11,13 +11,15 @@ interface Props {
   place: MenuPlace;
   options: { label: string; pick: () => void }[];
   onClose: () => void;
+  /** Lo que va debajo de las opciones. */
+  children?: ReactNode;
 }
 
 // Lo que separa el menú del borde de la ventana.
 const GAP = 4;
 
 /** El menú del clic derecho. Se cierra al elegir, con un clic afuera, con la rueda o con Escape. */
-export function ContextMenu({ name, place, options, onClose }: Props) {
+export function ContextMenu({ name, place, options, onClose, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const { x, y } = place;
 
@@ -95,6 +97,7 @@ export function ContextMenu({ name, place, options, onClose }: Props) {
           {label}
         </button>
       ))}
+      {children}
     </div>
   );
 }

@@ -11,17 +11,17 @@ import type {
   FormatChoices,
   Place,
   SheetLayout,
-  SheetTab,
   StyleView,
   SummaryView,
 } from "../../api/types";
 import { CellStore } from "./cellStore";
 import { PictureStore } from "./pictureStore";
 import type { Cell } from "./selection";
+import { keysAfter, type SheetKeys } from "./sheetKeys";
 
 export interface OpenSheet {
   index: number;
-  /** La misma aunque la hoja cambie de posición, y distinta en cada libro que se abre. */
+  /** La misma aunque la hoja cambie de posición o de nombre, y distinta en cada libro que se abre. */
   key: string;
   layout: SheetLayout;
   store: CellStore;
@@ -33,6 +33,10 @@ type Order<T> = (api: ApiSession) => Promise<T>;
 
 const UNTOUCHED: EditState = { unsaved: false, can_undo: false, can_redo: false };
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** Los nombres de todas las hojas, también las ocultas. */
+const namesOf = (book: BookView | null) =>
+  book === null ? [] : [...book.tabs, ...book.hidden].map((tab) => tab.name);
 
 const picturesOf = (api: ApiSession) =>
   new PictureStore(async (part) => createImageBitmap(await workbookApi.image(api, part)));
@@ -51,12 +55,13 @@ export function useWorkbook() {
   // Lo último mostrado, para las órdenes que esperaron su turno: la pantalla pudo cambiar.
   const shown = useRef({
     sheet: null as OpenSheet | null,
-    tabs: [] as SheetTab[],
+    book: null as BookView | null,
+    keys: new Map() as SheetKeys,
     styles: 0,
     state: UNTOUCHED,
   });
-  // Cuántos libros se han abierto.
-  const opened = useRef(0);
+  // Cuántas claves de hoja se han hecho.
+  const made = useRef(0);
   const turn = useRef<Promise<unknown>>(Promise.resolve());
 
   const fail = useCallback((reason: unknown) => setError(messageOf(reason)), []);
@@ -70,8 +75,9 @@ export function useWorkbook() {
     shown.current.state = next;
     setState(next);
   }, []);
-  const showBook = useCallback((next: BookView) => {
-    shown.current.tabs = next.tabs;
+  const showBook = useCallback((next: BookView, keys: SheetKeys) => {
+    shown.current.book = next;
+    shown.current.keys = keys;
     setBook(next);
   }, []);
   const showStyles = useCallback((next: StyleView[]) => {
@@ -95,17 +101,29 @@ export function useWorkbook() {
   );
 
   /** La clave de una hoja por su posición de ahora. */
-  const keyOf = useCallback((index: number, tabs = shown.current.tabs): string => {
-    const name = tabs.find((tab) => tab.index === index)?.name;
-    return `${opened.current}:${name ?? index}`;
-  }, []);
+  const keyOf = useCallback(
+    (index: number, book = shown.current.book, keys = shown.current.keys): string => {
+      const name = book?.tabs.find((tab) => tab.index === index)?.name;
+      return keys.get(name ?? "") ?? String(index);
+    },
+    [],
+  );
+  /** Las claves de las hojas de ese libro, que viene de before: null si es otro. */
+  const keysFor = useCallback(
+    (found: BookView, before: BookView | null): SheetKeys =>
+      keysAfter(before ? shown.current.keys : new Map(), namesOf(before), namesOf(found), () => {
+        made.current += 1;
+        return `sheet${made.current}`;
+      }),
+    [],
+  );
 
   const loadSheet = useCallback(
     async (
       api: ApiSession,
       index: number,
       pictures: PictureStore,
-      tabs?: SheetTab[],
+      key = keyOf(index),
     ): Promise<OpenSheet> => {
       const layout = await workbookApi.layout(api, index);
       const store: CellStore = new CellStore(
@@ -113,7 +131,7 @@ export function useWorkbook() {
         // La hoja que ya no se ve pudo quitarse mientras llegaban sus celdas.
         (reason) => shown.current.sheet?.store === store && fail(reason),
       );
-      return { index, key: keyOf(index, tabs), layout, store, pictures };
+      return { index, key, layout, store, pictures };
     },
     [fail, keyOf],
   );
@@ -122,13 +140,13 @@ export function useWorkbook() {
     async (api: ApiSession, found: BookView) => {
       const first = found.tabs.find((tab) => tab.has_cells);
       const pictures = picturesOf(api);
-      opened.current += 1;
+      const keys = keysFor(found, null);
       const [next, looks, offered] = await Promise.all([
-        first ? loadSheet(api, first.index, pictures, found.tabs) : null,
+        first ? loadSheet(api, first.index, pictures, keyOf(first.index, found, keys)) : null,
         workbookApi.styles(api),
         workbookApi.formatChoices(api),
       ]);
-      showBook(found);
+      showBook(found, keys);
       setChoices(offered);
       showState(found.state);
       showStyles(looks);
@@ -140,7 +158,7 @@ export function useWorkbook() {
         shown.current.sheet?.store.refresh();
       }
     },
-    [loadSheet, showBook, showSheet, showState, showStyles, clearError],
+    [loadSheet, keyOf, keysFor, showBook, showSheet, showState, showStyles, clearError],
   );
 
   useEffect(() => {
@@ -191,7 +209,7 @@ export function useWorkbook() {
   /** El mismo libro, que ahora se guarda en otro archivo. */
   const rename = useCallback(
     (found: BookView) => {
-      showBook(found);
+      showBook(found, shown.current.keys);
       showState(found.state);
     },
     [showBook, showState],
@@ -234,15 +252,16 @@ export function useWorkbook() {
   const rebuild = useCallback(
     async (api: ApiSession, found: BookView, index: number) => {
       const pictures = shown.current.sheet?.pictures ?? picturesOf(api);
+      const keys = keysFor(found, shown.current.book);
       const [next, looks] = await Promise.all([
-        loadSheet(api, index, pictures, found.tabs),
+        loadSheet(api, index, pictures, keyOf(index, found, keys)),
         workbookApi.styles(api),
       ]);
-      showBook(found);
+      showBook(found, keys);
       showStyles(looks);
       showSheet(next);
     },
-    [loadSheet, showBook, showSheet, showStyles],
+    [loadSheet, keyOf, keysFor, showBook, showSheet, showStyles],
   );
 
   /** Pone la pantalla al día con lo que cambió. */

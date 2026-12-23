@@ -398,10 +398,10 @@ export function useCellEditing(workbook: Workbook) {
   };
 
   /** Cambia el libro y lleva la vista a lo que cambió, aunque esté en otra hoja. */
-  const travel = async (order: (api: ApiSession) => Promise<Edited>) => {
+  const travel = async (order: (api: ApiSession) => Promise<Edited>): Promise<boolean> => {
     const edited = await change(order);
     if (edited === null || edited.sheet === null || edited.area === null) {
-      return;
+      return edited !== null;
     }
     // Si el libro es otro, su hoja ya está a la vista.
     const isRebuilt = edited.book !== null;
@@ -409,6 +409,7 @@ export function useCellEditing(workbook: Workbook) {
       await workbook.choose(edited.sheet);
     }
     select({ ...areaSelection(edited.area), whole: isRebuilt }, edited.sheet);
+    return true;
   };
 
   /** Lleva a lo escrito en el cuadro de nombres. false si no lleva a nada. */
@@ -456,12 +457,9 @@ export function useCellEditing(workbook: Workbook) {
     focusSheet,
     undo: async () => draft === null && (await travel(workbookApi.undo)),
     redo: async () => draft === null && (await travel(workbookApi.redo)),
-    /** Inserta o borra filas, columnas u hojas, con lo que se escribía ya en su celda. */
-    restructure: async (order: (api: ApiSession) => Promise<Edited>) => {
-      if (await finish()) {
-        await travel(order);
-      }
-    },
+    /** Un cambio del libro entero, con lo que se escribía ya en su celda. false si no se pudo. */
+    restructure: async (order: (api: ApiSession) => Promise<Edited>) =>
+      (await finish()) && (await travel(order)),
     /** false si lo escrito no se admitió o no se pudo guardar. */
     save: async () => (await finish()) && (await workbook.save()),
     choose,

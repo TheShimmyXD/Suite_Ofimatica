@@ -34,7 +34,8 @@ const CHANGED = { unsaved: true, can_undo: true, can_redo: false };
 const book = (name: string, state = CLEAN): BookView => ({
   name,
   path: `/tmp/${name}`,
-  tabs: [{ index: 0, name: "Precios", has_cells: true }],
+  tabs: [{ index: 0, name: "Precios", has_cells: true, color: null }],
+  hidden: [],
   state,
 });
 const LAYOUT: SheetLayout = {

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Icon, type IconName } from "../../shared/Icon";
 import { Menu } from "../../shared/Menu";
-import { colorCode, STANDARD_COLORS } from "./formatButtons";
+import { ColorChoices } from "./ColorChoices";
+import { colorCode } from "./formatButtons";
 
 interface Props {
   name: string;
@@ -16,26 +17,9 @@ interface Props {
   onChoose: (code: string) => void;
 }
 
-/** Pone el último color elegido; la flecha abre los del tema, los estándar y cualquier otro. */
+/** Pone el último color elegido; la flecha abre los demás. */
 export function ColorButton({ name, icon, first, none, theme, disabled, onChoose }: Props) {
   const [last, setLast] = useState(first);
-
-  const swatches = (colors: string[], close: () => void) =>
-    colors.map((color, index) => (
-      <button
-        key={index}
-        className="swatch"
-        style={{ background: color }}
-        title={color}
-        aria-label={`${name}: ${color}`}
-        onClick={() => {
-          setLast(color);
-          close();
-          onChoose(colorCode(color));
-        }}
-      />
-    ));
-
   return (
     <span className="split">
       <button
@@ -55,38 +39,19 @@ export function ColorButton({ name, icon, first, none, theme, disabled, onChoose
         face={<Icon name="chevron" />}
       >
         {(close) => (
-          <>
-            <button
-              className="menu-item"
-              onClick={() => {
-                close();
-                onChoose(none.code);
-              }}
-            >
-              {none.name}
-            </button>
-            <p>Colores del tema</p>
-            <div className="palette">
-              {theme.map((shades, index) => (
-                <div key={index}>{swatches(shades, close)}</div>
-              ))}
-            </div>
-            <p>Colores estándar</p>
-            <div className="palette">{swatches(STANDARD_COLORS, close)}</div>
-            <label className="menu-item">
-              Más colores…
-              <input
-                type="color"
-                value={last}
-                aria-label={`${name}: otro color`}
-                onChange={(event) => {
-                  setLast(event.target.value);
-                  close();
-                  onChoose(colorCode(event.target.value));
-                }}
-              />
-            </label>
-          </>
+          <ColorChoices
+            name={name}
+            none={none.name}
+            theme={theme}
+            value={last}
+            onChoose={(color) => {
+              if (color !== null) {
+                setLast(color);
+              }
+              close();
+              onChoose(color === null ? none.code : colorCode(color));
+            }}
+          />
         )}
       </Menu>
     </span>

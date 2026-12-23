@@ -23,7 +23,8 @@ const STATE = { unsaved: false, can_undo: false, can_redo: false };
 const BOOK: BookView = {
   name: "helping.xlsx",
   path: "/tmp/helping.xlsx",
-  tabs: SHEETS.map((name, index) => ({ index, name, has_cells: true })),
+  tabs: SHEETS.map((name, index) => ({ index, name, has_cells: true, color: null })),
+  hidden: [],
   state: STATE,
 };
 const LAYOUT: SheetLayout = {

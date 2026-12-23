@@ -17,7 +17,8 @@ const CHANGED = { unsaved: true, can_undo: true, can_redo: false };
 const bookOf = (...names: string[]): BookView => ({
   name: "obra.xlsx",
   path: "/tmp/obra.xlsx",
-  tabs: names.map((name, index) => ({ index, name, has_cells: true })),
+  tabs: names.map((name, index) => ({ index, name, has_cells: true, color: null })),
+  hidden: [],
   state: CHANGED,
 });
 const LAYOUT: SheetLayout = {
@@ -185,7 +186,7 @@ describe("hojas", () => {
   it("borra la del clic, aunque se vea otra", async () => {
     await openBook();
     fireEvent.contextMenu(tab("Avance"));
-    await pick("Eliminar «Avance»");
+    await pick('Eliminar "Avance"');
     expect(vi.mocked(workbookApi.removeSheet).mock.calls[0][1]).toBe(1);
     expect(screen.queryByRole("tab", { name: "Avance" })).toBeNull();
     expect(tab("Precios")).toHaveAttribute("aria-selected", "true");
@@ -207,6 +208,43 @@ describe("hojas", () => {
     await settle();
     expect(cellName()).toBe("A7");
     expect(screen.getByTitle("Volver al 100 %").textContent).toBe(zoom);
+  });
+});
+
+describe("el nombre de una hoja", () => {
+  const field = () => screen.getByRole<HTMLInputElement>("textbox", { name: /Nombre de la hoja/ });
+  const type = (value: string) => fireEvent.change(field(), { target: { value } });
+
+  it("se escribe en la pestaña, y la hoja conserva lo elegido", async () => {
+    await openBook();
+    fireEvent.pointerDown(grid(), { button: 0, ...rowHead(7) });
+    fireEvent.pointerUp(grid());
+    const rename = vi
+      .spyOn(workbookApi, "renameSheet")
+      .mockResolvedValue(rebuilt(bookOf("Ventas", "Avance"), 0));
+    fireEvent.doubleClick(tab("Precios"));
+    expect(field()).toHaveFocus();
+    type("Ventas");
+    fireEvent.keyDown(field(), { key: "Enter" });
+    await settle();
+    expect(rename.mock.calls.map((call) => call.slice(1))).toEqual([[0, "Ventas"]]);
+    expect(tab("Ventas")).toHaveAttribute("aria-selected", "true");
+    expect(cellName()).toBe("A7");
+    expect(document.activeElement?.tagName).toBe("TEXTAREA");
+  });
+
+  it("si no se admite, dice por qué y sigue abierto con el teclado", async () => {
+    await openBook();
+    vi.spyOn(workbookApi, "renameSheet").mockRejectedValue(new Error("Ya hay una así."));
+    fireEvent.contextMenu(tab("Precios"));
+    await pick("Cambiar nombre");
+    type("Avance");
+    fireEvent.blur(field());
+    await settle();
+    expect(screen.getByRole("alert")).toHaveTextContent("Ya hay una así.");
+    expect(field()).toHaveFocus();
+    fireEvent.keyDown(field(), { key: "Escape" });
+    expect(tab("Precios")).toBeVisible();
   });
 });
 

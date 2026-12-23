@@ -145,10 +145,11 @@ export default function App() {
       {sheet && <FormulaHelper editing={editing} />}
       <StatusBar
         tabs={book?.tabs ?? []}
+        hidden={book?.hidden ?? []}
+        theme={workbook.choices?.colors ?? []}
         chosen={sheet?.index}
         onChoose={(index) => void editing.choose(index)}
-        onAdd={structure.addSheet}
-        onRemove={structure.removeSheet}
+        orders={structure.orders}
         summary={summary}
         zoom={zoom}
         onZoom={setZoom}

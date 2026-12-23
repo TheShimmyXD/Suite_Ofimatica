@@ -149,6 +149,18 @@ export const workbookApi = {
     request<Edited>(session, `/sheets/${sheet}/add`, {}),
   removeSheet: (session: ApiSession, sheet: number) =>
     request<Edited>(session, `/sheets/${sheet}/remove`, {}),
+  renameSheet: (session: ApiSession, sheet: number, name: string) =>
+    request<Edited>(session, `/sheets/${sheet}/name`, { name }),
+  /** Pone la hoja antes de esa otra; una más que la última es al final. */
+  moveSheet: (session: ApiSession, sheet: number, before: number) =>
+    request<Edited>(session, `/sheets/${sheet}/move`, { before }),
+  copySheet: (session: ApiSession, sheet: number) =>
+    request<Edited>(session, `/sheets/${sheet}/copy`, {}),
+  showSheet: (session: ApiSession, sheet: number, visible: boolean) =>
+    request<Edited>(session, `/sheets/${sheet}/visible`, { visible }),
+  /** color en RRGGBB; null lo quita. */
+  paintTab: (session: ApiSession, sheet: number, color: string | null) =>
+    request<Edited>(session, `/sheets/${sheet}/tab-color`, { color }),
   undo: (session: ApiSession) => request<Edited>(session, "/undo", {}),
   redo: (session: ApiSession) => request<Edited>(session, "/redo", {}),
   save: (session: ApiSession) => request<EditState>(session, "/save", {}),

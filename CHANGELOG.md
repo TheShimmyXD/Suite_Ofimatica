@@ -40,6 +40,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Alt+= propone la suma de lo que hay al lado o escribe las de un rango, y F4 cambia los `$`.
 - Señalar celdas con las flechas y en otra hoja mientras se escribe una fórmula, y Ctrl+AvPág y Ctrl+RePág
   para cambiar de hoja.
+- Pestañas como en Excel: doble clic para el nombre, arrastrar para el orden, y con clic derecho
+  duplicar, ocultar, mostrar y color. Las fórmulas y los nombres del libro quedan al día, y se deshace.
 
 ### Cambiado
 - Al escribir una fórmula, las flechas señalan o dejan lo escrito, como en Excel; para mover el cursor

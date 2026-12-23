@@ -11,6 +11,8 @@ export interface SheetTab {
   index: number;
   name: string;
   has_cells: boolean;
+  /** En #rrggbb; null sin color. */
+  color: string | null;
 }
 
 export interface EditState {
@@ -22,7 +24,10 @@ export interface EditState {
 export interface BookView {
   name: string;
   path: string;
+  /** Las hojas a la vista. */
   tabs: SheetTab[];
+  /** Las que se pueden volver a mostrar. */
+  hidden: SheetTab[];
   state: EditState;
 }
 

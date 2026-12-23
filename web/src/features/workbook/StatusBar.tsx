@@ -8,8 +8,6 @@ interface Props extends React.ComponentProps<typeof SheetTabs> {
   /** En porcentaje. */
   zoom: number;
   onZoom: (zoom: number) => void;
-  /** Devuelve el teclado a la hoja. */
-  onLeave: () => void;
 }
 
 /** Abajo de todo: las pestañas, lo que suma lo elegido y el zoom. */
@@ -19,7 +17,7 @@ export function StatusBar({ summary, zoom, onZoom, onLeave, ...tabs }: Props) {
   const keepFocus = (event: React.MouseEvent) => event.preventDefault();
   return (
     <footer className="status-bar">
-      <SheetTabs {...tabs} />
+      <SheetTabs {...tabs} onLeave={onLeave} />
       <output className="summary" aria-label="Resumen de lo elegido">
         {summary?.average != null && <span>Promedio: {summary.average}</span>}
         {summary?.count != null && <span>Recuento: {summary.count}</span>}
