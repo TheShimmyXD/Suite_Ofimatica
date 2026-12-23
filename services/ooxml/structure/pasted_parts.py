@@ -55,7 +55,9 @@ def carry_parts(package: Package, source: str, target: str, carrying: Carrying) 
     de entrada no cambia, y sale el mismo si no hay nada que llevar ni que quitar.
     """
     found = [package.parts[part].data for part in {source, target}]
-    extras = [e for e in carrying.extras if any(_WORDS[e] in data for data in found)]
+    extras = [
+        e for e, word in _WORDS.items() if e in carrying.extras and any(word in d for d in found)
+    ]
     if not extras or not carrying.landings:
         return package
     made = Package(dict(package.parts))

@@ -21,11 +21,15 @@ Heights = Mapping[int, float | None]
 class SheetExtras:
     """
     Lo que una hoja lleva después de sus celdas (reglas, validaciones, enlaces) y sus relaciones,
-    como están en el archivo. relations es None si no tiene.
+    como están en el archivo. relations es None si no tiene. parts son las otras partes que el
+    cambio tocó, como las de sus notas; None es que no estaba. types es la lista de tipos del
+    archivo, si cambió.
     """
 
     tail: bytes
     relations: bytes | None
+    parts: Mapping[str, bytes | None] = field(default_factory=dict)
+    types: bytes | None = None
 
 
 @dataclass(frozen=True, slots=True)

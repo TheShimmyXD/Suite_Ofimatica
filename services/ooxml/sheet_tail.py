@@ -6,10 +6,11 @@ porque las celdas ocupan casi toda la parte y aquí no hacen falta.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import replace
 
 from domain.sheets.history import SheetExtras
-from services.ooxml.package import Package, PackageError
+from services.ooxml.package import CONTENT_TYPES, Package, PackageError
 from services.ooxml.relations import relations_part
 from services.ooxml.structure.sheet_order import insert_in_order
 from services.ooxml.xml_names import DOC_REL
@@ -37,17 +38,36 @@ def put_tail(data: bytes, tail: Tree) -> bytes:
     return data[:end] + tail.to_bytes()[len(opening) :]
 
 
-def read_extras(package: Package, sheet_part: str) -> SheetExtras:
-    """Lo que hay que guardar de una hoja para volver a dejarla así."""
+def changed_extras(old: Package, new: Package, sheet_part: str) -> tuple[SheetExtras, SheetExtras]:
+    """Lo que hay que guardar de una hoja que cambió para dejarla como en old y como en new."""
+    known = (sheet_part, relations_part(sheet_part), CONTENT_TYPES)
+    names = [
+        name
+        for name in old.parts.keys() | new.parts.keys()
+        if name not in known and old.parts.get(name) != new.parts.get(name)
+    ]
+    has_types = old.parts[CONTENT_TYPES] != new.parts[CONTENT_TYPES]
+    before, after = (_read_extras(package, sheet_part, names, has_types) for package in (old, new))
+    return before, after
+
+
+def _read_extras(
+    package: Package, sheet_part: str, names: Sequence[str], has_types: bool
+) -> SheetExtras:
     data = package.parts[sheet_part].data
     relations = package.parts.get(relations_part(sheet_part))
-    return SheetExtras(data[_split(data)[1] :], relations and relations.data)
+    return SheetExtras(
+        data[_split(data)[1] :],
+        relations and relations.data,
+        {name: part.data if (part := package.parts.get(name)) else None for name in names},
+        package.parts[CONTENT_TYPES].data if has_types else None,
+    )
 
 
 def put_extras(package: Package, sheet_part: str, extras: SheetExtras) -> Package:
     """
-    El libro con la cola de una hoja como estaba. Las combinadas no: van con las celdas, y al
-    guardar pueden haber cambiado.
+    El libro con la cola de una hoja como estaba, y con las partes que el cambio tocó. Las
+    combinadas no: van con las celdas, y al guardar pueden haber cambiado.
     """
     part, relations = package.parts[sheet_part], relations_part(sheet_part)
     opening, end = _split(part.data)
@@ -65,7 +85,41 @@ def put_extras(package: Package, sheet_part: str, extras: SheetExtras) -> Packag
         made.parts.pop(relations, None)
     else:
         made.parts[relations] = replace(made.parts.get(relations, part), data=extras.relations)
+    for name, content in extras.parts.items():
+        if content is None:
+            made.parts.pop(name, None)
+        else:
+            made.parts[name] = replace(made.parts.get(name, part), data=content)
+    if extras.types is not None:
+        _put_types(made, extras)
     return made
+
+
+def _put_types(package: Package, extras: SheetExtras) -> None:
+    """
+    Declara solo las partes que el cambio puso o quitó: guardar pudo cambiar otras. Si así queda
+    lo mismo que había, queda con los mismos bytes.
+    """
+    part = package.parts[CONTENT_TYPES]
+    tree, then = parse_tree(part.data), parse_tree(extras.types)
+    wanted = {_declared(node): node for node in then.root.children}
+    touched = {f"/{name}".casefold() for name in extras.parts}
+    # Una extensión se declara una vez para todas las partes que la usan.
+    touched |= {name.rpartition(".")[2].casefold() for name in extras.parts}
+    for node in tree.root.children:
+        if _declared(node) in touched and _declared(node) not in wanted:
+            tree.root.remove(node)
+    found = {_declared(node) for node in tree.root.children}
+    for name, node in wanted.items():
+        if name in touched and name not in found:
+            tree.root.append(node)
+    same = {_declared(node) for node in tree.root.children} == wanted.keys()
+    package.parts[CONTENT_TYPES] = replace(part, data=extras.types if same else tree.to_bytes())
+
+
+def _declared(node: Node) -> str:
+    """La parte o la extensión de la que habla una línea de la lista de tipos."""
+    return (node.get("PartName") or node.get("Extension")).casefold()
 
 
 def _split(data: bytes) -> tuple[bytes, int]:

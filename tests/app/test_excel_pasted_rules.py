@@ -1,4 +1,4 @@
-"""Qué reglas, validaciones y enlaces deja pegar y rellenar, contra Excel (excel_copying.json)."""
+"""Qué reglas, validaciones, enlaces y notas deja pegar y rellenar, contra Excel (excel_copying.json)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from tests.services.test_excel_copying import place
 
 BANKED = json.loads(BANK.read_text("utf-8"))
 RX_WRITE = re.compile(r"([A-Z]+\d+) = (\d+)")
-RX_EXTRA = re.compile(r"\S+ (?:regla|validación|enlace) .*", re.DOTALL)
+RX_EXTRA = re.compile(r"\S+ (?:(?:regla|validación|enlace) .*|(?:cajas de )?notas)", re.DOTALL)
 SILENT = ("G2:H8 abajo", "F1:H4 abajo", "2:4 abajo", "B1:B5 derecha")
 # En qué se aparta la suite a sabiendas; está en LIMITES.
 DIFFERENT = {"G5 > G2": "Excel no pega nada"}

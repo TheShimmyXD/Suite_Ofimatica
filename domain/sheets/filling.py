@@ -42,10 +42,13 @@ class FillKind(Enum):
 
     @property
     def extras(self) -> frozenset[Extra]:
-        """Lo que va encima de las celdas. Sin formatos, al revés que al pegar, no todo se queda."""
+        """
+        Lo que va encima de las celdas. Sin formatos, al revés que al pegar, no todo se queda. Las
+        notas nunca van.
+        """
         if self is FillKind.NO_FORMATS:
             return frozenset((Extra.VALIDATIONS, Extra.LINKS))
-        return self.pasted.extras
+        return self.pasted.extras - {Extra.NOTES}
 
 
 def planned_fill(

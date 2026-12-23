@@ -26,6 +26,7 @@ class Extra(Enum):
     RULES = "rules"
     VALIDATIONS = "validations"
     LINKS = "links"
+    NOTES = "notes"
 
 
 class PasteKind(Enum):

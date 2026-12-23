@@ -75,6 +75,25 @@ def place_box(
     )
 
 
+def box_pixels(
+    corners: tuple[Corner, Corner], row_size: SizeOf, column_size: SizeOf
+) -> tuple[int, int]:
+    """
+    El ancho y el alto de una caja entre sus dos esquinas. Lo que una se aleja del borde de su
+    celda no pasa de lo que mide: en una columna oculta, nada (Excel, 2026-12-23).
+    """
+
+    def length(first: int, start: float, last: int, end: float, size: SizeOf) -> int:
+        lines = sum(size(line) for line in range(first, last))
+        return round(lines + min(end, size(last)) - min(start, size(first)))
+
+    start, end = corners
+    return (
+        length(start.column, start.right, end.column, end.right, column_size),
+        length(start.row, start.down, end.row, end.down, row_size),
+    )
+
+
 def _walk(
     line: int, offset: int, size: SizeOf, count: int, step: int = 0
 ) -> tuple[int, int] | None:

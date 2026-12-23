@@ -2,21 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from app.book_content import BookContent
 from app.sheet_layout import row_pixels
 from domain.annotations.links import Link
-from domain.annotations.notes import MAX_TEXT, Note, place_box
+from domain.annotations.notes import MAX_TEXT, NEW_SIZE, Note, SizeOf, box_pixels, place_box
 from domain.sheets.display import column_pixels
 from domain.sheets.editing import EditError
 from domain.sheets.fonts import measure
 from domain.sheets.references import Area
 from services.files.workbook_files import WorkbookFileError
 from services.ooxml.annotation_reader import has_replies, read_links, read_notes
-from services.ooxml.note_writer import SavedNote, new_note, put_note, take_note, with_text
+from services.ooxml.note_writer import put_notes, take_note, take_notes
 from services.ooxml.package import Package, PackageError, Part
+from services.ooxml.saved_note import SavedNote, new_note, with_box, with_text
 
 Spot = tuple[int, int]
 SavedNotes = Mapping[Spot, SavedNote | None]
@@ -74,7 +75,7 @@ class Annotations:
         text = text.replace("\r\n", "\n").replace("\r", "\n")
         if len(text) > MAX_TEXT:
             raise EditError(f"Una nota admite hasta {MAX_TEXT} caracteres.")
-        self._check_can_change(index)
+        self.check_can_change(index)
         cell = self._whole_cell(index, spot)
         spot = (cell.top, cell.left)
         try:
@@ -88,7 +89,7 @@ class Annotations:
 
     def remove(self, index: int, area: Area) -> NoteChange | None:
         """Quita las notas de las celdas del área. None si no hay ninguna."""
-        self._check_can_change(index)
+        self.check_can_change(index)
         spots = [
             (note.row, note.column)
             for note in self.of_sheet(index).notes
@@ -98,7 +99,7 @@ class Annotations:
             return None
         try:
             part = self._part(index)
-            before = {spot: take_note(self._content.package, part, spot) for spot in spots}
+            before = take_notes(self._content.package, part, spots)
         except PackageError as exc:
             raise self._failure(index, exc) from exc
         return self._change(index, area, before, dict.fromkeys(spots))
@@ -145,14 +146,37 @@ class Annotations:
         kept = {name: wanted.get(name, part) for name, part in {**parts, **wanted}.items()}
         self._content.package = Package({name: part for name, part in kept.items() if part})
 
-    def _write(self, index: int, notes: SavedNotes) -> None:
-        package, part = self._content.package, self._part(index)
+    def saved(self, index: int, notes: Sequence[Note]) -> dict[Spot, SavedNote]:
+        """Esas notas de una hoja como están en el archivo, para ponerlas en otro sitio."""
+        spots = [(note.row, note.column) for note in notes]
         try:
-            for spot, note in _in_place(notes):
-                package = put_note(package, part, spot, note)
+            found = take_notes(self._content.package, self._part(index), spots)
         except PackageError as exc:
             raise self._failure(index, exc) from exc
-        self._content.package = package
+        return {spot: note for spot, note in found.items() if note is not None}
+
+    def box_size(self, index: int, note: Note) -> tuple[int, int]:
+        """El tamaño en píxeles de la caja de una nota de la hoja."""
+        if note.box is None:
+            return NEW_SIZE
+        if note.box.corners is None:
+            return note.box.size or NEW_SIZE
+        return box_pixels(note.box.corners, *self._sizes(index))
+
+    def boxed(self, index: int, spot: Spot, note: SavedNote, size: tuple[int, int]) -> SavedNote:
+        """La nota con su caja, de ese tamaño, donde la pondría Excel si fuera de esa celda."""
+        cell = self._whole_cell(index, spot)
+        return with_box(note, place_box(cell, *self._sizes(index), size))
+
+    def with_notes(self, index: int, package: Package, notes: SavedNotes) -> Package:
+        """El paquete con esas notas en una hoja. No es todavía el del libro."""
+        try:
+            return put_notes(package, self._part(index), notes)
+        except PackageError as exc:
+            raise self._failure(index, exc) from exc
+
+    def _write(self, index: int, notes: SavedNotes) -> None:
+        self._content.package = self.with_notes(index, self._content.package, notes)
 
     def _read(self, index: int) -> SheetAnnotations:
         if not self._content.info.sheets[index].has_cells:
@@ -168,13 +192,15 @@ class Annotations:
 
     def _blank(self, index: int, cell: Area, author: str) -> SavedNote:
         """La nota nueva de una celda, con su caja donde la pone Excel."""
+        return new_note(author, "", place_box(cell, *self._sizes(index)))
+
+    def _sizes(self, index: int) -> tuple[SizeOf, SizeOf]:
+        """Cuánto miden en píxeles cada fila y cada columna de una hoja."""
         sheet, font = self._content.sheet(index), measure(self._content.info.normal_font)
-        corners = place_box(
-            cell,
+        return (
             lambda row: row_pixels(sheet, row, font),
             lambda column: column_pixels(sheet, column, font),
         )
-        return new_note(author, "", corners)
 
     def _whole_cell(self, index: int, spot: Spot) -> Area:
         """La celda, o la combinada que la tapa: la nota va en la primera."""
@@ -182,7 +208,7 @@ class Annotations:
         merged = self._content.sheet(index).merged
         return next((area for area in merged if area.contains(cell)), cell)
 
-    def _check_can_change(self, index: int) -> None:
+    def check_can_change(self, index: int) -> None:
         if locked := self.of_sheet(index).locked:
             raise EditError(locked)
 
@@ -192,14 +218,3 @@ class Annotations:
     def _failure(self, index: int, exc: PackageError) -> WorkbookFileError:
         name = self._content.info.sheets[index].name
         return WorkbookFileError(f"No se pudieron leer o cambiar las notas de {name}: {exc}.")
-
-
-def _in_place(notes: SavedNotes) -> Iterator[tuple[Spot, SavedNote | None]]:
-    """De la primera caja del dibujo a la última: así cada una vuelve a su puesto."""
-
-    def place(item: tuple[Spot, SavedNote | None]) -> tuple[bool, int]:
-        note = item[1]
-        has_place = note is not None and note.place is not None
-        return not has_place, note.place if has_place else 0
-
-    return iter(sorted(notes.items(), key=place))

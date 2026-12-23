@@ -136,7 +136,7 @@ class OpenWorkbook:
 
     def paste_cells(self, index: int, target: Area, paste: Paste) -> Change:
         """Pega en el área elegida lo copiado de una hoja del libro. EditError si no se puede."""
-        return paste_cells(self._content, index, target, paste)
+        return paste_cells(self._content, self.annotations, index, target, paste)
 
     def fill_cells(
         self, index: int, source: Area, target: Area, kind: FillKind = FillKind.NORMAL

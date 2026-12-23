@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
+from functools import partial
 
+from app.annotations import Annotations
 from app.book_content import BookContent, independent
+from app.pasted_notes import copied_notes, with_notes
 from domain.formulas.areas import areas_in
 from domain.sheets.cells import Cell, Sheet
 from domain.sheets.editing import EditError
 from domain.sheets.filling import FillKind, planned_fill, planned_repeat
 from domain.sheets.history import Change
-from domain.sheets.pasting import Copied, PasteKind, PastePlan, planned_paste
+from domain.sheets.pasting import Copied, Extra, PasteKind, PastePlan, planned_paste
 from domain.sheets.references import Area
 from domain.sheets.row_height import border_pixels
 from services.files.workbook_files import WorkbookFileError
 from services.ooxml.package import Package, PackageError
-from services.ooxml.sheet_tail import read_extras
+from services.ooxml.sheet_tail import changed_extras
 from services.ooxml.structure.pasted_parts import Carrying, carry_parts
 from services.ooxml.workbook_reader import FILTER_NAME, read_defined_names
 
@@ -30,7 +34,9 @@ class Paste:
     turns: bool = False
 
 
-def paste_cells(content: BookContent, index: int, target: Area, paste: Paste) -> Change:
+def paste_cells(
+    content: BookContent, annotations: Annotations, index: int, target: Area, paste: Paste
+) -> Change:
     """
     Pega en el área elegida de una hoja, todo o nada. EditError si Excel no lo deja o si la
     suite todavía no puede.
@@ -48,7 +54,12 @@ def paste_cells(content: BookContent, index: int, target: Area, paste: Paste) ->
         is_filtered=bool(filtered_areas(content, index)),
     )
     carrying = Carrying(plan.landings, kind.extras)
-    return _put(content, index, plan, kind, _carried(content, paste.sheet, index, carrying))
+    package = _carried(content, paste.sheet, index, carrying)
+    if Extra.NOTES not in kind.extras:
+        return _put(content, index, plan, kind, package)
+    notes = copied_notes(annotations, paste.sheet, index, plan.landings)
+    add_notes = partial(with_notes, annotations, index, notes=notes) if notes else None
+    return _put(content, index, plan, kind, package, add_notes)
 
 
 def fill_cells(
@@ -68,7 +79,7 @@ def repeat_first(content: BookContent, index: int, area: Area, *, is_down: bool)
     content.check_has_cells(index)
     is_filtered = bool(filtered_areas(content, index))
     plan = planned_repeat(content.sheet(index), area, is_down=is_down, is_filtered=is_filtered)
-    carrying = Carrying(plan.landings, PasteKind.ALL.extras, is_fill=True)
+    carrying = Carrying(plan.landings, FillKind.NORMAL.extras, is_fill=True)
     return _put(content, index, plan, PasteKind.ALL, _carried(content, index, index, carrying))
 
 
@@ -82,11 +93,17 @@ def _carried(content: BookContent, source: int, target: int, carrying: Carrying)
 
 
 def _put(
-    content: BookContent, index: int, plan: PastePlan, kind: PasteKind, package: Package
+    content: BookContent,
+    index: int,
+    plan: PastePlan,
+    kind: PasteKind,
+    package: Package,
+    add_notes: Callable[[Package], Package] | None = None,
 ) -> Change:
     """
     Escribe lo planeado, todo o nada, y mide otra vez las filas que cambian de alto. package es
-    el del libro con las reglas, las validaciones y los enlaces ya puestos.
+    el del libro con las reglas, las validaciones y los enlaces ya puestos. add_notes pone las
+    notas, que van al final: el sitio de sus cajas depende de esos altos.
     """
     sheet = content.sheet(index)
     old_merged, styles = tuple(sheet.merged), content.info.styles
@@ -113,9 +130,15 @@ def _put(
     heights = {**heights, **content.shift_rows(index, borders)}
     made = content.made(index, before, after, heights)
     old_extras = new_extras = None
+    if add_notes is not None:
+        try:
+            package = add_notes(package)
+        except WorkbookFileError:
+            content.put_back(index, replace(made.before, merged=old_merged))
+            raise
     if package is not content.package:
         part = content.info.sheets[index].part
-        old_extras, new_extras = read_extras(content.package, part), read_extras(package, part)
+        old_extras, new_extras = changed_extras(content.package, package, part)
         content.change_extras(index, package)
     return replace(
         made,

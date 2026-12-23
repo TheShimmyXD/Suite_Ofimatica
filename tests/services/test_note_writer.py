@@ -12,8 +12,9 @@ from domain.sheets.references import Area
 from paths import FIXTURES_DIR, SAMPLES_DIR
 from services.files.workbook_files import read_workbook
 from services.ooxml.annotation_reader import has_replies, read_links, read_notes
-from services.ooxml.note_writer import new_note, put_note, take_note, with_text
+from services.ooxml.note_writer import put_note, take_note
 from services.ooxml.package import CONTENT_TYPES, Package, Part
+from services.ooxml.saved_note import new_note, with_text
 from services.ooxml.workbook_reader import read_workbook_info
 from tests.fixtures.xlsx_package import Book, build_parts
 

@@ -6,15 +6,22 @@ y su caja (el VML): se mueven enteros, así que vuelve igual lo que la suite no 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, replace
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import replace
 from posixpath import dirname
 
-from domain.annotations.notes import NEW_SIZE, spread_text
-from domain.sheets.drawings import Corner
 from domain.sheets.references import column_letters, parse_cell
 from services.ooxml.annotation_reader import boxes_part, comments_part
 from services.ooxml.package import CONTENT_TYPES, Package, PackageError, Part
 from services.ooxml.relations import relations_part
+from services.ooxml.saved_note import (
+    BOX_KIND_ID,
+    VML_NAMES,
+    SavedNote,
+    adopted,
+    client_data,
+    names_of,
+)
 from services.ooxml.sheet_tail import add_legacy_drawing, legacy_drawing, put_tail, read_tail
 from services.ooxml.structure.parts import (
     declare_part,
@@ -24,167 +31,102 @@ from services.ooxml.structure.parts import (
     remove_part,
     tree_of,
 )
-from services.ooxml.text_runs import escaped
 from services.ooxml.xml_names import MAIN, PKG_REL, PKG_TYPES, unescape
-from services.ooxml.xml_splice import drop_prefixed_attribute
 from services.ooxml.xml_tree import Node, new_node, parse_tree
+
+Spot = tuple[int, int]
 
 _HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 _COMMENTS_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"
 _VML_TYPE = "application/vnd.openxmlformats-officedocument.vmlDrawing"
 _NO_COMMENTS = f'{_HEAD}<comments xmlns="{MAIN[1:-1]}"><authors/><commentList/></comments>'
 _NO_RELATIONS = f'{_HEAD}<Relationships xmlns="{PKG_REL[1:-1]}"/>'
-_VML_NAMES = (
-    'xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"'
-    ' xmlns:x="urn:schemas-microsoft-com:office:excel"'
-)
-_BOX_KIND_ID = "_x0000_t202"
 _BOX_KIND = (
-    f'<v:shapetype id="{_BOX_KIND_ID}" coordsize="21600,21600" o:spt="202"'
+    f'<v:shapetype id="{BOX_KIND_ID}" coordsize="21600,21600" o:spt="202"'
     ' path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/>'
     '<v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>'
 )
 _NO_BOXES = (
-    f'<xml {_VML_NAMES}><o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="@BLOCK@"/>'
+    f'<xml {VML_NAMES}><o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="@BLOCK@"/>'
     f"</o:shapelayout>{_BOX_KIND}</xml>"
 )
-# La caja como la escribe Excel 2024 en una nota nueva (2026-12-23).
-_BOX = (
-    f'<xml {_VML_NAMES}><v:shape id="" type="#{_BOX_KIND_ID}" style=\'position:absolute;'
-    f"width:{NEW_SIZE[0] * 0.75:g}pt;height:{NEW_SIZE[1] * 0.75:g}pt;visibility:hidden'"
-    ' fillcolor="infoBackground [80]" strokecolor="none [81]" o:insetmode="auto">'
-    '<v:fill color2="infoBackground [80]"/><v:shadow color="none [81]" obscured="t"/>'
-    "<v:path o:connecttype=\"none\"/><v:textbox style='mso-direction-alt:auto'>"
-    "<div style='text-align:left'></div></v:textbox>"
-    '<x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>@ANCHOR@'
-    "</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>0</x:Row><x:Column>0</x:Column>"
-    "</x:ClientData></v:shape></xml>"
-)
-_LETTER = '<sz val="9"/><color indexed="81"/><rFont val="Tahoma"/><family val="2"/>'
-_RX_NAMES = re.compile(rb"""\sxmlns(?::([\w.-]+))?\s*=\s*["']([^"']*)["']""")
 _RX_SHAPE_ID = re.compile(r"_x0000_s(\d+)")
 # Cada dibujo antiguo numera sus formas en bloques de este tamaño (o:idmap).
 _BLOCK = 1024
 
 
-@dataclass(frozen=True, slots=True)
-class SavedNote:
-    """
-    Una nota fuera de su libro, para ponerla o devolverla. place es su puesto entre las formas del
-    dibujo. Los nombres son los prefijos de su parte: en otra pueden querer decir otra cosa.
-    """
-
-    author: str
-    comment: Node
-    comment_names: dict[bytes, bytes]
-    shape: Node | None = None
-    shape_names: dict[bytes, bytes] | None = None
-    place: int | None = None
-
-    @property
-    def text(self) -> str:
-        return "".join(unescape(node.text) for node, _ in _text_nodes(self.comment))
-
-
-def new_note(author: str, text: str, corners: tuple[Corner, Corner]) -> SavedNote:
-    """Una nota como las que escribe Excel: el nombre de su autor en negrita y, debajo, el texto."""
-    start, end = corners
-    numbers = [
-        number
-        for corner in (start, end)
-        for number in (corner.column - 1, corner.right, corner.row - 1, corner.down)
-    ]
-    title = f"<r><rPr><b/>{_LETTER}</rPr><t>{escaped(author)}:</t></r>" if author else ""
-    body = ("\n" if author else "") + text
-    comments = parse_tree(
-        f'<comments xmlns="{MAIN[1:-1]}"><comment ref="A1" authorId="0" shapeId="0"><text>{title}'
-        f'<r><rPr>{_LETTER}</rPr><t xml:space="preserve">{escaped(body)}</t></r></text></comment>'
-        "</comments>".encode()
-    ).root
-    anchor = ", ".join(str(round(number)) for number in numbers)
-    boxes = parse_tree(_BOX.replace("@ANCHOR@", anchor).encode()).root
-    return SavedNote(
-        author, comments.children[0], _names(comments), boxes.children[0], _names(boxes)
-    )
-
-
-def with_text(note: SavedNote, text: str) -> SavedNote:
-    """La misma nota con otro texto. Cada letra sigue con el formato del tramo donde estaba."""
-    comment = note.comment.copy()
-    nodes = _text_nodes(comment)
-    if not nodes:
-        body = comment.find("text")
-        if body is None:
-            raise PackageError("una nota no tiene dónde poner su texto")
-        node = new_node(f"{MAIN}t", f"{body.prefix}t")
-        body.append(node)
-        nodes = [(node, body)]
-    pieces = spread_text([unescape(node.text) for node, _ in nodes], text)
-    for (node, holder), piece in zip(nodes, pieces, strict=True):
-        if piece:
-            _write(node, piece)
-        elif holder.local == "r":
-            comment.find("text").remove(holder)
-        else:
-            _write(node, "")
-    return replace(note, comment=comment)
-
-
-def take_note(package: Package, sheet_part: str, spot: tuple[int, int]) -> SavedNote | None:
+def take_note(package: Package, sheet_part: str, spot: Spot) -> SavedNote | None:
     """La nota de una celda, sin quitarla; None si no tiene."""
-    name = comments_part(package, sheet_part)
-    if name is None:
-        return None
+    return take_notes(package, sheet_part, [spot])[spot]
+
+
+def take_notes(
+    package: Package, sheet_part: str, spots: Collection[Spot]
+) -> dict[Spot, SavedNote | None]:
+    """Las notas de esas celdas, sin quitarlas; None en las que no tienen."""
+    found: dict[Spot, SavedNote | None] = dict.fromkeys(spots)
+    if not found or (name := comments_part(package, sheet_part)) is None:
+        return found
     root = tree_of(package, name).root
-    found = _find_comment(root, spot)
-    if found is None:
-        return None
-    authors = root.find("authors")
+    authors, own = root.find("authors"), names_of(root)
     names = [unescape(node.text) for node in authors.children] if authors else []
-    number = int(found.get("authorId", "0"))
-    note = SavedNote(names[number] if number < len(names) else "", found.copy(), _names(root))
-    boxes = boxes_part(package, sheet_part)
-    if boxes is None:
-        return note
+    for node in _comments(root):
+        if (spot := _spot_of(node)) in found and found[spot] is None:
+            number = int(node.get("authorId", "0"))
+            author = names[number] if number < len(names) else ""
+            found[spot] = SavedNote(author, node.copy(), own)
+    if (boxes := boxes_part(package, sheet_part)) is None:
+        return found
     drawing = tree_of(package, boxes).root
-    shape = _find_shape(drawing, spot)
-    if shape is None:
-        return note
-    place = next(i for i, node in enumerate(_shapes(drawing)) if node is shape)
-    return replace(note, shape=shape.copy(), shape_names=_names(drawing), place=place)
+    own = names_of(drawing)
+    for place, shape in enumerate(_shapes(drawing)):
+        note = found.get(_shape_spot(shape))
+        if note is not None and note.shape is None:
+            found[_shape_spot(shape)] = replace(
+                note, shape=shape.copy(), shape_names=own, place=place
+            )
+    return found
 
 
-def put_note(
-    package: Package, sheet_part: str, spot: tuple[int, int], note: SavedNote | None
-) -> Package:
+def put_note(package: Package, sheet_part: str, spot: Spot, note: SavedNote | None) -> Package:
     """El libro con esa nota en la celda, en lugar de la que tuviera; con None, sin ninguna."""
+    return put_notes(package, sheet_part, {spot: note})
+
+
+def put_notes(package: Package, sheet_part: str, notes: Mapping[Spot, SavedNote | None]) -> Package:
+    """El libro con esas notas, en lugar de las que tuvieran sus celdas; None es sin ninguna."""
     package = Package(dict(package.parts))
-    _remove(package, sheet_part, spot, keeps_parts=note is not None)
-    if note is not None:
-        _add_comment(package, sheet_part, spot, note)
-        _add_shape(package, sheet_part, spot, note)
+    new = {spot: note for spot, note in notes.items() if note is not None}
+    _remove(package, sheet_part, set(notes), keeps_parts=bool(new))
+    if new:
+        _add_comments(package, sheet_part, new)
+    if any(note.shape for note in new.values()):
+        _add_shapes(package, sheet_part, new)
     return package
 
 
-def _remove(package: Package, sheet_part: str, spot: tuple[int, int], *, keeps_parts: bool) -> None:
+def _remove(package: Package, sheet_part: str, spots: set[Spot], *, keeps_parts: bool) -> None:
     """Sin notas, las partes sobran: Excel también las quita."""
     if name := comments_part(package, sheet_part):
         tree = tree_of(package, name)
-        found = _find_comment(tree.root, spot)
-        if found is None:
+        found = {
+            id(node): spot for node in _comments(tree.root) if (spot := _spot_of(node)) in spots
+        }
+        if not found:
             return
+        spots = set(found.values())
         holder = tree.root.find("commentList")
-        holder.remove(found)
-        _drop_last_author(tree.root)
+        holder.items = [item for item in holder.items if id(item) not in found]
+        _drop_last_authors(tree.root)
         put_tree(package, name, tree)
         if not holder.children and not keeps_parts:
             remove_part(package, sheet_part, name)
     if name := boxes_part(package, sheet_part):
         tree = tree_of(package, name)
-        found = _find_shape(tree.root, spot)
-        if found is None:
+        gone = {id(shape) for shape in _shapes(tree.root) if _shape_spot(shape) in spots}
+        if not gone:
             return
-        tree.root.remove(found)
+        tree.root.items = [item for item in tree.root.items if id(item) not in gone]
         put_tree(package, name, tree)
         if not _shapes(tree.root) and not keeps_parts:
             part = package.parts[sheet_part]
@@ -194,18 +136,18 @@ def _remove(package: Package, sheet_part: str, spot: tuple[int, int], *, keeps_p
             remove_part(package, sheet_part, name)
 
 
-def _drop_last_author(root: Node) -> None:
+def _drop_last_authors(root: Node) -> None:
     """
     Quita del final los autores que ya no firman nada. Uno de en medio se queda: quitarlo
     obligaría a renumerar las demás notas.
     """
     authors = root.find("authors")
-    used = {node.get("authorId", "0") for node in root.find("commentList").children}
+    used = {node.get("authorId", "0") for node in _comments(root)}
     while authors and authors.children and str(len(authors.children) - 1) not in used:
         authors.remove(authors.children[-1])
 
 
-def _add_comment(package: Package, sheet_part: str, spot: tuple[int, int], note: SavedNote) -> None:
+def _add_comments(package: Package, sheet_part: str, notes: Mapping[Spot, SavedNote]) -> None:
     name = comments_part(package, sheet_part)
     if name is None:
         name = _new_part(package, sheet_part, "comments.xml", _NO_COMMENTS)
@@ -213,37 +155,50 @@ def _add_comment(package: Package, sheet_part: str, spot: tuple[int, int], note:
         relate(package, sheet_part, "comments", name)
     tree = tree_of(package, name)
     root = tree.root
-    comment = _adopted(note.comment, note.comment_names, _names(root))
-    comment.set("ref", f"{column_letters(spot[1])}{spot[0]}")
-    comment.set("authorId", str(_author_number(root, note.author)))
+    names = names_of(root)
+    new = []
+    for spot, note in sorted(notes.items(), key=lambda item: item[0], reverse=True):
+        comment = adopted(note.comment, note.comment_names, names)
+        comment.set("ref", f"{column_letters(spot[1])}{spot[0]}")
+        new.append((spot, comment, note.author))
+    numbers = _author_numbers(root, [author for *_, author in reversed(new)])
+    for _, comment, author in new:
+        comment.set("authorId", str(numbers[author]))
     holder = root.find("commentList")
     if holder is None:
         raise PackageError(f"{name} no tiene lista de notas")
     # Excel las escribe por filas y, en cada una, por columnas.
-    after = next((node for node in holder.children if _spot_of(node) > spot), None)
-    if after is None:
+    items: list[Node | bytes] = []
+    for item in holder.items:
+        while new and isinstance(item, Node) and _spot_of(item) > new[-1][0]:
+            items.append(new.pop()[1])
+        items.append(item)
+    holder.items = items
+    for _, comment, _ in reversed(new):
         holder.append(comment)
-    else:
-        holder.replace(after, [comment, after])
     put_tree(package, name, tree)
 
 
-def _author_number(root: Node, author: str) -> int:
+def _author_numbers(root: Node, wanted: Sequence[str]) -> dict[str, int]:
+    """El número de cada autor en la lista de la parte, donde entran los que falten."""
     authors = root.find("authors")
     if authors is None:
         raise PackageError("las notas no tienen lista de autores")
-    names = [unescape(node.text) for node in authors.children]
-    if author not in names:
-        node = new_node(f"{MAIN}author", f"{authors.prefix}author")
-        node.text = author
-        authors.append(node)
-        names.append(author)
-    return names.index(author)
+    numbers: dict[str, int] = {}
+    count = 0
+    for count, node in enumerate(authors.children, 1):
+        numbers.setdefault(unescape(node.text), count - 1)
+    for author in wanted:
+        if author not in numbers:
+            node = new_node(f"{MAIN}author", f"{authors.prefix}author")
+            node.text = author
+            authors.append(node)
+            numbers[author] = count
+            count += 1
+    return numbers
 
 
-def _add_shape(package: Package, sheet_part: str, spot: tuple[int, int], note: SavedNote) -> None:
-    if note.shape is None:
-        return
+def _add_shapes(package: Package, sheet_part: str, notes: Mapping[Spot, SavedNote]) -> None:
     name = boxes_part(package, sheet_part)
     if name is None:
         text = _NO_BOXES.replace("@BLOCK@", str(_free_block(package)))
@@ -256,23 +211,40 @@ def _add_shape(package: Package, sheet_part: str, spot: tuple[int, int], note: S
         package.parts[sheet_part] = replace(part, data=put_tail(part.data, tail))
     tree = tree_of(package, name)
     root = tree.root
-    shape = _adopted(note.shape, note.shape_names or {}, _names(root))
-    data = _client_data(shape)
+    if not any(node.get("id") == BOX_KIND_ID for node in root.children):
+        kind = parse_tree(f"<xml {VML_NAMES}>{_BOX_KIND}</xml>".encode()).root
+        root.append(adopted(kind.children[0], names_of(kind), names_of(root)))
+    ids, others, names = _ShapeIds(package, root), _shapes(root), names_of(root)
+    for spot, note in _in_place(notes):
+        if note.shape is None:
+            continue
+        shape = adopted(note.shape, note.shape_names or {}, names)
+        _name_cell(shape, spot)
+        shape.set("id", ids.for_shape(shape.get("id")))
+        if note.place is None or note.place >= len(others):
+            root.append(shape)
+            others.append(shape)
+        else:
+            root.replace(others[note.place], [shape, others[note.place]])
+            others.insert(note.place, shape)
+    put_tree(package, name, tree)
+
+
+def _in_place(notes: Mapping[Spot, SavedNote]) -> list[tuple[Spot, SavedNote]]:
+    """
+    De la primera caja del dibujo a la última: así cada una vuelve a su puesto. Las que no
+    tienen puesto van al final, por filas, como las pega Excel.
+    """
+    return sorted(
+        notes.items(), key=lambda item: (item[1].place is None, item[1].place or 0, item[0])
+    )
+
+
+def _name_cell(shape: Node, spot: Spot) -> None:
+    data = client_data(shape)
     for tag, number in (("Row", spot[0] - 1), ("Column", spot[1] - 1)):
         if (node := data.find(tag)).text.strip() != str(number):
             node.text = str(number)
-    if not any(node.get("id") == _BOX_KIND_ID for node in root.children):
-        kind = parse_tree(f"<xml {_VML_NAMES}>{_BOX_KIND}</xml>".encode()).root
-        root.append(_adopted(kind.children[0], _names(kind), _names(root)))
-    others = _shapes(root)
-    taken = {node.get("id") for node in others}
-    if not _RX_SHAPE_ID.fullmatch(shape.get("id")) or shape.get("id") in taken:
-        shape.set("id", _free_shape_id(package, root, taken))
-    if note.place is None or note.place >= len(others):
-        root.append(shape)
-    else:
-        root.replace(others[note.place], [shape, others[note.place]])
-    put_tree(package, name, tree)
 
 
 def _new_part(package: Package, sheet_part: str, name: str, text: str) -> str:
@@ -314,69 +286,53 @@ def _free_block(package: Package) -> int:
     return max(used) + 1
 
 
-def _free_shape_id(package: Package, root: Node, taken: set[str]) -> str:
-    """El número que sigue al mayor de un bloque del dibujo; si están llenos, toma otro bloque."""
-    numbers = [int(match[1]) for name in taken if (match := _RX_SHAPE_ID.fullmatch(name))]
-    idmap = next((node for node in root.walk() if node.local == "idmap"), None)
-    blocks = [int(block) for block in re.findall(r"\d+", idmap.get("data"))] if idmap else []
-    for block in blocks:
-        last = max((n for n in numbers if n // _BLOCK == block), default=block * _BLOCK)
-        if (last + 1) // _BLOCK == block:
-            return f"_x0000_s{last + 1}"
-    block = _free_block(package)
-    if idmap is not None:
-        idmap.set("data", ",".join(map(str, [*blocks, block])))
-    return f"_x0000_s{max([block * _BLOCK, *numbers]) + 1}"
+class _ShapeIds:
+    """
+    Los números de las formas de un dibujo. Uno nuevo es el que sigue al mayor de un bloque del
+    dibujo; si están llenos, toma otro bloque.
+    """
+
+    def __init__(self, package: Package, root: Node) -> None:
+        self._package = package
+        self._taken = {node.get("id") for node in _shapes(root)}
+        self._idmap = next((node for node in root.walk() if node.local == "idmap"), None)
+        text = self._idmap.get("data") if self._idmap else ""
+        self._last = {int(block): int(block) * _BLOCK for block in re.findall(r"\d+", text)}
+        for name in self._taken:
+            if match := _RX_SHAPE_ID.fullmatch(name):
+                block = int(match[1]) // _BLOCK
+                self._last[block] = max(self._last.get(block, 0), int(match[1]))
+        self._blocks = [int(block) for block in re.findall(r"\d+", text)]
+
+    def for_shape(self, name: str) -> str:
+        """El que trae la forma, si nadie lo usa y es de este dibujo; si no, uno libre."""
+        match = _RX_SHAPE_ID.fullmatch(name)
+        is_own = match and (not self._blocks or int(match[1]) // _BLOCK in self._blocks)
+        if not is_own or name in self._taken:
+            name = self._free()
+        self._taken.add(name)
+        if match := _RX_SHAPE_ID.fullmatch(name):
+            block = int(match[1]) // _BLOCK
+            self._last[block] = max(self._last.get(block, 0), int(match[1]))
+        return name
+
+    def _free(self) -> str:
+        for block in self._blocks:
+            if (self._last[block] + 1) // _BLOCK == block:
+                return f"_x0000_s{self._last[block] + 1}"
+        block = max([_free_block(self._package), *(last + 1 for last in self._last)])
+        self._blocks.append(block)
+        if self._idmap is not None:
+            self._idmap.set("data", ",".join(map(str, self._blocks)))
+        return f"_x0000_s{block * _BLOCK + 1}"
 
 
-def _adopted(node: Node, own: dict[bytes, bytes], names: dict[bytes, bytes]) -> Node:
-    """Una copia del elemento que se entiende igual bajo otra raíz."""
-    node = node.copy()
-    for prefix, name in own.items():
-        if names.get(prefix) == name:
-            continue
-        if prefix == b"xr":
-            # La marca de revisión no sirve en otra parte, que además tendría que declararla.
-            node.tag = drop_prefixed_attribute(node.tag, "uid")
-        elif prefix != b"mc":
-            key = f"xmlns:{prefix.decode()}" if prefix else "xmlns"
-            node.set(key, name.decode())
-    return node
-
-
-def _names(root: Node) -> dict[bytes, bytes]:
-    """Los prefijos que declara una etiqueta; el vacío es el de los nombres sin prefijo."""
-    return {match[1] or b"": match[2] for match in _RX_NAMES.finditer(root.tag)}
-
-
-def _text_nodes(comment: Node) -> list[tuple[Node, Node]]:
-    """Los <t> de una nota, cada uno con el elemento que lo tiene. No los de una guía fonética."""
-    body = comment.find("text")
-    found = []
-    for child in body.children if body else ():
-        if child.local == "t":
-            found.append((child, body))
-        elif child.local == "r" and (node := child.find("t")) is not None:
-            found.append((node, child))
-    return found
-
-
-def _write(node: Node, text: str) -> None:
-    if text == unescape(node.text):
-        return
-    node.set("xml:space", "preserve")
-    # Vaciarlo le pone cierre propio a un <t/>.
-    node.text = ""
-    node.items = [escaped(text).encode()]
-
-
-def _find_comment(root: Node, spot: tuple[int, int]) -> Node | None:
+def _comments(root: Node) -> list[Node]:
     holder = root.find("commentList")
-    nodes = holder.children if holder else ()
-    return next((node for node in nodes if _spot_of(node) == spot), None)
+    return holder.children if holder else []
 
 
-def _spot_of(comment: Node) -> tuple[int, int]:
+def _spot_of(comment: Node) -> Spot:
     try:
         return parse_cell(comment.get("ref"))
     except ValueError as exc:
@@ -387,18 +343,12 @@ def _shapes(root: Node) -> list[Node]:
     return [node for node in root.children if node.local not in ("shapelayout", "shapetype")]
 
 
-def _client_data(shape: Node) -> Node | None:
-    return next((node for node in shape.walk() if node.local == "ClientData"), None)
-
-
-def _find_shape(root: Node, spot: tuple[int, int]) -> Node | None:
-    for shape in _shapes(root):
-        data = _client_data(shape)
-        if data is None or data.get("ObjectType") != "Note":
-            continue
-        row, column = data.find("Row"), data.find("Column")
-        if row is None or column is None:
-            continue
-        if (int(row.text) + 1, int(column.text) + 1) == spot:
-            return shape
-    return None
+def _shape_spot(shape: Node) -> Spot | None:
+    """La celda de la nota a la que pertenece una caja; None si no es de una nota."""
+    data = client_data(shape)
+    if data is None or data.get("ObjectType") != "Note":
+        return None
+    row, column = data.find("Row"), data.find("Column")
+    if row is None or column is None:
+        return None
+    return int(row.text) + 1, int(column.text) + 1
