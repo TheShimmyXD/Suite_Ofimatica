@@ -24,4 +24,14 @@ describe("wrapText", () => {
     const lines = wrapText("a b\nc", 1, (piece) => piece.length);
     expect(lines.map((line) => line.ends)).toEqual([false, true, true]);
   });
+
+  it("dice dónde empieza cada línea en el texto entero, y así lo mide", () => {
+    const text = "uno  dos\r\ncorrugada";
+    const asked = (piece: string, start: number) => {
+      expect(text.slice(start, start + piece.length)).toBe(piece);
+      return piece.length;
+    };
+    const lines = wrapText(text, 4, asked);
+    expect(lines.map((line) => line.start)).toEqual([0, 5, 10, 14, 18]);
+  });
 });

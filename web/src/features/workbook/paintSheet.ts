@@ -1,10 +1,11 @@
 // Dibuja en el canvas la parte de la hoja que se ve.
-import type { Area, SheetLayout, StyleView } from "../../api/types";
+import type { Area, SheetLayout } from "../../api/types";
 import { columnLetters } from "../../shared/references";
 import type { CellStore } from "./cellStore";
 import { gradientOf } from "./gradient";
 import { Borders } from "./paintBorders";
 import { paintDrawings } from "./paintDrawings";
+import { paintRuns } from "./paintRuns";
 import { paintText, type Box, type FreeSpace } from "./paintText";
 import {
   areaOf,
@@ -21,8 +22,10 @@ import {
 } from "./panes";
 import type { PictureStore } from "./pictureStore";
 import { overlaps } from "./selection";
+import type { SheetStyle } from "./zoom";
 
-const HEAD_FONT = '12px "Ubuntu Sans", system-ui, sans-serif';
+const HEAD_LETTER = 12;
+const HEAD_FAMILY = '"Ubuntu Sans", system-ui, sans-serif';
 // La hoja es blanca también en el tema oscuro: los colores del libro se ven como en Excel.
 const PAPER = "#ffffff";
 const GRID_LINE = "#e1e3e5";
@@ -32,8 +35,10 @@ const REACH = 30;
 
 export interface Scene extends View {
   store: CellStore;
-  styles: StyleView[];
+  styles: SheetStyle[];
   pictures: PictureStore;
+  /** El zoom: 1 es el 100 %. Lo demás ya viene multiplicado. */
+  scale: number;
 }
 
 /**
@@ -64,7 +69,7 @@ export function paintSheet(
     });
   }
   paintFrozenLines(pen, scene, panes);
-  paintHeaders(pen, panes);
+  paintHeaders(pen, panes, scene.scale);
   return panes;
 }
 
@@ -207,7 +212,7 @@ class PanePainter {
     this.paintTexts();
   }
 
-  private styleAt(row: number, column: number): StyleView | undefined {
+  private styleAt(row: number, column: number): SheetStyle | undefined {
     const index =
       this.scene.store.get(row, column)?.style ??
       this.rowStyles.get(row) ??
@@ -258,7 +263,7 @@ class PanePainter {
     }
   }
 
-  private paintFill(style: StyleView | undefined, box: Box): void {
+  private paintFill(style: SheetStyle | undefined, box: Box): void {
     if (style === undefined || (style.fill === null && style.gradient === null)) {
       return;
     }
@@ -317,7 +322,11 @@ class PanePainter {
     const box = this.boxOf(merged ?? { top: row, left: column, bottom: row, right: column });
     // Una combinada no se sale de su sitio.
     const free = merged ? () => 0 : this.freeSpace(row, column);
-    paintText(this.pen, cell, style, box, free);
+    if (cell.runs.length > 0) {
+      paintRuns(this.pen, cell, style, box, free, this.scene.styles[0].line);
+    } else {
+      paintText(this.pen, cell, style, box, free);
+    }
   }
 
   /** El texto de la celda ocupada más cercana fuera de la vista, que puede entrar en ella. */
@@ -368,14 +377,15 @@ function paintFrozenLines(pen: CanvasRenderingContext2D, scene: Scene, panes: Pa
   }
 }
 
-function paintHeaders(pen: CanvasRenderingContext2D, panes: Pane[]): void {
+function paintHeaders(pen: CanvasRenderingContext2D, panes: Pane[], scale: number): void {
   const theme = getComputedStyle(document.documentElement);
   const colors = {
     fill: theme.getPropertyValue("--color-background"),
     line: theme.getPropertyValue("--color-border"),
     text: theme.getPropertyValue("--color-text-muted"),
   };
-  pen.font = HEAD_FONT;
+  // Los encabezados no crecen con el zoom; al alejar, su letra se encoge para caber en la fila.
+  pen.font = `${HEAD_LETTER * Math.min(scale, 1)}px ${HEAD_FAMILY}`;
   pen.textAlign = "center";
   const box = (left: number, top: number, width: number, height: number, text: string) => {
     pen.fillStyle = colors.fill;

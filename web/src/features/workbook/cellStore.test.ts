@@ -10,6 +10,7 @@ const cell: CellView = {
   style: 0,
   color: null,
   fill: null,
+  runs: [],
 };
 
 describe("CellStore", () => {

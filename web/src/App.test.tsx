@@ -33,6 +33,7 @@ const LAYOUT: SheetLayout = {
   column_styles: [],
   frozen_rows: 0,
   frozen_columns: 0,
+  zoom: 100,
   shows_grid: true,
   drawings: [],
 };

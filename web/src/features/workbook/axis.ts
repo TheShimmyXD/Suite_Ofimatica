@@ -1,13 +1,15 @@
 // Dónde queda cada fila o columna, en píxeles. Sirve igual para los dos ejes.
 import type { Band, SheetLayout } from "../../api/types";
+import { scaledSize } from "./zoom";
 
 // Filas y columnas vacías que se ofrecen después de lo usado, y las de una hoja en blanco.
 const SPARE = 20;
 const MIN_ROWS = 100;
 const MIN_COLUMNS = 26;
+const CHUNK = 100;
 // Los de Excel.
-const MOST_ROWS = 1_048_576;
-const MOST_COLUMNS = 16_384;
+export const MOST_ROWS = 1_048_576;
+export const MOST_COLUMNS = 16_384;
 
 interface Segment extends Band {
   start: number;
@@ -18,10 +20,10 @@ export class Axis {
   private readonly segments: Segment[] = [];
   readonly total: number;
 
-  /** Las bandas vienen en orden y sin cruzarse, como las entrega la API. */
+  /** Las bandas vienen en orden y sin cruzarse, como las entrega la API. usual es la medida de las demás. */
   constructor(
     readonly count: number,
-    size: number,
+    private readonly usual: number,
     bands: Band[],
   ) {
     let next = 1;
@@ -34,11 +36,30 @@ export class Axis {
       }
     };
     for (const band of bands) {
-      add(Math.min(band.first - 1, count), size);
+      add(Math.min(band.first - 1, count), usual);
       add(Math.min(band.last, count), band.size);
     }
-    add(count, size);
+    add(count, usual);
     this.total = start;
+  }
+
+  /** El mismo eje con otro zoom. */
+  scaled(scale: number): Axis {
+    if (scale === 1) {
+      return this;
+    }
+    const bands = this.segments.map((item) => ({ ...item, size: scaledSize(item.size, scale) }));
+    return new Axis(this.count, scaledSize(this.usual, scale), bands);
+  }
+
+  /** El mismo eje si ya llega a esa fila o columna; si no, uno que la ofrece, hasta most. */
+  reaching(index: number, most: number): Axis {
+    if (index <= this.count) {
+      return this;
+    }
+    // De a trozos: mover la celda activa no cambia el eje a cada paso.
+    const count = Math.ceil((index + SPARE) / CHUNK) * CHUNK;
+    return new Axis(Math.min(count, most), this.usual, this.segments);
   }
 
   start(index: number): number {

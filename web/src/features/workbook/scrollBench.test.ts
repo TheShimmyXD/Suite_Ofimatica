@@ -14,6 +14,7 @@ const layout: SheetLayout = {
   column_styles: [],
   frozen_rows: 1,
   frozen_columns: 0,
+  zoom: 100,
   shows_grid: true,
   drawings: [],
 };

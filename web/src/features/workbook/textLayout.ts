@@ -2,46 +2,60 @@
 
 export interface Line {
   text: string;
+  /** Dónde empieza en el texto entero: así se sabe qué tramos lleva. */
+  start: number;
   /** Cierra un párrafo: un texto justificado no la estira. */
   ends: boolean;
 }
 
-type Measure = (text: string) => number;
+/** Cuánto mide un pedazo, que empieza en start. */
+export type Measure = (text: string, start: number) => number;
 
 export function wrapText(text: string, width: number, measure: Measure): Line[] {
-  return text.split(/\r\n|\r|\n/).flatMap((paragraph) => wrapParagraph(paragraph, width, measure));
+  let start = 0;
+  // En los lugares impares van los saltos de línea.
+  return text.split(/(\r\n|\r|\n)/).flatMap((part, index) => {
+    const lines = index % 2 === 0 ? wrapParagraph(part, start, width, measure) : [];
+    start += part.length;
+    return lines;
+  });
 }
 
-function wrapParagraph(paragraph: string, width: number, measure: Measure): Line[] {
-  if (measure(paragraph) <= width) {
-    return [{ text: paragraph, ends: true }];
+function wrapParagraph(paragraph: string, from: number, width: number, measure: Measure): Line[] {
+  if (measure(paragraph, from) <= width) {
+    return [{ text: paragraph, start: from, ends: true }];
   }
-  const lines: string[] = [];
+  const lines: Line[] = [];
   let line = "";
+  let start = from;
+  const close = (text: string, length: number) => {
+    lines.push({ text, start, ends: false });
+    start += length;
+  };
   // Cada palabra lleva los espacios que la siguen: al final de una línea no cuentan.
   for (const word of paragraph.match(/\s*\S+\s*/g) ?? [paragraph]) {
-    if (line !== "" && measure((line + word).trimEnd()) > width) {
-      lines.push(line.trimEnd());
+    if (line !== "" && measure((line + word).trimEnd(), start) > width) {
+      close(line.trimEnd(), line.length);
       line = "";
     }
     line += word;
-    while (measure(line.trimEnd()) > width && line.trimEnd().length > 1) {
-      const fits = fittingLength(line, width, measure);
-      lines.push(line.slice(0, fits));
+    while (measure(line.trimEnd(), start) > width && line.trimEnd().length > 1) {
+      const fits = fittingLength(line, start, width, measure);
+      close(line.slice(0, fits), fits);
       line = line.slice(fits);
     }
   }
-  lines.push(line.trimEnd());
-  return lines.map((item, index) => ({ text: item, ends: index === lines.length - 1 }));
+  lines.push({ text: line.trimEnd(), start, ends: true });
+  return lines;
 }
 
 /** Cuántas letras caben; al menos una. Búsqueda binaria. */
-function fittingLength(text: string, width: number, measure: Measure): number {
+function fittingLength(text: string, start: number, width: number, measure: Measure): number {
   let low = 1;
   let high = text.length - 1;
   while (low < high) {
     const middle = (low + high + 1) >> 1;
-    if (measure(text.slice(0, middle)) <= width) {
+    if (measure(text.slice(0, middle), start) <= width) {
       low = middle;
     } else {
       high = middle - 1;

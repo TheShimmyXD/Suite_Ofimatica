@@ -10,7 +10,9 @@ import {
   moved,
   pointed,
   rangeOf,
+  reaching,
   selectionAt,
+  within,
   type Cell,
   type Ground,
   type Selection,
@@ -55,11 +57,17 @@ export function useCellEditing(workbook: Workbook) {
 
   const index = sheet?.index ?? -1;
   const layout = sheet?.layout;
-  const ground = useMemo<Ground | null>(
+  const usual = useMemo<Ground | null>(
     () => (layout ? { ...axesOf(layout), merged: layout.merged } : null),
     [layout],
   );
-  const selection = (marks.book === book && marks.bySheet[index]) || START;
+  const chosen = (marks.book === book && marks.bySheet[index]) || START;
+  const wide = usual && reaching(usual, chosen);
+  // Mientras ofrezca lo mismo es la misma: así la hoja no se pinta entera a cada paso.
+  const [lastRow, lastColumn] = [wide?.rows.count, wide?.columns.count];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ground = useMemo(() => wide, [usual, lastRow, lastColumn]);
+  const selection = useMemo(() => (ground ? within(ground, chosen) : chosen), [ground, chosen]);
   const merged = ground?.merged ?? [];
   // Con el editor abierto manda su celda: es donde quedará lo escrito.
   const { row, column } = draft?.sheet === index ? draft.cell : activeCell(merged, selection);
@@ -91,11 +99,14 @@ export function useCellEditing(workbook: Workbook) {
     }
   }, [caret, draft?.text]);
 
-  const select = (next: Selection, on = index) =>
-    setMarks((now) => ({
-      book,
-      bySheet: { ...(now.book === book ? now.bySheet : {}), [on]: next },
-    }));
+  const mark = (on: number, next: (old: Selection) => Selection) =>
+    setMarks((now) => {
+      const bySheet = now.book === book ? now.bySheet : {};
+      return { book, bySheet: { ...bySheet, [on]: next(bySheet[on] ?? START) } };
+    });
+  const select = (next: Selection, on = index) => mark(on, () => next);
+  /** Lo mismo, elegido otra vez: así el teclado vuelve a la hoja. */
+  const focusSheet = () => mark(index, (old) => ({ ...old }));
 
   /** Deja lo escrito en su celda. false si no se admitió: vuelve a quedar en el editor. */
   const finish = async (): Promise<boolean> => {
@@ -269,7 +280,27 @@ export function useCellEditing(workbook: Workbook) {
     select({ anchor, corner }, edited.sheet);
   };
 
+  /** Lleva a lo escrito en el cuadro de nombres. false si no lleva a nada. */
+  const goTo = async (text: string): Promise<boolean> => {
+    const place = (await finish()) ? await workbook.findPlace(index, text) : null;
+    if (place === null) {
+      return false;
+    }
+    if (place.sheet !== index) {
+      await workbook.choose(place.sheet);
+    }
+    const { top, left, bottom, right } = place.area;
+    const [anchor, corner] = [
+      { row: top, column: left },
+      { row: bottom, column: right },
+    ];
+    select({ anchor, corner, whole: place.whole }, place.sheet);
+    return true;
+  };
+
   return {
+    /** Lo que ofrece la hoja, con sus medidas al 100 %; null sin hoja. */
+    ground,
     active,
     selection,
     range: rangeOf(merged, selection),
@@ -285,6 +316,8 @@ export function useCellEditing(workbook: Workbook) {
     press,
     point,
     finish,
+    goTo,
+    focusSheet,
     undo: () => travel(workbookApi.undo),
     redo: () => travel(workbookApi.redo),
     /** false si lo escrito no se admitió o no se pudo guardar. */

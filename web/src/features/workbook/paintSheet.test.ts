@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Area, CellView, SheetLayout, StyleView } from "../../api/types";
+import type { Area, CellRun, CellView, SheetLayout } from "../../api/types";
 import { Axis } from "./axis";
 import { CellStore } from "./cellStore";
 import { isInSight, paintSheet, type Scene } from "./paintSheet";
 import { HEAD_HEIGHT, HEAD_WIDTH, panesOf } from "./panes";
 import { PictureStore } from "./pictureStore";
+import type { SheetStyle } from "./zoom";
 
-const PLAIN: StyleView = {
+const PLAIN: SheetStyle = {
   family: "Calibri",
   size: 15,
   line: 20,
@@ -28,6 +29,7 @@ const PLAIN: StyleView = {
   indent: 0,
   points: 11,
   number_format: "General",
+  scale: 1,
 };
 const LAYOUT: SheetLayout = {
   rows: 10,
@@ -41,6 +43,7 @@ const LAYOUT: SheetLayout = {
   column_styles: [],
   frozen_rows: 0,
   frozen_columns: 0,
+  zoom: 100,
   shows_grid: true,
   drawings: [],
 };
@@ -80,13 +83,28 @@ const cell = (row: number, column: number, more: Partial<CellView> = {}): CellVi
   style: 0,
   color: null,
   fill: null,
+  runs: [],
+  ...more,
+});
+
+const run = (text: string, more: Partial<CellRun> = {}): CellRun => ({
+  text,
+  family: "Calibri",
+  size: 15,
+  line: 20,
+  bold: false,
+  italic: false,
+  strike: false,
+  underline: null,
+  color: null,
+  script: null,
   ...more,
 });
 
 async function paint(
   cells: CellView[],
   layout: Partial<SheetLayout> = {},
-  styles: Partial<StyleView>[] = [],
+  styles: Partial<SheetStyle>[] = [],
   scrollLeft = 0,
 ) {
   const store = new CellStore((area: Area) => Promise.resolve(area.top === 1 ? cells : []));
@@ -104,6 +122,7 @@ async function paint(
     styles: [PLAIN, ...styles.map((style) => ({ ...PLAIN, ...style }))],
     store,
     pictures: PICTURES,
+    scale: 1,
     scrollTop: 0,
     scrollLeft,
     width: HEAD_WIDTH + 200,
@@ -147,6 +166,30 @@ describe("paintSheet", () => {
     expect(find("5")?.left).toBe(HEAD_WIDTH + 50 - 3 - LETTER);
   });
 
+  it("un texto con varios formatos va tramo a tramo y también ocupa la vecina vacía", async () => {
+    const runs = [run("abc"), run("defg", { bold: true })];
+    const { find } = await paint([cell(1, 1, { text: "abcdefg", runs })]);
+    expect(find("abc")).toEqual({
+      text: "abc",
+      left: HEAD_WIDTH + 3,
+      clip: [HEAD_WIDTH, HEAD_WIDTH + 99],
+    });
+    expect(find("defg")?.left).toBe(HEAD_WIDTH + 3 + 30);
+  });
+
+  it("los tramos siguen la alineación y se parten en líneas", async () => {
+    const runs = [run("ab "), run("cd")];
+    const right = await paint([cell(1, 1, { text: "ab cd", runs, style: 1 })], {}, [
+      { horizontal: "right" },
+    ]);
+    // Son 50 píxeles y caben 45: al ajustar, "cd" baja de línea.
+    expect(right.find("cd")?.left).toBe(HEAD_WIDTH + 50 - 3 - 20);
+    const wrapped = await paint([cell(1, 1, { text: "ab cd", runs, style: 1 })], {}, [
+      { wrap: true },
+    ]);
+    expect(wrapped.find("cd")?.left).toBe(HEAD_WIDTH + 3);
+  });
+
   it("la fila o la columna da el relleno donde no hay celda", async () => {
     const bands = { row_styles: [{ first: 2, last: 2, style: 1 }] };
     const { fills } = await paint([], bands, [{ fill: "#fff2cc" }]);
@@ -179,6 +222,7 @@ describe("al desplazar", () => {
       styles: [PLAIN],
       store,
       pictures: PICTURES,
+      scale: 1,
       scrollTop: 0,
       scrollLeft: 0,
       ...size,

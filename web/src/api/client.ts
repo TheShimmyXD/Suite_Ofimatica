@@ -12,9 +12,11 @@ import type {
   FormatChange,
   FormatChoices,
   MergeKind,
+  Place,
   SheetLayout,
   Spot,
   StyleView,
+  SummaryView,
 } from "./types";
 
 /** Un error de la API, ya en español para la pantalla. */
@@ -91,6 +93,15 @@ export const workbookApi = {
     const path = `/sheets/${sheet}/edge?cell=${cell}&down=${down}&right=${right}`;
     return request<Spot>(session, path);
   },
+  /** Lo que dice la barra de estado del área, con el formato de la celda activa. */
+  summary: (session: ApiSession, sheet: number, area: Area, active: Spot) => {
+    const cell = cellName(active.row, active.column);
+    const path = `/sheets/${sheet}/summary?area=${rangeName(area)}&cell=${cell}`;
+    return request<SummaryView>(session, path);
+  },
+  /** A dónde lleva lo escrito en el cuadro de nombres, visto desde esa hoja. */
+  find: (session: ApiSession, sheet: number, text: string) =>
+    request<Place>(session, `/sheets/${sheet}/find?text=${encodeURIComponent(text)}`),
   edit: (session: ApiSession, sheet: number, row: number, column: number, text: string) =>
     request<Edited>(session, `/sheets/${sheet}/edit`, { row, column, text }),
   clear: (session: ApiSession, sheet: number, area: Area) =>

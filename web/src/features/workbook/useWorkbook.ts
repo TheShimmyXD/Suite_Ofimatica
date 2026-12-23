@@ -3,13 +3,16 @@ import { workbookApi } from "../../api/client";
 import { waitForSession } from "../../api/session";
 import type {
   ApiSession,
+  Area,
   BookView,
   CellEntry,
   Edited,
   EditState,
   FormatChoices,
+  Place,
   SheetLayout,
   StyleView,
+  SummaryView,
 } from "../../api/types";
 import { CellStore } from "./cellStore";
 import { PictureStore } from "./pictureStore";
@@ -216,6 +219,19 @@ export function useWorkbook() {
     [session, inTurn],
   );
 
+  const readSummary = useCallback(
+    async (index: number, area: Area, active: Cell): Promise<SummaryView | null> =>
+      session && inTurn(session, (api) => workbookApi.summary(api, index, area, active)),
+    [session, inTurn],
+  );
+
+  /** null si lo escrito no lleva a nada: el motivo queda a la vista. */
+  const findPlace = useCallback(
+    (index: number, text: string): Promise<Place | null> =>
+      command((api) => workbookApi.find(api, index, text)),
+    [command],
+  );
+
   /** Lo que hay ahora, aunque la pantalla no se haya vuelto a pintar. */
   const hasUnsaved = useCallback(() => shown.current.state.unsaved, []);
 
@@ -234,6 +250,8 @@ export function useWorkbook() {
     save,
     readEntry,
     readEdge,
+    readSummary,
+    findPlace,
     hasUnsaved,
     clearError,
   };

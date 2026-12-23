@@ -31,6 +31,8 @@ const WAIT_MS = 20_000;
 interface Options {
   sheets: number[];
   check: boolean;
+  /** En porcentaje; null es el guardado en cada hoja. */
+  zoom: number | null;
 }
 
 /** Un recorrido de una hoja: lo que duró cada cuadro y cuántos salieron con celdas sin llegar. */
@@ -53,7 +55,10 @@ export function isBlank(
   arrived: Set<string>,
 ): boolean {
   const { scrollTop, scrollLeft, clientWidth: width, clientHeight: height } = box;
-  const view = { ...axesOf(layout), layout, scrollTop, scrollLeft, width, height };
+  const { rows, columns } = axesOf(layout);
+  const scale = layout.zoom / 100;
+  const axes = { rows: rows.scaled(scale), columns: columns.scaled(scale) };
+  const view = { ...axes, layout, scrollTop, scrollLeft, width, height };
   return panesOf(view)
     .flatMap((pane) => blocksOf(areaOf(pane)))
     .some(({ top, left }) => !arrived.has(`${columnLetters(left)}${top}`));
@@ -89,7 +94,10 @@ class ScrollBench {
             this.arrived.add(first);
           });
       } else if (/sheets\/\d+$/.test(url)) {
-        this.latest = (await response.clone().json()) as SheetLayout;
+        const layout = (await response.json()) as SheetLayout;
+        // La hoja se abre con el zoom que pide el banco, como si fuera el guardado.
+        this.latest = { ...layout, zoom: this.options.zoom ?? layout.zoom };
+        return Response.json(this.latest);
       }
       return response;
     };

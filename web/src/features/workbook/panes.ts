@@ -119,6 +119,26 @@ export function scrollToShow(
   return Math.min(start, Math.max(scroll, enough));
 }
 
+/**
+ * El desplazamiento tras cambiar el zoom: arriba queda la misma fila y, si la activa (index) se
+ * veía, se sigue viendo.
+ */
+export function scrollAfterZoom(
+  before: Axis,
+  after: Axis,
+  frozen: number,
+  index: number,
+  scroll: number,
+  room: number,
+): number {
+  const pixel = scroll + edgeOf(before, frozen);
+  const first = before.at(pixel);
+  const part = (pixel - before.start(first)) / (before.size(first) || 1);
+  const next = after.start(first) + Math.round(part * after.size(first)) - edgeOf(after, frozen);
+  const wasInView = scrollToShow(before, frozen, index, scroll, room) === scroll;
+  return wasInView ? scrollToShow(after, frozen, index, next, room) : next;
+}
+
 /** Dónde termina lo fijo de un eje, en píxeles. */
 function edgeOf(axis: Axis, frozen: number): number {
   return frozen > 0 ? axis.start(frozen) + axis.size(frozen) : 0;

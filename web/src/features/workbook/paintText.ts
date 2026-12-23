@@ -1,9 +1,11 @@
 // El texto de una celda: letra, alineación, líneas y lo que se sale hacia las vecinas vacías.
 import type { CellView, StyleView } from "../../api/types";
 import { wrapText, type Line } from "./textLayout";
+import type { SheetStyle } from "./zoom";
 
-const TEXT_MARGIN = 3;
-const INK = "#000000";
+/** Al 100 %. */
+export const TEXT_MARGIN = 3;
+export const INK = "#000000";
 
 /** El rectángulo de una celda, en píxeles de la pantalla. */
 export interface Box {
@@ -13,12 +15,14 @@ export interface Box {
   height: number;
 }
 
-type Side = "left" | "center" | "right" | "justify";
+export type Side = "left" | "center" | "right" | "justify";
 
 /** Cuántos píxeles libres hay a cada lado de la celda, hasta los que se piden. */
 export type FreeSpace = (side: "left" | "right", wanted: number) => number;
 
-export function fontOf(style: StyleView, scale = 1): string {
+type Letter = Pick<StyleView, "family" | "size" | "bold" | "italic" | "underline" | "strike">;
+
+export function fontOf(style: Letter, scale = 1): string {
   const look = `${style.italic ? "italic " : ""}${style.bold ? "bold " : ""}`;
   // Carlito tiene las medidas de Calibri y va con la suite.
   const family = style.family === "Calibri" ? "" : `"${style.family.replaceAll('"', "")}", `;
@@ -51,7 +55,7 @@ const wrapped = new WeakMap<CellView, { width: number; lines: Line[] }>();
 export function paintText(
   pen: CanvasRenderingContext2D,
   cell: CellView,
-  style: StyleView,
+  style: SheetStyle,
   box: Box,
   free: FreeSpace,
 ): void {
@@ -61,7 +65,7 @@ export function paintText(
   pen.save();
   pen.font = fontOf(style);
   pen.fillStyle = cell.color ?? style.color ?? INK;
-  const room = box.width - 2 * TEXT_MARGIN + 1 - style.indent;
+  const room = roomOf(style, box);
   if (cell.fill !== null) {
     clip(pen, box);
     paintFilled(pen, cell, style, box, cell.fill);
@@ -77,28 +81,51 @@ export function paintText(
       pen.font = fontOf(style, Math.max(room, 1) / width);
       clip(pen, box);
     } else if (width > room && cell.kind === "text") {
-      clip(pen, grown(box, side, width - room, free));
+      clip(pen, grown(box, style, side, width - room, free));
     } else {
       clip(pen, box);
     }
     // Un número ya viene a la medida de Excel, que redondea cada cifra: si aquí sale un poco
-    // más ancho, se estrecha.
-    const most = cell.kind === "text" ? undefined : Math.max(room, 1);
-    paintLine(pen, { text, ends: true }, side, style, box, middleOf(style, box, 1, 0), room, most);
+    // más ancho, se estrecha. Lo mismo un texto reducido: la letra no se encoge en proporción exacta.
+    const most = cell.kind === "text" && !style.shrink ? undefined : Math.max(room, 1);
+    paintLine(
+      pen,
+      { text, start: 0, ends: true },
+      side,
+      style,
+      box,
+      middleOf(style, box, 1, 0),
+      room,
+      most,
+    );
   }
   pen.restore();
 }
 
-function clip(pen: CanvasRenderingContext2D, box: Box): void {
+const marginOf = (style: SheetStyle) => Math.round(TEXT_MARGIN * style.scale);
+
+/** El ancho libre para el texto. */
+export function roomOf(style: SheetStyle, box: Box): number {
+  return box.width - 2 * marginOf(style) + 1 - style.indent;
+}
+
+export function clip(pen: CanvasRenderingContext2D, box: Box): void {
   pen.beginPath();
   pen.rect(box.left, box.top, box.width - 1, box.height - 1);
   pen.clip();
 }
 
 /** La celda más lo que el texto ocupa de las vecinas vacías. */
-function grown(box: Box, side: Side, extra: number, free: FreeSpace): Box {
+export function grown(
+  box: Box,
+  style: SheetStyle,
+  side: Side,
+  extra: number,
+  free: FreeSpace,
+): Box {
+  const margin = marginOf(style);
   // Al centro se sale la mitad por cada lado.
-  const wanted = side === "center" ? extra / 2 + TEXT_MARGIN : extra + TEXT_MARGIN;
+  const wanted = side === "center" ? extra / 2 + margin : extra + margin;
   const left = side === "left" || side === "justify" ? 0 : free("left", wanted);
   const right = side === "right" ? 0 : free("right", wanted);
   return { ...box, left: box.left - left, width: box.width + left + right };
@@ -118,7 +145,7 @@ function paintLines(
   pen: CanvasRenderingContext2D,
   lines: Line[],
   side: Side,
-  style: StyleView,
+  style: SheetStyle,
   box: Box,
   room: number,
 ): void {
@@ -132,18 +159,32 @@ function paintLines(
 
 /** El centro de una de las líneas. Sin alineación propia, el texto va abajo. */
 function middleOf(style: StyleView, box: Box, count: number, index: number): number {
-  const spare = box.height - count * style.line;
-  const top = { top: 0, justify: 0, center: spare / 2, distributed: spare / 2 }[
-    style.vertical ?? "bottom"
-  ];
-  return box.top + (top ?? spare) + (index + 0.5) * style.line;
+  const top = offsetOf(style, box.height - count * style.line);
+  return box.top + top + (index + 0.5) * style.line;
+}
+
+/** Cuánto baja el texto en su celda, de lo que sobra de alto. */
+export function offsetOf({ vertical }: StyleView, spare: number): number {
+  const middle = spare / 2;
+  return { top: 0, justify: 0, center: middle, distributed: middle }[vertical ?? "bottom"] ?? spare;
+}
+
+/** Dónde empieza una línea de ese ancho. */
+export function leftOf(style: SheetStyle, box: Box, side: Side, width: number): number {
+  if (side === "right") {
+    return box.left + box.width - marginOf(style) - style.indent - width;
+  }
+  if (side === "center") {
+    return box.left + (box.width - 1 - width) / 2;
+  }
+  return box.left + marginOf(style) + style.indent;
 }
 
 function paintLine(
   pen: CanvasRenderingContext2D,
   { text, ends }: Line,
   side: Side,
-  style: StyleView,
+  style: SheetStyle,
   box: Box,
   middle: number,
   room: number,
@@ -152,15 +193,10 @@ function paintLine(
   const width = Math.min(pen.measureText(text).width, most ?? Infinity);
   const words = text.split(/\s+/);
   if (side === "justify" && !ends && words.length > 1) {
-    paintSpread(pen, words, box.left + TEXT_MARGIN + style.indent, middle, room);
+    paintSpread(pen, words, leftOf(style, box, side, width), middle, room);
     return;
   }
-  let left = box.left + TEXT_MARGIN + style.indent;
-  if (side === "right") {
-    left = box.left + box.width - TEXT_MARGIN - style.indent - width;
-  } else if (side === "center") {
-    left = box.left + (box.width - 1 - width) / 2;
-  }
+  const left = leftOf(style, box, side, width);
   pen.fillText(text, left, middle, most);
   paintDecoration(pen, style, left, middle, width);
 }
@@ -185,15 +221,15 @@ function paintSpread(
 function paintFilled(
   pen: CanvasRenderingContext2D,
   cell: CellView,
-  style: StyleView,
+  style: SheetStyle,
   box: Box,
   [index, filler]: [number, string],
 ): void {
   const before = cell.text.slice(0, index);
   const after = cell.text.slice(index);
   const middle = middleOf(style, box, 1, 0);
-  const left = box.left + TEXT_MARGIN;
-  const right = box.left + box.width - TEXT_MARGIN - pen.measureText(after).width;
+  const left = box.left + marginOf(style);
+  const right = box.left + box.width - marginOf(style) - pen.measureText(after).width;
   pen.fillText(before, left, middle);
   pen.fillText(after, right, middle);
   const each = pen.measureText(filler).width;
@@ -204,9 +240,9 @@ function paintFilled(
   }
 }
 
-function paintDecoration(
+export function paintDecoration(
   pen: CanvasRenderingContext2D,
-  style: StyleView,
+  style: Letter,
   left: number,
   middle: number,
   width: number,

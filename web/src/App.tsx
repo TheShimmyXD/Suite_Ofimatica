@@ -4,12 +4,14 @@ import "./App.css";
 import { FormulaBar } from "./features/workbook/FormulaBar";
 import { FormatRibbon } from "./features/workbook/FormatRibbon";
 import { SheetGrid } from "./features/workbook/SheetGrid";
-import { SheetTabs } from "./features/workbook/SheetTabs";
+import { StatusBar } from "./features/workbook/StatusBar";
 import { Toolbar } from "./features/workbook/Toolbar";
 import { useCellEditing } from "./features/workbook/useCellEditing";
 import { useCloseGuard } from "./features/workbook/useCloseGuard";
 import { useFormatting } from "./features/workbook/useFormatting";
+import { useSummary } from "./features/workbook/useSummary";
 import { useWorkbook } from "./features/workbook/useWorkbook";
+import { useZoom } from "./features/workbook/useZoom";
 import { useTheme } from "./shared/theme/useTheme";
 
 const BOOK_FILES = [{ name: "Libros de Excel", extensions: ["xlsx", "xlsm"] }];
@@ -21,6 +23,8 @@ export default function App() {
   const { ready, book, sheet, styles, state, error } = workbook;
   const editing = useCellEditing(workbook);
   const formatting = useFormatting(workbook, editing);
+  const summary = useSummary(workbook, editing);
+  const [zoom, setZoom] = useZoom(workbook);
 
   /** Si se puede dejar el libro: no hay cambios, o el autor dijo qué hacer con ellos. */
   const mayLeave = async (): Promise<boolean> => {
@@ -93,23 +97,30 @@ export default function App() {
           {error}
         </p>
       )}
-      {sheet ? (
+      {sheet && editing.ground ? (
         <SheetGrid
           key={sheet.index}
           layout={sheet.layout}
+          ground={editing.ground}
+          zoom={zoom}
           styles={styles}
           store={sheet.store}
           pictures={sheet.pictures}
           theme={theme}
           editing={editing}
+          onZoom={setZoom}
         />
       ) : (
         <main className="empty">{ready ? "Abre un libro para empezar." : "Preparando…"}</main>
       )}
-      <SheetTabs
+      <StatusBar
         tabs={book?.tabs ?? []}
         chosen={sheet?.index}
         onChoose={(index) => void editing.choose(index)}
+        summary={summary}
+        zoom={zoom}
+        onZoom={setZoom}
+        onLeave={editing.focusSheet}
       />
     </div>
   );

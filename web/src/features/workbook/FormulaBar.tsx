@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
-import { cellName } from "../../shared/references";
+import { NameBox } from "./NameBox";
 import type { CellEditing } from "./useCellEditing";
 
 /** El nombre de la celda activa y lo que tiene escrito, que aquí también se edita. */
 export function FormulaBar({ editing }: { editing: CellEditing }) {
   const field = useRef<HTMLTextAreaElement>(null);
-  const { active, draft, text, note } = editing;
+  const { draft, text, note } = editing;
 
   // Si lo escrito aquí no se admitió, el cursor vuelve aquí.
   const inBar = draft?.place === "bar";
@@ -17,9 +17,7 @@ export function FormulaBar({ editing }: { editing: CellEditing }) {
 
   return (
     <div className="formula-bar">
-      <output className="cell-name" aria-label="Celda activa">
-        {cellName(active.row, active.column)}
-      </output>
+      <NameBox editing={editing} />
       <textarea
         ref={field}
         aria-label="Barra de fórmulas"

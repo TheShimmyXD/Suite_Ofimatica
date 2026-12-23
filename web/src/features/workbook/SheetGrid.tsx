@@ -1,37 +1,59 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import type { SheetLayout, StyleView } from "../../api/types";
 import type { Theme } from "../../shared/theme/useTheme";
-import { axesOf } from "./axis";
 import type { CellStore } from "./cellStore";
-import { HEAD_HEIGHT, HEAD_WIDTH, hitAt, scrollToShow, type Hit } from "./panes";
+import { HEAD_HEIGHT, HEAD_WIDTH, hitAt, scrollAfterZoom, scrollToShow, type Hit } from "./panes";
 import type { PictureStore } from "./pictureStore";
-import { areaAt } from "./selection";
+import { areaAt, type Ground } from "./selection";
 import type { CellEditing } from "./useCellEditing";
 import { useSheetPainter } from "./useSheetPainter";
+import { scaledDrawings, scaledStyles, steppedZoom } from "./zoom";
 
 interface Props {
   layout: SheetLayout;
+  /** Sus filas y columnas, con las medidas al 100 %. */
+  ground: Ground;
+  /** En porcentaje. */
+  zoom: number;
   styles: StyleView[];
   store: CellStore;
   pictures: PictureStore;
   theme: Theme;
   editing: CellEditing;
+  onZoom: (zoom: number) => void;
 }
 
 /** La hoja: un área que se desplaza, un canvas que pinta lo que se ve y, encima, el editor. */
-export function SheetGrid({ layout, styles, store, pictures, theme, editing }: Props) {
+export function SheetGrid(props: Props) {
+  const { layout, ground, zoom, styles, store, pictures, theme, editing, onZoom } = props;
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   // Hasta dónde va el arrastre; null si el botón no está oprimido.
   const drag = useRef<Hit | null>(null);
-  const { rows, columns } = useMemo(() => axesOf(layout), [layout]);
+  // Lo que se pinta va ya multiplicado por el zoom.
+  const scale = zoom / 100;
+  const rows = useMemo(() => ground.rows.scaled(scale), [ground.rows, scale]);
+  const columns = useMemo(() => ground.columns.scaled(scale), [ground.columns, scale]);
+  const seen = useMemo(
+    () => ({ ...layout, drawings: scaledDrawings(layout.drawings, scale) }),
+    [layout, scale],
+  );
+  const looks = useMemo(() => scaledStyles(styles, scale), [styles, scale]);
   const { draft, range, referred, active, selection } = editing;
 
   useSheetPainter(
     { box, paper, marks, editor },
-    { rows, columns, layout, styles, store, pictures, theme },
+    { rows, columns, layout: seen, styles: looks, store, pictures, theme, scale },
     { range, referred, active: areaAt(layout.merged, active), text: draft?.text ?? null },
   );
 
@@ -40,7 +62,7 @@ export function SheetGrid({ layout, styles, store, pictures, theme, editing }: P
   const isOpen = draft !== null;
   const target = isOpen ? active : corner;
   const [row, column] = [target.row, target.column];
-  useEffect(() => {
+  const reveal = useEffectEvent(() => {
     const scroller = box.current;
     if (scroller === null || (whole && !isOpen)) {
       return;
@@ -50,7 +72,42 @@ export function SheetGrid({ layout, styles, store, pictures, theme, editing }: P
     const [width, height] = [clientWidth - HEAD_WIDTH, clientHeight - HEAD_HEIGHT];
     scroller.scrollTop = scrollToShow(rows, fixedRows, row, scrollTop, height);
     scroller.scrollLeft = scrollToShow(columns, fixedColumns, column, scrollLeft, width);
-  }, [rows, columns, layout, row, column, whole, isOpen]);
+  });
+  useEffect(() => reveal(), [layout, row, column, whole, isOpen]);
+
+  // El zoom no mueve la hoja: arriba a la izquierda queda la misma celda. Al llegar aquí el
+  // navegador ya pudo recortar el desplazamiento: se parte del último que se vio.
+  const scrolled = useRef({ top: 0, left: 0 });
+  const before = useRef({ rows, columns, scale });
+  useLayoutEffect(() => {
+    const old = before.current;
+    before.current = { rows, columns, scale };
+    const scroller = box.current;
+    if (scroller === null || old.scale === scale) {
+      return;
+    }
+    const { top, left } = scrolled.current;
+    const { frozen_rows: fixedRows, frozen_columns: fixedColumns } = layout;
+    const width = scroller.clientWidth - HEAD_WIDTH;
+    const height = scroller.clientHeight - HEAD_HEIGHT;
+    scroller.scrollTop = scrollAfterZoom(old.rows, rows, fixedRows, row, top, height);
+    scroller.scrollLeft = scrollAfterZoom(old.columns, columns, fixedColumns, column, left, width);
+    scrolled.current = { top: scroller.scrollTop, left: scroller.scrollLeft };
+  }, [rows, columns, scale, layout, row, column]);
+
+  // React no deja frenar la rueda: con Ctrl, el navegador también desplazaría la hoja.
+  const turnWheel = useEffectEvent((event: WheelEvent) => {
+    if (event.ctrlKey && event.deltaY !== 0) {
+      event.preventDefault();
+      onZoom(steppedZoom(zoom, event.deltaY < 0 ? 1 : -1));
+    }
+  });
+  useEffect(() => {
+    const scroller = box.current;
+    const listen = (event: WheelEvent) => turnWheel(event);
+    scroller?.addEventListener("wheel", listen, { passive: false });
+    return () => scroller?.removeEventListener("wheel", listen);
+  }, []);
 
   // Las teclas llegan siempre al editor, salvo cuando se escribe en la barra.
   const inBar = draft?.place === "bar";
@@ -117,7 +174,7 @@ export function SheetGrid({ layout, styles, store, pictures, theme, editing }: P
       return;
     }
     const height = (box.current?.clientHeight ?? 0) - HEAD_HEIGHT;
-    const page = Math.max(Math.floor(height / (layout.row_size || 20)) - 1, 1);
+    const page = Math.max(Math.floor(height / ((layout.row_size || 20) * scale)) - 1, 1);
     if (editing.press(event, page)) {
       event.preventDefault();
     }
@@ -129,6 +186,9 @@ export function SheetGrid({ layout, styles, store, pictures, theme, editing }: P
         className="grid"
         ref={box}
         data-testid="grid"
+        onScroll={({ currentTarget: { scrollTop: top, scrollLeft: left } }) => {
+          scrolled.current = { top, left };
+        }}
         onPointerDown={press}
         onPointerMove={dragTo}
         onPointerUp={release}

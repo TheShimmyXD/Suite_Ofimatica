@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Axis } from "./axis";
-import { indexAt, scrollToShow, stripsOf } from "./panes";
+import { indexAt, scrollAfterZoom, scrollToShow, stripsOf } from "./panes";
 
 // 100 filas de 20 píxeles, con un encabezado de 22 y una vista de 222.
 const axis = new Axis(100, 20, []);
@@ -55,5 +55,24 @@ describe("scrollToShow", () => {
   it("con filas fijas deja la elegida debajo de ellas", () => {
     expect(scrollToShow(axis, 2, 3, 100, 200)).toBe(0);
     expect(scrollToShow(axis, 2, 1, 100, 200)).toBe(100);
+  });
+});
+
+describe("scrollAfterZoom", () => {
+  const double = axis.scaled(2);
+  it("deja arriba la misma fila, y a mitad de ella si así estaba", () => {
+    expect(scrollAfterZoom(axis, double, 0, 1, 100, 200)).toBe(200);
+    expect(scrollAfterZoom(axis, double, 0, 1, 110, 200)).toBe(220);
+    expect(scrollAfterZoom(double, axis, 0, 1, 220, 200)).toBe(110);
+  });
+
+  it("con filas fijas, la misma sigue debajo de ellas", () => {
+    expect(scrollAfterZoom(axis, double, 2, 1, 100, 400)).toBe(200);
+  });
+
+  it("no pierde de vista la celda activa si se veía", () => {
+    // La 9 llega al píxel 180 de 200: al doble queda fuera, y la hoja baja lo justo.
+    expect(scrollAfterZoom(axis, double, 0, 9, 0, 200)).toBe(160);
+    expect(scrollAfterZoom(axis, double, 0, 50, 0, 200)).toBe(0);
   });
 });

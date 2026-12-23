@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import type { Area, SheetLayout, StyleView } from "../../api/types";
+import type { Area, SheetLayout } from "../../api/types";
 import type { Theme } from "../../shared/theme/useTheme";
 import type { Axis } from "./axis";
 import { BLOCK_COLUMNS, BLOCK_ROWS, type CellStore } from "./cellStore";
@@ -8,6 +8,7 @@ import { isInSight, paintSheet, type Scene } from "./paintSheet";
 import { areaOf, type Pane } from "./panes";
 import type { PictureStore } from "./pictureStore";
 import { placeEditor } from "./placeEditor";
+import type { SheetStyle } from "./zoom";
 
 export interface Surfaces {
   box: RefObject<HTMLDivElement | null>;
@@ -20,10 +21,12 @@ export interface Drawing {
   rows: Axis;
   columns: Axis;
   layout: SheetLayout;
-  styles: StyleView[];
+  styles: SheetStyle[];
   store: CellStore;
   pictures: PictureStore;
   theme: Theme;
+  /** El zoom: 1 es el 100 %. */
+  scale: number;
 }
 
 /** Lo que va encima de la hoja: lo elegido, y el editor si está abierto. */
@@ -68,7 +71,7 @@ function loadFonts(): Promise<unknown> {
 function styleOf(
   { store, layout, styles }: Pick<Drawing, "store" | "layout" | "styles">,
   { top, left }: Area,
-): StyleView | undefined {
+): SheetStyle | undefined {
   const bandAt = (bands: SheetLayout["row_styles"], index: number) =>
     bands.find(({ first, last }) => first <= index && index <= last)?.style;
   const index =
@@ -82,7 +85,7 @@ function styleOf(
 /** Pinta la hoja y lo de encima, una vez por cuadro y solo cuando algo cambió. */
 export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: Overlay): void {
   const { box, paper, marks, editor } = surfaces;
-  const { rows, columns, layout, styles, store, pictures, theme } = drawing;
+  const { rows, columns, layout, styles, store, pictures, theme, scale } = drawing;
   const { text, referred } = overlay;
   const { top, left, bottom, right } = overlay.range;
   const { top: row, left: column, bottom: lastRow, right: lastColumn } = overlay.active;
@@ -119,6 +122,7 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
         styles,
         store,
         pictures,
+        scale,
         scrollTop: Math.round(scroller.scrollTop),
         scrollLeft: Math.round(scroller.scrollLeft),
         width: scroller.clientWidth,
@@ -169,5 +173,5 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       scroller.removeEventListener("scroll", schedule);
     };
     // Al cambiar el tema hay que repintar los encabezados.
-  }, [box, paper, marks, editor, rows, columns, layout, styles, store, pictures, theme]);
+  }, [box, paper, marks, editor, rows, columns, layout, styles, store, pictures, theme, scale]);
 }

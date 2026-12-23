@@ -1,14 +1,15 @@
 // Pone el editor justo sobre su celda, con su letra. Se corre en cada cuadro, sin React.
-import type { Area, StyleView } from "../../api/types";
-import { fontOf } from "./paintText";
+import type { Area } from "../../api/types";
+import { fontOf, TEXT_MARGIN } from "./paintText";
 import { areaOf, boxOf, HEAD_HEIGHT, HEAD_WIDTH, type Pane, type View } from "./panes";
+import type { SheetStyle } from "./zoom";
 
 export function placeEditor(
   editor: HTMLTextAreaElement,
   view: View,
   panes: Pane[],
   cell: Area,
-  style: StyleView | undefined,
+  style: SheetStyle | undefined,
   isOpen: boolean,
 ): void {
   const look = editor.style;
@@ -28,6 +29,7 @@ export function placeEditor(
   const { left, top, width, height } = boxOf(view, pane, cell);
   if (style !== undefined) {
     look.font = fontOf(style);
+    look.paddingInline = `${Math.round(TEXT_MARGIN * style.scale)}px`;
     look.lineHeight = `${style.line}px`;
     look.color = style.color ?? "#000000";
     look.backgroundColor = style.fill ?? "#ffffff";

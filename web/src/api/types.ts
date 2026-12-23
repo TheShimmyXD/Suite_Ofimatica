@@ -87,6 +87,8 @@ export interface SheetLayout {
   /** Última fila y columna fijas; 0 si no hay. */
   frozen_rows: number;
   frozen_columns: number;
+  /** El guardado, en porcentaje. Las medidas de aquí son las del 100. */
+  zoom: number;
   shows_grid: boolean;
   /** De atrás hacia adelante. */
   drawings: Drawing[];
@@ -249,4 +251,34 @@ export interface CellView {
   color: string | null;
   /** Dónde va el relleno del formato y con qué carácter: parte el texto en izquierda y derecha. */
   fill: [number, string] | null;
+  /** Los tramos de un texto con varios formatos; vacío si todo va con la letra de la celda. */
+  runs: CellRun[];
+}
+
+/** Un tramo del texto de una celda, con las medidas en píxeles. */
+export interface CellRun {
+  text: string;
+  family: string;
+  size: number;
+  line: number;
+  bold: boolean;
+  italic: boolean;
+  strike: boolean;
+  underline: string | null;
+  color: string | null;
+  script: string | null;
+}
+
+/** Lo que dice la barra de estado de un rango; null es lo que no dice. */
+export interface SummaryView {
+  count: number | null;
+  average: string | null;
+  total: string | null;
+}
+
+/** A dónde lleva el cuadro de nombres. whole es que son filas o columnas enteras. */
+export interface Place {
+  sheet: number;
+  area: Area;
+  whole: boolean;
 }

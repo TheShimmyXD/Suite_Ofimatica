@@ -83,10 +83,20 @@
 }
 
 .cell-name {
-  width: 72px;
+  width: 96px;
+  padding: 0 6px;
+  border: 0;
   border-right: 1px solid var(--color-border);
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   line-height: 27px;
   text-align: center;
+}
+
+.cell-name:focus {
+  box-shadow: inset 0 -2px var(--color-accent);
 }
 
 .note {
@@ -145,13 +155,60 @@
   color: var(--color-text-muted);
 }
 
-.tabs {
+.status-bar {
   display: flex;
   height: 30px;
+  border-top: 1px solid var(--color-border);
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
   padding-left: 8px;
-  border-top: 1px solid var(--color-border);
   scrollbar-width: none;
+}
+
+.summary {
+  display: flex;
+  flex: none;
+  gap: 18px;
+  align-items: center;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-right: 6px;
+  border-left: 1px solid var(--color-border);
+}
+
+.zoom button {
+  height: 100%;
+  padding: 0 9px;
+}
+
+.zoom button:hover:enabled {
+  background: var(--color-hover);
+}
+
+.zoom button:disabled {
+  opacity: 0.5;
+}
+
+.zoom input {
+  width: 110px;
+  accent-color: var(--color-accent);
+}
+
+.zoom .percent {
+  width: 58px;
+  padding: 0;
+  text-align: right;
 }
 
 .tabs button {

@@ -2,9 +2,10 @@
 Mide si la ventana de Tauri recorre un libro sin tirones: cada hoja de arriba abajo y hacia la
 derecha, a 6000 píxeles por segundo, y 20 saltos lejanos en la hoja con más filas.
 
-Uso: python -m bench.scroll_window <libro> [--hojas 15,17] [--comparar]. Con --comparar no mide:
-busca píxeles que difieran entre lo que se corre al desplazar y lo mismo pintado entero. Antes hay que compilar la ventana. Solo salen tiempos:
-nada del libro. La ventana debe quedar a la vista: tapada, el sistema deja de pintarla.
+Uso: python -m bench.scroll_window <libro> [--hojas 15,17] [--zoom 75] [--comparar]. Con --comparar
+no mide: busca píxeles que difieran entre lo que se corre al desplazar y lo mismo pintado entero.
+Antes hay que compilar la ventana. Solo salen tiempos: nada del libro. La ventana debe quedar a la
+vista: tapada, el sistema deja de pintarla.
 """
 
 from __future__ import annotations
@@ -134,9 +135,10 @@ def main() -> int:
     parser.add_argument("libro", type=Path)
     parser.add_argument("--hojas", default="", help="pestañas desde 1, separadas por comas")
     parser.add_argument("--comparar", action="store_true")
+    parser.add_argument("--zoom", type=int, help="en porcentaje; sin él, el de cada hoja")
     args = parser.parse_args()
     sheets = [int(number) - 1 for number in args.hojas.split(",") if number]
-    result = run_window(args.libro, {"sheets": sheets, "check": args.comparar})
+    result = run_window(args.libro, {"sheets": sheets, "check": args.comparar, "zoom": args.zoom})
     if "error" in result:
         print(result["error"])
         return 1

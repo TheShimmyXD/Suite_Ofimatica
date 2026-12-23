@@ -47,6 +47,7 @@ const LAYOUT: SheetLayout = {
   column_styles: [],
   frozen_rows: 0,
   frozen_columns: 0,
+  zoom: 100,
   shows_grid: true,
   drawings: [],
 };
@@ -61,7 +62,8 @@ const edited = (sheet: number, row: number, column: number): Edited => ({
 
 const editor = () => screen.getByRole("textbox", { name: "Celda" });
 const bar = () => screen.getByRole("textbox", { name: "Barra de fórmulas" });
-const cellName = () => screen.getByRole("status", { name: "Celda activa" }).textContent;
+const cellName = () =>
+  screen.getByRole<HTMLInputElement>("textbox", { name: "Cuadro de nombres" }).value;
 const press = (key: string, held = {}) =>
   fireEvent.keyDown(document.activeElement!, { key, ...held });
 const write = (text: string) =>
@@ -103,6 +105,7 @@ beforeEach(() => {
     Promise.resolve(edited(sheet, row, column)),
   );
   vi.spyOn(workbookApi, "edge").mockResolvedValue({ row: 1_048_576, column: 1 });
+  vi.spyOn(workbookApi, "summary").mockResolvedValue({ count: null, average: null, total: null });
   vi.spyOn(workbookApi, "clear").mockResolvedValue(edited(0, 1, 1));
   vi.spyOn(workbookApi, "undo").mockResolvedValue(edited(0, 1, 1));
   vi.spyOn(workbookApi, "redo").mockResolvedValue(edited(0, 1, 1));

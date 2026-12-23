@@ -8,7 +8,7 @@ interface Props {
 
 export function SheetTabs({ tabs, chosen, onChoose }: Props) {
   return (
-    <footer
+    <div
       className="tabs"
       role="tablist"
       aria-label="Hojas"
@@ -26,6 +26,6 @@ export function SheetTabs({ tabs, chosen, onChoose }: Props) {
           {tab.name}
         </button>
       ))}
-    </footer>
+    </div>
   );
 }

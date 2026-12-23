@@ -1,6 +1,6 @@
 // Lo elegido en la hoja y cómo se mueve con el teclado. Sin React ni píxeles.
 import type { Area, Spot } from "../../api/types";
-import type { Axis } from "./axis";
+import { MOST_COLUMNS, MOST_ROWS, type Axis } from "./axis";
 import type { Hit } from "./panes";
 
 export type Cell = Spot;
@@ -24,6 +24,30 @@ export interface Ground {
 }
 
 export const selectionAt = (cell: Cell): Selection => ({ anchor: cell, corner: cell });
+
+/** La hoja con las filas y columnas que hagan falta para mostrar lo elegido. */
+export function reaching(ground: Ground, { anchor, corner, whole }: Selection): Ground {
+  // Una columna entera llega hasta el final: no obliga a ofrecer todas las filas.
+  const isEnd = (last: number, most: number) => whole === true && last === most;
+  const row = isEnd(corner.row, MOST_ROWS) ? anchor.row : Math.max(anchor.row, corner.row);
+  const column = isEnd(corner.column, MOST_COLUMNS)
+    ? anchor.column
+    : Math.max(anchor.column, corner.column);
+  const rows = ground.rows.reaching(row, MOST_ROWS);
+  const columns = ground.columns.reaching(column, MOST_COLUMNS);
+  const isSame = rows === ground.rows && columns === ground.columns;
+  return isSame ? ground : { ...ground, rows, columns };
+}
+
+/** Lo elegido, sin pasar de lo que ofrece la hoja. */
+export function within({ rows, columns }: Ground, selection: Selection): Selection {
+  const { corner } = selection;
+  if (corner.row <= rows.count && corner.column <= columns.count) {
+    return selection;
+  }
+  const [row, column] = [Math.min(corner.row, rows.count), Math.min(corner.column, columns.count)];
+  return { ...selection, corner: { row, column } };
+}
 
 /** La combinada que tapa la celda, o ella sola. */
 export function areaAt(merged: Area[], { row, column }: Cell): Area {
