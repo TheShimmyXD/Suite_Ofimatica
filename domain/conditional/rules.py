@@ -232,8 +232,6 @@ def _fill(fill: Fill, changes: Sequence[Fill]) -> Fill:
         return changes[0]
     own = None if fill.pattern in (None, "none") else fill.pattern
     pattern = _first(change.pattern for change in changes) or own or "solid"
-    if pattern == "none":
-        return Fill()
     # En una celda, el color de un relleno liso es el de la trama; en una regla, el del fondo.
     back, ink = fill.background, fill.foreground
     if own == "solid":

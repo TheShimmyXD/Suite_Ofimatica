@@ -51,6 +51,7 @@ const LAYOUT: SheetLayout = {
   zoom: 100,
   shows_grid: true,
   drawings: [],
+  rules_note: null,
 };
 const edited = (sheet: number, row: number, column: number): Edited => ({
   sheets: [sheet],

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.cell_look import RunView
+from app.cell_look import BarView, RunView, StyleView
 from app.formula_helps import SumDraft
 from domain.formats.gallery import NumberChoice
 from domain.sheets.references import Area
@@ -110,7 +110,8 @@ class Spot:
 class CellView:
     """
     style es la posición en la lista de estilos. color y fill son los de CellText. runs son los
-    tramos de un texto con varios formatos; vacío si todo va con la letra de la celda.
+    tramos de un texto con varios formatos; vacío si todo va con la letra de la celda. look es
+    cómo se ve con el formato condicional, en vez de style; None si ninguna regla lo cambia.
     """
 
     row: int
@@ -122,6 +123,8 @@ class CellView:
     color: str | None = None
     fill: tuple[int, str] | None = None
     runs: list[RunView] = field(default_factory=list)
+    look: StyleView | None = None
+    bar: BarView | None = None
 
 
 @dataclass(frozen=True, slots=True)

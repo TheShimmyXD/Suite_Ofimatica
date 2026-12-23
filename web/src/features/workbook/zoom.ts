@@ -40,13 +40,30 @@ export function scaledSize(size: number, scale: number): number {
 }
 
 export function scaledStyles(styles: StyleView[], scale: number): SheetStyle[] {
-  return styles.map((style) => ({
+  return styles.map((style) => scaledStyle(style, scale));
+}
+
+function scaledStyle(style: StyleView, scale: number): SheetStyle {
+  return {
     ...style,
     size: style.size * scale,
     line: scaledSize(style.line, scale),
     indent: Math.round(style.indent * scale),
     scale,
-  }));
+  };
+}
+
+const looks = new WeakMap<StyleView, SheetStyle>();
+
+/** El aspecto que da el formato condicional, a esa escala. Se recuerda: se pide en cada cuadro. */
+export function scaledLook(look: StyleView, scale: number): SheetStyle {
+  const known = looks.get(look);
+  if (known?.scale === scale) {
+    return known;
+  }
+  const found = scaledStyle(look, scale);
+  looks.set(look, found);
+  return found;
 }
 
 export function scaledRun(run: CellRun, scale: number): CellRun {

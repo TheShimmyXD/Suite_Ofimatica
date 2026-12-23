@@ -36,6 +36,7 @@ const LAYOUT: SheetLayout = {
   zoom: 100,
   shows_grid: true,
   drawings: [],
+  rules_note: null,
 };
 /** Lo que responde un cambio de filas, columnas u hojas. */
 const rebuilt = (book: BookView, sheet: number, area: Edited["area"] = null): Edited => ({

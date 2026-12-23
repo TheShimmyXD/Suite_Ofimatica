@@ -21,6 +21,7 @@ const LAYOUT: SheetLayout = {
   zoom: 100,
   shows_grid: true,
   drawings: [],
+  rules_note: null,
 };
 const SHAPE: Shape = {
   kind: "rect",

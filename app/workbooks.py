@@ -10,6 +10,7 @@ from pathlib import Path
 from app.book_content import BookContent, has_same_content, has_same_value, row_height
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
+from app.conditional import Met, RuleBook
 from domain.sheets.cells import Cell, Formula, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
@@ -27,7 +28,7 @@ from services.files.workbook_files import (
     replace_workbook,
     write_new_workbook,
 )
-from services.formulas.engine import FormulaEngineError
+from services.formulas.engine import FormulaEngineError, SupportCheck
 from services.ooxml.core_properties import write_saved_at
 from services.ooxml.package import Package, PackageError
 from services.ooxml.recalculation import (
@@ -56,6 +57,8 @@ class OpenWorkbook:
         # El motor carga el libro como se abrió, y después recibe las celdas editadas.
         self._opened = package
         self._calculation: Calculation | None = None
+        names = [sheet.name for sheet in self._content.info.sheets]
+        self._rules = RuleBook(self._content.rules, self._content.sheet, names)
         # Por hoja, las fórmulas recalculadas desde que se guardó, y con qué fecha.
         self._recalculated: dict[int, set[tuple[int, int]]] = {}
         self._calculated_at: datetime | None = None
@@ -75,6 +78,24 @@ class OpenWorkbook:
     def tab_color(self, index: int) -> str | None:
         """El color de la pestaña de una hoja, en #rrggbb."""
         return self._content.tab_color(index)
+
+    def met_rules(self, index: int, area: Area) -> dict[tuple[int, int], Met]:
+        """
+        Lo que el formato condicional pone en las celdas del área. Nada mientras el libro no se
+        haya calculado: la hoja se ve antes y las reglas llegan con recalculate.
+        """
+        if self._calculation is None or self._content.unsent:
+            return {}
+        return self._rules.met_in(index, area, self._calculation)
+
+    def sheets_with_rules(self) -> set[int]:
+        """Las hojas con formato condicional: cualquier cambio del libro puede tocarlas."""
+        return {i for i in range(len(self.info.sheets)) if self._content.rules(i).rules}
+
+    def rules_not_shown(self, index: int) -> list[str]:
+        """Los tipos de regla de una hoja que la suite conserva pero no muestra."""
+        check = self._calculation.check if self._calculation else SupportCheck()
+        return self._rules.not_shown(index, check)
 
     def part(self, name: str) -> bytes | None:
         """El contenido de una parte del archivo, como está guardada."""
@@ -146,6 +167,7 @@ class OpenWorkbook:
         ahora. Devuelve qué fórmulas cambiaron. Al abrir, pone al día las de TODAY.
         """
         calculation, now = self.load_formulas(), now or datetime.now()
+        self._rules.forget()
         try:
             changed = calculation.recalculate(self._content.sheets, now)
         except FormulaEngineError as exc:

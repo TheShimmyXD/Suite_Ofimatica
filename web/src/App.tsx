@@ -153,6 +153,7 @@ export default function App() {
         summary={summary}
         zoom={zoom}
         onZoom={setZoom}
+        rulesNote={sheet?.layout.rules_note ?? null}
         onLeave={editing.focusSheet}
       />
       {structure.isBusy && <div className="veil" role="status" aria-label="Cambiando el libro…" />}

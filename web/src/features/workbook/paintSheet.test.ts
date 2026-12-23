@@ -46,6 +46,7 @@ const LAYOUT: SheetLayout = {
   zoom: 100,
   shows_grid: true,
   drawings: [],
+  rules_note: null,
 };
 const PICTURES = new PictureStore(() => Promise.reject(new Error()));
 const LETTER = 10;
@@ -84,6 +85,8 @@ const cell = (row: number, column: number, more: Partial<CellView> = {}): CellVi
   color: null,
   fill: null,
   runs: [],
+  look: null,
+  bar: null,
   ...more,
 });
 
@@ -190,6 +193,33 @@ describe("paintSheet", () => {
       { wrap: true },
     ]);
     expect(wrapped.find("cd")?.left).toBe(HEAD_WIDTH + 3);
+  });
+
+  it("el formato condicional manda sobre el estilo de la celda", async () => {
+    const look = { ...PLAIN, fill: "#ffc7ce", horizontal: "right" };
+    const { fills, find } = await paint([cell(1, 1, { style: 1, look })], {}, [
+      { fill: "#92d050" },
+    ]);
+    expect(fills).toContain("#ffc7ce");
+    expect(fills).not.toContain("#92d050");
+    expect(find("x")?.left).toBe(HEAD_WIDTH + 50 - 3 - LETTER);
+  });
+
+  it("la barra va encima del relleno y debajo del texto", async () => {
+    const bar = {
+      origin: 0,
+      share: 1,
+      backwards: false,
+      color: "#638ec6",
+      gradient: false,
+      border: null,
+      axis: null,
+      right_to_left: false,
+    };
+    const { fills } = await paint([cell(1, 1, { style: 1, bar, color: "#123456" })], {}, [
+      { fill: "#92d050" },
+    ]);
+    expect(fills.indexOf("#638ec6")).toBeGreaterThan(fills.indexOf("#92d050"));
   });
 
   it("la fila o la columna da el relleno donde no hay celda", async () => {

@@ -51,6 +51,7 @@ const LAYOUT: SheetLayout = {
   zoom: 100,
   shows_grid: true,
   drawings: [],
+  rules_note: null,
 };
 const STYLE: StyleView = {
   family: "Calibri",

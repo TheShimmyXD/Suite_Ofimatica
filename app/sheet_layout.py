@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from domain.sheets.cells import RowFormat, Sheet
@@ -14,6 +15,19 @@ from domain.sheets.display import (
 from domain.sheets.drawings import Drawing
 from domain.sheets.fonts import FontMeasure
 from domain.sheets.references import Area
+
+_RULE_NAMES = {
+    "colorScale": "escalas de color",
+    "iconSet": "conjuntos de iconos",
+    "top10": "valores más altos o más bajos",
+    "aboveAverage": "por encima o por debajo del promedio",
+    "uniqueValues": "valores únicos",
+    "timePeriod": "fechas",
+    **dict.fromkeys(("containsText", "notContainsText", "beginsWith", "endsWith"), "texto"),
+    **dict.fromkeys(("containsBlanks", "notContainsBlanks"), "celdas vacías"),
+    **dict.fromkeys(("containsErrors", "notContainsErrors"), "errores"),
+    **dict.fromkeys(("cellIs", "expression", "dataBar"), "fórmulas que la suite no calcula"),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +71,8 @@ class SheetLayout:
     drawings: tuple[Drawing, ...]
     # El guardado en el libro, en porcentaje. Las medidas de aquí son las del 100.
     zoom: int
+    # Qué formato condicional tiene que no se ve; None si se ve todo.
+    rules_note: str | None = None
 
 
 def sheet_layout(sheet: Sheet, font: FontMeasure, drawings: tuple[Drawing, ...]) -> SheetLayout:
@@ -93,6 +109,14 @@ def sheet_layout(sheet: Sheet, font: FontMeasure, drawings: tuple[Drawing, ...])
         drawings=drawings,
         zoom=sheet.zoom,
     )
+
+
+def rules_note(kinds: Sequence[str]) -> str | None:
+    """kinds son los tipos de regla que no se muestran, con el nombre que les da el archivo."""
+    if not kinds:
+        return None
+    names = sorted({_RULE_NAMES.get(kind, "otras reglas") for kind in kinds})
+    return f"Formato condicional que no se muestra: {', '.join(names)}. Al guardar se conserva."
 
 
 def _row_size(item: RowFormat, default: int) -> int:

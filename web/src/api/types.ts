@@ -106,6 +106,8 @@ export interface SheetLayout {
   shows_grid: boolean;
   /** De atrás hacia adelante. */
   drawings: Drawing[];
+  /** Qué formato condicional tiene que no se ve; null si se ve todo. */
+  rules_note: string | null;
 }
 
 /** Un punto de la hoja: su celda y cuánto se aleja de su esquina, en píxeles. */
@@ -267,6 +269,26 @@ export interface CellView {
   fill: [number, string] | null;
   /** Los tramos de un texto con varios formatos; vacío si todo va con la letra de la celda. */
   runs: CellRun[];
+  /** Cómo se ve con el formato condicional, en vez de style; null si ninguna regla lo cambia. */
+  look: StyleView | null;
+  bar: BarView | null;
+}
+
+/** La barra de datos de una celda (app/cell_look.py). */
+export interface BarView {
+  /** Dónde está el 0, de 0 a 1 del ancho. */
+  origin: number;
+  /** Cuánto ocupa de su lado, de 0 a 1. */
+  share: number;
+  /** Va del 0 hacia atrás. */
+  backwards: boolean;
+  color: string;
+  gradient: boolean;
+  border: string | null;
+  /** El color de la línea del 0; null si no lleva. */
+  axis: string | null;
+  /** Todo se cuenta desde la derecha. */
+  right_to_left: boolean;
 }
 
 /** Un tramo del texto de una celda, con las medidas en píxeles. */

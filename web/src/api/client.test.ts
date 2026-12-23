@@ -18,6 +18,14 @@ describe("workbookApi", () => {
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer abc");
   });
 
+  it("da a cada celda el aspecto que le toca", async () => {
+    const [first, second] = [{ bold: true }, { bold: false }];
+    answer({ cells: [{ look: 1 }, { look: null }, { look: 0 }], looks: [first, second] });
+    const area = { top: 1, left: 1, bottom: 1, right: 3 };
+    const cells = await workbookApi.cells(SESSION, 0, area);
+    expect(cells.map(({ look }) => look)).toEqual([second, null, first]);
+  });
+
   it("pide una imagen por su parte del libro", async () => {
     const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("abc"));
     const image = await workbookApi.image(SESSION, "xl/media/image 1.png");

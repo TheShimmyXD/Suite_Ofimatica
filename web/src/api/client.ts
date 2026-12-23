@@ -82,6 +82,8 @@ export async function request<T>(
 const rangeName = (area: Area) =>
   `${cellName(area.top, area.left)}:${cellName(area.bottom, area.right)}`;
 
+type SentCell = Omit<CellView, "look"> & { look: number | null };
+
 export const workbookApi = {
   current: (session: ApiSession) => request<CurrentBook>(session, ""),
   open: (session: ApiSession, path: string) => request<BookView>(session, "/open", { path }),
@@ -96,7 +98,15 @@ export const workbookApi = {
     (await send(session, `/images?part=${encodeURIComponent(part)}`)).blob(),
   cells: async (session: ApiSession, sheet: number, area: Area) => {
     const path = `/sheets/${sheet}/cells?area=${rangeName(area)}`;
-    return (await request<{ cells: CellView[] }>(session, path)).cells;
+    // Cada aspecto viaja una vez y las celdas dicen cuál es el suyo.
+    const { cells, looks } = await request<{ cells: SentCell[]; looks: StyleView[] }>(
+      session,
+      path,
+    );
+    return cells.map((cell): CellView => ({
+      ...cell,
+      look: cell.look === null ? null : looks[cell.look],
+    }));
   },
   /** Lo que muestra la barra de una celda, listo para editarlo. */
   entry: (session: ApiSession, sheet: number, row: number, column: number) =>

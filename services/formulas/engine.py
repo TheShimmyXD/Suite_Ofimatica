@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 import formualizer as fz
@@ -33,6 +34,8 @@ _ERROR_KINDS = {code: kind for kind, code in _ERROR_CODES.items()}
 _CIRCULAR = "Circ"
 # Sin tope: al pasarse, el motor solo diría en qué hojas hubo cambios.
 _NO_LIMIT = 2**40
+# Dónde se calculan las fórmulas que no son de una celda: Excel no admite hojas con ese nombre.
+_APART = "?{}"
 
 
 class FormulaEngineError(Exception):
@@ -94,6 +97,29 @@ class FormulaEngine:
 
     def value(self, sheet: str, row: int, column: int) -> Value:
         return _to_value(self._book.get_value(sheet, row, column))
+
+    def evaluate_apart(self, slot: int, formulas: Sequence[tuple[int, int, str]]) -> list[Value]:
+        """
+        Lo que dan unas fórmulas que no son de ninguna celda, como las de una regla de formato:
+        fila y columna desde donde se calculan, y su texto. De una matriz, el primer valor.
+
+        No debe quedar nada por calcular: calculate ya no anunciaría lo que esto calcule.
+        """
+        sheet = _APART.format(slot)
+        spots = [(sheet, row, column) for row, column, _ in formulas]
+        try:
+            if sheet not in self._book.sheet_names:
+                self._book.add_sheet(sheet)
+            for row, column, text in formulas:
+                inside = to_engine(text, is_array=True)
+                self._book.set_formula(sheet, row, column, f"=INDEX({inside},1,1)")
+            return [_to_value(result) for result in self._book.evaluate_cells(spots)]
+        except (RuntimeError, ValueError, fz.ExcelEvaluationError) as exc:
+            raise FormulaEngineError(f"el motor no pudo calcular una regla: {exc}") from exc
+        finally:
+            # Si se quedaran, cada edición volvería a calcularlas.
+            for spot in spots:
+                self._book.set_value(*spot, None)
 
     def is_circular(self, sheet: str, row: int, column: int) -> bool:
         """True si la fórmula depende de sí misma, o de otra que lo hace."""

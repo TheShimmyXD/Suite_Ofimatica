@@ -36,6 +36,7 @@ const LAYOUT: SheetLayout = {
   zoom: 80,
   shows_grid: true,
   drawings: [],
+  rules_note: null,
 };
 const NOTHING = { count: null, average: null, total: null };
 

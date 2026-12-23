@@ -95,6 +95,17 @@ def rename_sheet(text: str, old: str, new: str) -> str:
     return _RX_REFERENCE.sub(rename, text)
 
 
+def on_sheet(text: str, sheet: str) -> str:
+    """La misma fórmula escrita desde otra hoja: lo que no decía su hoja, ahora la dice."""
+
+    def name(match: re.Match[str]) -> str:
+        if match["area"] is None or match["book"]:
+            return match.group()
+        return quoted(sheet) + match["area"]
+
+    return _RX_REFERENCE.sub(name, text)
+
+
 def reorder_sheets(text: str, sheet: str, before: Sequence[str], after: Sequence[str]) -> str:
     """
     La fórmula tras mover una hoja. before y after son los nombres en orden.

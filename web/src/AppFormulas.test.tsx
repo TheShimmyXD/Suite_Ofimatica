@@ -42,6 +42,7 @@ const LAYOUT: SheetLayout = {
   zoom: 100,
   shows_grid: true,
   drawings: [],
+  rules_note: null,
 };
 const MERGED = [{ top: 5, left: 4, bottom: 6, right: 5 }];
 const CHANGE: Edited = {

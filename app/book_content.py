@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
+from domain.conditional.rules import LookChange, SheetRules
 from domain.formulas.inspection import linked_books_in
 from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, TextRun, Value
 from domain.sheets.display import default_row_pixels, height_pixels, pixels_height
@@ -26,8 +27,10 @@ from domain.sheets.styles import CellStyle
 from domain.sheets.workbook import WorkbookInfo
 from services.files.workbook_files import WorkbookFileError
 from services.formulas.syntax import FormulaSyntaxError, check_syntax
+from services.ooxml.conditional_reader import read_looks, read_rules
 from services.ooxml.drawing_reader import read_drawings
 from services.ooxml.package import Package, PackageError
+from services.ooxml.relations import parse_part
 from services.ooxml.sheet_reader import read_sheet
 from services.ooxml.styles_reader import BUILTIN_FORMATS
 from services.ooxml.styles_writer import AddedFormat
@@ -48,6 +51,8 @@ class BookContent:
         self._strings: tuple[list[str], dict[int, tuple[TextRun, ...]]] | None = None
         self.sheets: dict[int, Sheet] = {}
         self._drawings: dict[int, tuple[Drawing, ...]] = {}
+        self._rules: dict[int, SheetRules] = {}
+        self._rule_looks: tuple[LookChange, ...] | None = None
         # Por hoja, las celdas que ya no están como en el paquete, con lo que él tiene.
         self.saved: dict[int, Cells] = {}
         # Lo mismo con las filas que cambiaron de alto.
@@ -110,6 +115,21 @@ class BookContent:
     def tab_color(self, index: int) -> str | None:
         """El color de la pestaña de una hoja, en #rrggbb."""
         return self.info.palette.css(read_tab_color(self.package, self.info.sheets[index].part))
+
+    def rules(self, index: int) -> SheetRules:
+        """El formato condicional de una hoja. Editar celdas no lo cambia."""
+        info = self.info.sheets[index]
+        if index not in self._rules:
+            try:
+                if self._rule_looks is None:
+                    styles = styles_part(self.package)
+                    self._rule_looks = (
+                        read_looks(parse_part(self.package, styles)) if styles else ()
+                    )
+                self._rules[index] = read_rules(self.package, info.part, self._rule_looks)
+            except PackageError as exc:
+                raise WorkbookFileError(f"No se pudo leer la hoja {info.name}: {exc}.") from exc
+        return self._rules[index]
 
     def part(self, name: str) -> bytes | None:
         """El contenido de una parte del archivo, como está guardada."""

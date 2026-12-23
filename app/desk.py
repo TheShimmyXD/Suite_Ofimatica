@@ -5,10 +5,12 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 
-from app.cell_look import StyleView, run_views, style_views
+from app.cell_look import StyleView, style_views
+from app.cell_views import cell_views
 from app.desk_views import (
     AutoSummed,
     BackupView,
@@ -26,7 +28,7 @@ from app.desk_views import (
 )
 from app.formula_helps import HelpsView, auto_sum_of, helps_of, sum_draft
 from app.recovery import Draft
-from app.sheet_layout import SheetLayout, sheet_layout
+from app.sheet_layout import SheetLayout, rules_note, sheet_layout
 from app.structure import (
     StructureChange,
     add_sheet,
@@ -46,10 +48,9 @@ from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
 from domain.formats.decimals import with_decimals
 from domain.formats.gallery import NUMBER_CHOICES
 from domain.formulas.auto_sum import adds_the_same
-from domain.sheets.cell_text import cell_text, format_code
-from domain.sheets.cells import Cell, CellError, Formula, Sheet, Value
+from domain.sheets.cell_text import format_code
+from domain.sheets.cells import Formula, Sheet
 from domain.sheets.destination import DestinationError, find_destination
-from domain.sheets.display import column_pixels
 from domain.sheets.editing import own_formula
 from domain.sheets.entry import entry_text, formula_text, read_entry
 from domain.sheets.fonts import measure
@@ -116,7 +117,8 @@ class WorkbookDesk:
         with self._lock:
             sheet = self._sheet(index)
             book = self._open_book()
-            return sheet_layout(sheet, measure(book.info.normal_font), book.drawings(index))
+            layout = sheet_layout(sheet, measure(book.info.normal_font), book.drawings(index))
+            return replace(layout, rules_note=rules_note(book.rules_not_shown(index)))
 
     def image(self, part: str) -> tuple[bytes, str]:
         """Una imagen del libro y su tipo. DeskError si la ventana no la puede pintar."""
@@ -136,13 +138,17 @@ class WorkbookDesk:
         if _count(area) > MAX_AREA_CELLS:
             raise DeskError("El rango pedido es demasiado grande.")
         with self._lock:
-            return _cell_views(self._open_book(), self._sheet(index), area)
+            book, sheet = self._open_book(), self._sheet(index)
+            return cell_views(book, sheet, area, book.met_rules(index, area))
 
     def recalculate(self) -> list[int]:
         """Pone al día las fórmulas. Devuelve en qué hojas cambió algún valor."""
         with self._lock:
-            changed = self._open_book().recalculate()
-        return sorted(index for index, positions in changed.items() if positions)
+            book = self._open_book()
+            changed = book.recalculate()
+            # Hasta ahora sus reglas no se veían.
+            sheets = book.sheets_with_rules()
+        return sorted(sheets | {index for index, positions in changed.items() if positions})
 
     def entry(self, index: int, row: int, column: int) -> CellEntry:
         """Lo que muestra la barra de una celda, listo para editarlo."""
@@ -249,7 +255,7 @@ class WorkbookDesk:
             book, sheet = self._open_book(), self._sheet(index)
             row, column = active.row, active.column
             style = book.info.styles[sheet.style_at(row, column)]
-            views = _cell_views(book, sheet, Area(row, column, row, column))
+            views = cell_views(book, sheet, Area(row, column, row, column), {})
             shown = views[0].text if views and views[0].kind == "number" else None
             code = with_decimals(format_code(style), step, shown)
             if code is None:
@@ -473,8 +479,12 @@ def _count(area: Area) -> int:
 
 
 def _changed_sheets(book: OpenWorkbook, index: int) -> list[int]:
-    """Recalcula. Las hojas donde cambió algo, contando la editada."""
-    return sorted({index} | {i for i, positions in book.recalculate().items() if positions})
+    """
+    Recalcula. Las hojas donde cambió algo, contando la editada y las que tienen formato
+    condicional, que puede mirar cualquier celda del libro.
+    """
+    changed = {i for i, positions in book.recalculate().items() if positions}
+    return sorted({index} | changed | book.sheets_with_rules())
 
 
 def _entry_text(book: OpenWorkbook, sheet: Sheet, row: int, column: int) -> str:
@@ -484,45 +494,3 @@ def _entry_text(book: OpenWorkbook, sheet: Sheet, row: int, column: int) -> str:
     cell = sheet.cell(row, column)
     style = book.info.styles[sheet.style_at(row, column)]
     return entry_text(cell.value if cell else None, style, book.info.uses_1904_dates)
-
-
-def _cell_views(book: OpenWorkbook, sheet: Sheet, area: Area) -> list[CellView]:
-    info = book.info
-    font = measure(info.normal_font)
-    # Lo que se ve de un número depende del ancho, y en una combinada cuentan todas sus columnas.
-    widths = {
-        column: column_pixels(sheet, column, font) for column in range(area.left, area.right + 1)
-    }
-    merged = {
-        (item.top, item.left): sum(
-            column_pixels(sheet, column, font) for column in range(item.left, item.right + 1)
-        )
-        for item in sheet.merged_in(area)
-    }
-
-    def view(row: int, column: int, cell: Cell) -> CellView:
-        width = merged.get((row, column), widths[column])
-        shown = cell_text(cell.value, info.styles[cell.style], width, info.uses_1904_dates)
-        color = info.palette.css_of_format(shown.color)
-        # Un formato de número puede cambiar el texto: entonces los tramos ya no le sirven.
-        runs = cell.runs if shown.text == cell.value else ()
-        return CellView(
-            row, column, shown.text, _kind(cell.value), cell.style, color, shown.fill,
-            run_views(runs, info.styles[cell.style], info.palette),
-        )  # fmt: skip
-
-    return [
-        view(row, column, cell)
-        for row, column, cell in sheet.cells_in(area)
-        if cell.value is not None or cell.style
-    ]
-
-
-def _kind(value: Value) -> str:
-    if value is None:
-        return "empty"
-    if isinstance(value, bool):
-        return "logical"
-    if isinstance(value, float):
-        return "number"
-    return "error" if isinstance(value, CellError) else "text"

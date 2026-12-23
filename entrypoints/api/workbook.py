@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Literal
 
 from fastapi import APIRouter, FastAPI, Request
@@ -148,7 +148,17 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
 
     @router.get("/api/workbook/sheets/{index}/cells")
     def cells(index: int, area: str) -> dict:
-        return {"cells": [asdict(cell) for cell in desk.cells(index, _area(area))]}
+        """look es el sitio de su estilo en looks: así no viaja repetido en cada celda."""
+        cells, places = desk.cells(index, _area(area)), {}
+        for cell in cells:
+            if cell.look is not None:
+                places.setdefault(cell.look, len(places))
+        return {
+            "cells": [
+                asdict(replace(cell, look=None)) | {"look": places.get(cell.look)} for cell in cells
+            ],
+            "looks": [asdict(look) for look in places],
+        }
 
     @router.get("/api/workbook/sheets/{index}/entry")
     def entry(index: int, cell: str) -> dict:

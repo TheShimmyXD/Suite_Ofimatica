@@ -53,6 +53,7 @@ const LAYOUT: SheetLayout = {
   zoom: 100,
   shows_grid: true,
   drawings: [],
+  rules_note: null,
 };
 const WHEN = "2026-01-02T10:31:00";
 const RECENT = { path: "/tmp/ayer.xlsx", name: "ayer.xlsx", folder: "/tmp", when: WHEN };

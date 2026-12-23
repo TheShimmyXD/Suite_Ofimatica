@@ -108,7 +108,7 @@ def test_cell_brings_its_style_resolved(styled):
     assert (head.fill, head.color, head.bold, head.wrap) == ("#4472c4", "#ffffff", True, True)
     assert head.left == LineView("thin", "#000000")
     gradient = styles[cell_at(styled, "G21").style].gradient
-    assert (gradient.degrees, gradient.stops) == (90, [(0, "#ffffff"), (1, "#4472c4")])
+    assert (gradient.degrees, gradient.stops) == (90, ((0, "#ffffff"), (1, "#4472c4")))
     # Una trama se pinta como la mezcla de sus dos colores.
     assert styles[cell_at(styled, "F21").style].fill == "#bfbfbf"
 

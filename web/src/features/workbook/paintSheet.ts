@@ -3,6 +3,7 @@ import type { Area, SheetLayout } from "../../api/types";
 import { columnLetters } from "../../shared/references";
 import type { CellStore } from "./cellStore";
 import { gradientOf } from "./gradient";
+import { paintBar } from "./paintBar";
 import { Borders } from "./paintBorders";
 import { paintDrawings } from "./paintDrawings";
 import { paintRuns } from "./paintRuns";
@@ -22,7 +23,7 @@ import {
 } from "./panes";
 import type { PictureStore } from "./pictureStore";
 import { overlaps } from "./selection";
-import type { SheetStyle } from "./zoom";
+import { scaledLook, type SheetStyle } from "./zoom";
 
 const HEAD_LETTER = 12;
 const HEAD_FAMILY = '"Ubuntu Sans", system-ui, sans-serif';
@@ -161,7 +162,7 @@ export function clipped(
   pen.restore();
 }
 
-/** Pinta un panel por capas: cuadrícula, rellenos, bordes y textos. */
+/** Pinta un panel por capas: cuadrícula, rellenos y barras, bordes y textos. */
 class PanePainter {
   private readonly area: Area;
   private readonly merged: Area[];
@@ -213,11 +214,11 @@ class PanePainter {
   }
 
   private styleAt(row: number, column: number): SheetStyle | undefined {
-    const index =
-      this.scene.store.get(row, column)?.style ??
-      this.rowStyles.get(row) ??
-      this.columnStyles.get(column) ??
-      0;
+    const cell = this.scene.store.get(row, column);
+    if (cell?.look) {
+      return scaledLook(cell.look, this.scene.scale);
+    }
+    const index = cell?.style ?? this.rowStyles.get(row) ?? this.columnStyles.get(column) ?? 0;
     return this.scene.styles[index];
   }
 
@@ -252,6 +253,7 @@ class PanePainter {
       if (area === undefined) {
         const box = { left: column.start, top: row.start, width: column.size, height: row.size };
         this.paintFill(this.styleAt(row.index, column.index), box);
+        this.paintBar(row.index, column.index, box);
       }
     });
     for (const area of this.merged) {
@@ -260,6 +262,7 @@ class PanePainter {
       this.pen.fillStyle = PAPER;
       this.pen.fillRect(box.left, box.top, box.width - 1, box.height - 1);
       this.paintFill(this.styleAt(area.top, area.left), box);
+      this.paintBar(area.top, area.left, box);
     }
   }
 
@@ -271,6 +274,13 @@ class PanePainter {
       style.gradient === null ? style.fill! : gradientOf(this.pen, style.gradient, box);
     // El relleno tapa las cuatro líneas de la cuadrícula que rodean la celda.
     this.pen.fillRect(box.left - 1, box.top - 1, box.width + 1, box.height + 1);
+  }
+
+  private paintBar(row: number, column: number, box: Box): void {
+    const bar = this.scene.store.get(row, column)?.bar;
+    if (bar) {
+      paintBar(this.pen, bar, box);
+    }
   }
 
   private paintBorders(): void {
@@ -315,7 +325,7 @@ class PanePainter {
 
   private paintCell(row: number, column: number, merged?: Area): void {
     const cell = this.scene.store.get(row, column);
-    const style = cell && this.scene.styles[cell.style];
+    const style = cell && this.styleAt(row, column);
     if (cell === undefined || style === undefined || cell.kind === "empty") {
       return;
     }

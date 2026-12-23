@@ -11,6 +11,8 @@ const cell: CellView = {
   color: null,
   fill: null,
   runs: [],
+  look: null,
+  bar: null,
 };
 
 describe("CellStore", () => {

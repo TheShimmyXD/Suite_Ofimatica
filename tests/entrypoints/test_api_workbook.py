@@ -44,7 +44,7 @@ def test_layout_and_cells(client):
     layout = client.get("/api/workbook/sheets/0").json()
     assert (layout["rows"], layout["columns"]) == (4, 3)
     cells = client.get("/api/workbook/sheets/0/cells", params={"area": "A1:A1"}).json()["cells"]
-    look = {"style": 1, "color": None, "fill": None, "runs": []}
+    look = {"style": 1, "color": None, "fill": None, "runs": [], "look": None, "bar": None}
     assert cells == [{"row": 1, "column": 1, "text": "Inventario", "kind": "text", **look}]
     assert client.get("/api/workbook/styles").json()["styles"][1]["bold"]
     assert client.post("/api/workbook/recalculate").json() == {"sheets": []}

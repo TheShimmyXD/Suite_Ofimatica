@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from domain.conditional.bars import BarSpan, DataBar
 from domain.formats.gallery import format_name
 from domain.sheets.cell_text import format_code
 from domain.sheets.cells import TextRun
@@ -46,7 +47,7 @@ class GradientView:
     """degrees es la dirección, como en el archivo; stops, posición de 0 a 1 y color."""
 
     degrees: float
-    stops: list[tuple[float, str]]
+    stops: tuple[tuple[float, str], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,13 +116,45 @@ def _run(run: TextRun, cell: Font, palette: Palette) -> RunView:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class BarView:
+    """
+    La barra de una celda. origin es dónde está el 0 y share cuánto ocupa de su lado, de 0 a 1;
+    con right_to_left, todo se cuenta desde la derecha. axis es el color de la línea del 0.
+    """
+
+    origin: float
+    share: float
+    backwards: bool
+    color: str
+    gradient: bool
+    border: str | None
+    axis: str | None
+    right_to_left: bool
+
+
+def bar_view(bar: DataBar, span: BarSpan, palette: Palette) -> BarView:
+    color = (span.is_negative and bar.negative) or bar.color
+    border = bar.negative_border if span.is_negative else bar.border
+    return BarView(
+        origin=span.origin,
+        share=span.share,
+        backwards=span.backwards,
+        color=palette.css(color) or _BLACK,
+        gradient=bar.gradient,
+        border=palette.css(border),
+        axis=(palette.css(bar.axis) or _BLACK) if span.shows_axis else None,
+        right_to_left=bar.right_to_left,
+    )
+
+
 def style_views(info: WorkbookInfo) -> list[StyleView]:
     """Un estilo por cada formato de celda, en el orden del libro."""
     normal = measure(info.normal_font)
-    return [_view(style, info.palette, normal) for style in info.styles]
+    return [style_view(style, info.palette, normal) for style in info.styles]
 
 
-def _view(style: CellStyle, palette: Palette, normal: FontMeasure) -> StyleView:
+def style_view(style: CellStyle, palette: Palette, normal: FontMeasure) -> StyleView:
     font, border, alignment = style.font, style.border, style.alignment
     return StyleView(
         family=font.name or DEFAULT_FAMILY,
@@ -165,7 +198,7 @@ def _fill(fill: Fill, palette: Palette) -> str | None:
 def _gradient(fill: Fill, palette: Palette) -> GradientView | None:
     if fill.gradient is None or not fill.gradient.stops:
         return None
-    stops = [(at, palette.css(color) or _WHITE) for at, color in fill.gradient.stops]
+    stops = tuple((at, palette.css(color) or _WHITE) for at, color in fill.gradient.stops)
     return GradientView(fill.gradient.degrees, stops)
 
 

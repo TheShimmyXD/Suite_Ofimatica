@@ -8,6 +8,7 @@ import pytest
 
 from domain.conditional.bars import DataBar, LimitKind, bar_span, limit_value
 from domain.conditional.rules import changed_style, compares, find_repeated
+from domain.formulas.moving import on_sheet
 from domain.sheets.cells import CellError
 from domain.sheets.references import Area, column_letters
 from paths import FIXTURES_DIR
@@ -154,3 +155,8 @@ def test_limits_of_the_extension_count_only_if_automatic() -> None:
     bars = [rule.bar for rule in _rules(5)]
     assert bars[0].low.kind is LimitKind.AUTO_MIN
     assert bars[18].low.kind is LimitKind.MIN
+
+
+def test_formula_written_from_another_sheet() -> None:
+    assert on_sheet('SUM(A1:$B2,Otra!C3)&"D4"', "Mi hoja") == "SUM('Mi hoja'!A1:$B2,Otra!C3)&\"D4\""
+    assert on_sheet("A:A+Tabla[A1]+Nombre", "Hoja1") == "Hoja1!A:A+Tabla[A1]+Nombre"
