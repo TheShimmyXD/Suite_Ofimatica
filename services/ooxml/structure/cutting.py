@@ -211,19 +211,8 @@ class _Cutting:
 
 def _check_table(table: TablePart, box: Area) -> None:
     area, body = table.area, table.body
-    if area.overlaps(box) and not (
-        body.contains(meeting := _meeting(area, box)) and meeting != area
-    ):
+    if area.overlaps(box) and not (body.contains(meeting := area.meeting(box)) and meeting != area):
         raise EditError(
             f"Ahí está el encabezado o la fila de totales de {table.name}: para moverla, corta la "
             "tabla entera."
         )
-
-
-def _meeting(first: Area, second: Area) -> Area:
-    return Area(
-        max(first.top, second.top),
-        max(first.left, second.left),
-        min(first.bottom, second.bottom),
-        min(first.right, second.right),
-    )

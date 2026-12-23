@@ -22,7 +22,7 @@ from domain.formulas.inspection import Unsupported, functions_in
 from domain.formulas.moving import on_sheet
 from domain.formulas.moving_rules import first_cell
 from domain.formulas.spanish import text_to_number
-from domain.formulas.translate import translate
+from domain.formulas.translate import copy_formula
 from domain.sheets.cells import Sheet, Value
 from domain.sheets.references import Area
 from services.formulas.engine import FormulaEngineError
@@ -141,11 +141,8 @@ class RuleBook:
         top, left = first_cell(rule.areas)
         formulas = []
         for row, column in spots:
-            try:
-                moved = translate(text, row - top, column - left)
-            except ValueError:
-                # Se sale de la hoja: en esa celda no se cumple.
-                moved = "NA()"
+            # Medido: lo que se sale de la hoja vuelve a entrar por el otro lado.
+            moved = copy_formula(text, row - top, column - left, wraps=True)
             formulas.append((row, column, on_sheet(moved, self._names[index])))
         try:
             return calculation.engine.evaluate_apart(slot, formulas)

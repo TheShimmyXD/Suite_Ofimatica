@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
@@ -18,6 +17,7 @@ from services.ooxml.structure.cut_cells import (
     take_columns,
 )
 from services.ooxml.structure.sheet_cells import Change
+from services.ooxml.structure.sheet_order import holder_of, insert_in_order, portable
 from services.ooxml.structure.sheet_parts import (
     SHIFTERS,
     WITHOUT_PLACES,
@@ -29,19 +29,9 @@ from services.ooxml.structure.sheet_parts import (
     split_block,
     write_part,
 )
-from services.ooxml.xml_names import MAIN
-from services.ooxml.xml_tree import Node, new_node
+from services.ooxml.xml_tree import Node
 
 _MERGED = "Para cortar o pegar ahí, las celdas combinadas tienen que ir enteras."
-# El orden en que la norma pide los hijos de una hoja, hasta donde se agrega algo.
-_ORDER = (
-    ("sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData", "sheetCalcPr")
-    + ("sheetProtection", "protectedRanges", "scenarios", "autoFilter", "sortState")
-    + ("dataConsolidate", "customSheetViews", "mergeCells", "phoneticPr", "conditionalFormatting")
-    + ("dataValidations", "hyperlinks")
-)
-# Los atributos con prefijo de una revisión: en otra hoja, su prefijo puede no estar declarado.
-_RX_PREFIXED = re.compile(rb"""\s(?!xml:|r:)[\w.-]+:[\w.-]+\s*=\s*("[^"]*"|'[^']*')""")
 
 
 @dataclass(slots=True)
@@ -101,9 +91,9 @@ def put_parts(root: Node, carried: Carried, step: int) -> None:
             if rule.local == "cfRule":
                 # Excel no admite dos con la misma prioridad: las que llegan van después.
                 rule.set("priority", str(last + int(rule.get("priority", "0"))))
-        _insert(root, _portable(block))
+        insert_in_order(root, portable(block))
     if carried.columns:
-        put_columns(_holder(root, "cols"), carried.columns, step)
+        put_columns(holder_of(root, "cols"), carried.columns, step)
 
 
 def areas_with(root: Node, kind: str) -> list[Area]:
@@ -310,39 +300,13 @@ def _cut_extensions(
 def _add_all(root: Node, kind: str, items: list[Node]) -> None:
     if not items:
         return
-    holder = _holder(root, kind)
+    holder = holder_of(root, kind)
     for item in items:
         if any(name.rpartition("}")[2] == "id" and "}" in name for name in item.attributes):
             raise EditError("Un enlace a una página todavía no se puede cortar a otra hoja.")
-        holder.append(_portable(item))
+        holder.append(portable(item))
     if kind != "hyperlinks":
         holder.set("count", str(len(holder.children)))
-
-
-def _holder(root: Node, kind: str) -> Node:
-    found = root.find(kind)
-    if found is None:
-        found = new_node(f"{MAIN}{kind}", f"{root.prefix}{kind}")
-        _insert(root, found)
-    return found
-
-
-def _insert(root: Node, node: Node) -> None:
-    """Pone un elemento en el sitio que le toca entre los de la hoja."""
-    place = _ORDER.index(node.local)
-    after = next(
-        (c for c in root.children if c.local not in _ORDER or _ORDER.index(c.local) > place), None
-    )
-    if after is None:
-        root.append(node)
-    else:
-        root.replace(after, [node, after])
-
-
-def _portable(node: Node) -> Node:
-    for item in node.walk():
-        item.tag = _RX_PREFIXED.sub(b"", item.tag)
-    return node
 
 
 def _around(first: Area, second: Area) -> Area:

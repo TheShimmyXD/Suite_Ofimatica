@@ -101,6 +101,9 @@ class Node:
                 yield from item.pieces()
         yield self.close
 
+    def to_bytes(self) -> bytes:
+        return b"".join(self.pieces())
+
     def _open(self) -> None:
         """Le pone cierre propio a uno vacío, para que quepa algo dentro."""
         if not self.close:

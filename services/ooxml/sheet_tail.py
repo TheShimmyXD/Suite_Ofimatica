@@ -6,8 +6,12 @@ porque las celdas ocupan casi toda la parte y aquí no hacen falta.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
-from services.ooxml.package import PackageError
+from domain.sheets.history import SheetExtras
+from services.ooxml.package import Package, PackageError
+from services.ooxml.relations import relations_part
+from services.ooxml.structure.sheet_order import insert_in_order
 from services.ooxml.xml_names import DOC_REL
 from services.ooxml.xml_tree import Node, Tree, new_node, parse_tree
 
@@ -31,6 +35,37 @@ def put_tail(data: bytes, tail: Tree) -> bytes:
     """La hoja con otra cola, que salió de read_tail."""
     opening, end = _split(data)
     return data[:end] + tail.to_bytes()[len(opening) :]
+
+
+def read_extras(package: Package, sheet_part: str) -> SheetExtras:
+    """Lo que hay que guardar de una hoja para volver a dejarla así."""
+    data = package.parts[sheet_part].data
+    relations = package.parts.get(relations_part(sheet_part))
+    return SheetExtras(data[_split(data)[1] :], relations and relations.data)
+
+
+def put_extras(package: Package, sheet_part: str, extras: SheetExtras) -> Package:
+    """
+    El libro con la cola de una hoja como estaba. Las combinadas no: van con las celdas, y al
+    guardar pueden haber cambiado.
+    """
+    part, relations = package.parts[sheet_part], relations_part(sheet_part)
+    opening, end = _split(part.data)
+    data = part.data[:end] + extras.tail
+    now, then = read_tail(part.data), read_tail(data)
+    merged, old = now.root.find("mergeCells"), then.root.find("mergeCells")
+    if (merged and merged.to_bytes()) != (old and old.to_bytes()):
+        if old is not None:
+            then.root.remove(old)
+        if merged is not None:
+            insert_in_order(then.root, merged)
+        data = put_tail(data, then)
+    made = Package({**package.parts, sheet_part: replace(part, data=data)})
+    if extras.relations is None:
+        made.parts.pop(relations, None)
+    else:
+        made.parts[relations] = replace(made.parts.get(relations, part), data=extras.relations)
+    return made
 
 
 def _split(data: bytes) -> tuple[bytes, int]:

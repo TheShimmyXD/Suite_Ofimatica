@@ -21,6 +21,10 @@ _KNOWN = frozenset(
 )
 # Lo que usan varias partes a la vez sin cambiarlo.
 _SHARED = frozenset(("image", "hdphoto", "theme"))
+NO_RELATIONS = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    f'<Relationships xmlns="{PKG_REL.strip("{}")}"></Relationships>'
+).encode()
 _RX_NUMBERED = re.compile(r"(.*?)(\d*)(\.\w+)")
 _UNKNOWN = {
     "pivotTable": "una tabla dinámica",
@@ -103,6 +107,23 @@ def declare_part(package: Package, name: str, content_type: str) -> None:
 
 def relate(package: Package, source: str, kind: str, target: str) -> str:
     """Anota que source usa target, y da el identificador de esa relación."""
+    return _add_relation(package, source, kind, Target=relpath(target, dirname(source)))
+
+
+def relate_outside(package: Package, source: str, kind: str, address: str) -> str:
+    """
+    El identificador de la relación de source con una dirección de fuera del libro; si no la
+    tiene, la anota.
+    """
+    for key, relation in read_relations(package, source).items():
+        if (relation.external, basename(relation.kind), relation.target) == (True, kind, address):
+            return key
+    if (name := relations_part(source)) not in package.parts:
+        package.parts[name] = replace(package.parts[source], data=NO_RELATIONS)
+    return _add_relation(package, source, kind, Target=address, TargetMode="External")
+
+
+def _add_relation(package: Package, source: str, kind: str, **target: str) -> str:
     taken = read_relations(package, source)
     key = next(f"rId{i}" for i in range(1, len(taken) + 2) if f"rId{i}" not in taken)
     links = tree_of(package, relations_part(source))
@@ -112,7 +133,7 @@ def relate(package: Package, source: str, kind: str, target: str) -> str:
             f"{links.root.prefix}Relationship",
             Id=key,
             Type=f"{DOC_REL}/{kind}",
-            Target=relpath(target, dirname(source)),
+            **target,
         )
     )
     put_tree(package, relations_part(source), links)

@@ -77,6 +77,17 @@ class Area:
             and other.right <= self.right
         )
 
+    def meeting(self, other: Area) -> Area | None:
+        """Lo que tienen en común, o None."""
+        if not self.overlaps(other):
+            return None
+        return Area(
+            max(self.top, other.top),
+            max(self.left, other.left),
+            min(self.bottom, other.bottom),
+            min(self.right, other.right),
+        )
+
     def __str__(self) -> str:
         first = f"{column_letters(self.left)}{self.top}"
         last = f"{column_letters(self.right)}{self.bottom}"

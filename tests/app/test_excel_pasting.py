@@ -77,7 +77,11 @@ def test_pasted_cells_are_as_in_excel(
     for row in hidden:
         sheets["Hoja1"].row_formats[row] = RowFormat(hidden=True)
     for step in steps:
-        if match := re.fullmatch(r"([A-Z]+\d+) = (=?)(.*)", step):
+        if match := RX_PASTE.fullmatch(step):
+            (from_name, source), (to_name, target) = place(match[1]), place(match[2])
+            indexes = [*sheets].index(from_name), [*sheets].index(to_name)
+            book.paste_cells(indexes[1], target, Paste(indexes[0], source))
+        elif match := re.fullmatch(r"([A-Z]+\d+) = (=?)(.*)", step):
             if match[2]:
                 pytest.skip(f"la fórmula {match[3]} se mide en test_excel_copying")
             row, column = parse_cell(match[1])
@@ -116,9 +120,12 @@ def test_pasted_cells_are_as_in_excel(
         elif found and found[1] == to_name:
             wanted[key] = text and as_saved(text)
     wanted = {key: text for key, text in wanted.items() if text is not None}
+    book.recalculate()
     pasted = summary(book, sheet, to_name)
     assert pasted == wanted
     book.put_back(index, change.before)
+    book.recalculate()
     assert summary(book, sheet, to_name) == untouched
     book.put_back(index, change.after)
+    book.recalculate()
     assert summary(book, sheet, to_name) == pasted

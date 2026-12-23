@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from enum import Enum
+from itertools import groupby
 
 from domain.formulas.translate import Turn, copy_formula, turn_formula
 from domain.sheets.cells import Cell, Formula, FormulaKind, Sheet
@@ -19,6 +20,14 @@ TOO_MANY = "Son demasiadas celdas: se pegan hasta 100 000."
 Spot = tuple[int, int]
 
 
+class Extra(Enum):
+    """Lo que una celda lleva encima y va con ella al pegarla."""
+
+    RULES = "rules"
+    VALIDATIONS = "validations"
+    LINKS = "links"
+
+
 class PasteKind(Enum):
     ALL = "all"
     VALUES = "values"
@@ -28,6 +37,37 @@ class PasteKind(Enum):
     @property
     def has_formats(self) -> bool:
         return self in (PasteKind.ALL, PasteKind.FORMATS)
+
+    @property
+    def extras(self) -> frozenset[Extra]:
+        if self is PasteKind.ALL:
+            return frozenset(Extra)
+        return frozenset((Extra.RULES,)) if self is PasteKind.FORMATS else frozenset()
+
+
+@dataclass(frozen=True, slots=True)
+class Landing:
+    """Un trozo seguido de lo copiado y la celda donde queda la primera. turns es traspuesto."""
+
+    source: Area
+    row: int
+    column: int
+    turns: bool = False
+
+    @property
+    def target(self) -> Area:
+        return self.moved(self.source)
+
+    def moved(self, area: Area) -> Area | None:
+        """Dónde queda la parte copiada de un rango; None si no se copió nada de él."""
+        found = area.meeting(self.source)
+        if found is None:
+            return None
+        top, bottom = found.top - self.source.top, found.bottom - self.source.top
+        left, right = found.left - self.source.left, found.right - self.source.left
+        if self.turns:
+            top, left, bottom, right = left, top, right, bottom
+        return Area(self.row + top, self.column + left, self.row + bottom, self.column + right)
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,12 +83,14 @@ class Copied:
 class PastePlan:
     """
     area es lo que queda elegido. cells trae cada celda que se escribe, con su estilo; None la
-    quita. merged son todas las combinadas de la hoja.
+    quita. merged son todas las combinadas de la hoja. landings es a dónde va cada trozo copiado,
+    para lo que las celdas llevan encima.
     """
 
     area: Area
     merged: list[Area]
     cells: dict[Spot, Cell | None] = field(default_factory=dict)
+    landings: list[Landing] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +114,19 @@ class _Block:
         if self.turns:
             return self.rows[right], self.columns[down]
         return self.rows[down], self.columns[right]
+
+    def landings(self, top: int, left: int) -> Iterator[Landing]:
+        """Lo copiado por tramos de filas seguidas, pegado desde esa celda."""
+        places = enumerate(self.rows)
+        if isinstance(self.rows, range):
+            runs = [(0, self.rows[0], self.rows[-1])]
+        else:
+            groups = (list(run) for _, run in groupby(places, key=lambda pair: pair[1] - pair[0]))
+            runs = [(run[0][0], run[0][1], run[-1][1]) for run in groups]
+        for step, first, last in runs:
+            source = Area(first, self.columns[0], last, self.columns[-1])
+            row, column = (top, left + step) if self.turns else (top + step, left)
+            yield Landing(source, row, column, self.turns)
 
 
 def planned_paste(
@@ -101,10 +156,14 @@ def planned_paste(
     tiles = [
         Area(top, left, top + block.height - 1, left + block.width - 1) for top, left in corners
     ]
+    has_many = (block.height, block.width) != (1, 1) and len(tiles) > 1
+    if has_many and copied.sheet is sheet and chosen.overlaps(area):
+        raise EditError("Lo copiado no se puede repetir sobre sí mismo: pégalo en otro sitio.")
     contents = _contents(copied, block, kind)
     if len(tiles) * max(len(contents), 1) > MAX_PASTED:
         raise EditError(f"Son demasiadas celdas: se pegan hasta {MAX_PASTED:,}.".replace(",", " "))
     plan = PastePlan(chosen, _merged(copied, block, sheet, tiles, kind))
+    plan.landings = [landing for corner in corners for landing in block.landings(*corner)]
     _check_blocks(sheet, tiles)
     skipped = _cut_by_lines(copied, block) if kind.has_formats else []
     for tile in tiles:
@@ -245,7 +304,8 @@ def _into_merged(
             for column in range(target.left, target.right + 1)
         ]
         cells = {place: _pasted(None, style, sheet, place, kind) for place in spots}
-        return PastePlan(target, merged, cells)
+        landings = [landing for place in spots for landing in block.landings(*place)]
+        return PastePlan(target, merged, cells, landings)
     moved = _moved(cell, source, spot, copied.area, False)
     return PastePlan(target, merged, {spot: replace(moved, style=sheet.style_at(*spot))})
 

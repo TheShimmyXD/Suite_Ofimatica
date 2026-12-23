@@ -140,6 +140,31 @@ _MOVED_TABLES = [
     "C5 x B5", "B8:D8 x J8", "J3:L8 x B3", "J5 x B3", "B3:D7 x J3", "B2:E9 x J2", "B3:D8 x Hoja2!J3", "B3:D8 x C4", "B3:D8 x B5", "D3 x D12",
     "J8 x C8",
 ]  # fmt: skip
+# Reglas, validaciones, notas y enlaces al pegar y rellenar, medidos al programarlos.
+_CARRIED = [
+    "A3:A5 > A4", "A5 > A6", "A2 > J2 ;; A2 > J3", "A2 > J2 ;; J2 > J3", "B2 > Hoja2!J2 ;; B3 > Hoja2!J3", "D10 > D11", "J1 > D11",
+    "D11 > J10 > formatos", "D11 > J10 > formulas", "D10:D11 > Hoja2!J1", "D11 > A1:B3", "J1 > B2", "J1 > A3", "Hoja2!J1 > A3",
+    "A2:B5 > A2 > formatos", "J1 > G2:H3", "D11 > G2", "A2 > D11 > valores", "A2 > B2", "A2 > B2:B5", "A2:A5 > B2", "A5 > A7", "A5 > A6 > formatos",
+    "A2:A5 > A6", "A2 > A1", "A4 > A6:A9", "A2:E2 > A6", "A3 > B3:B9", "A2:A5 > B2 > formatos", "A2:A5 > A7", "A5 > A5:A8", "A2:A5 > A3:B6",
+    "A5 > A6:B6", "A2 > J2:J5 ;; J2 > K2:K5", "A2 > J2:J5 ;; J3 > J8", "D11 rellena D11:D12 sinformato", "D11 rellena D11:D12 formatos",
+    "Hoja2!J1 > B2", "Hoja2!J1 > D11", "A2 > Hoja2!J1 ;; Hoja2!J5 > B2", "A2 > Hoja2!J1 ;; Hoja2!J5 > A3", "A5 > A6 > trasponer",
+    "A5 > J1 ;; J1 > A6", "A2 > Hoja2!A9 ;; A3 > Hoja2!A10",
+]  # fmt: skip
+# Hacia atrás, y con lo elegido que no cabe entero.
+_CARRIED += [
+    "B2:B5 rellena B1:B5", "B2:C2 rellena A2:C2", "D10:D11 rellena D9:D11", "D10:D11 rellena D7:D11", "D11:D12 rellena D10:D12",
+    "B10:B11 rellena B9:B11", "B3:B5 rellena B1:B5", "B3:B4 rellena B1:B4", "A5:A6 rellena A4:A6", "A5:A7 rellena A2:A7", "A5:A7 rellena A4:A7",
+]  # fmt: skip
+_CARRIED_PARTS = [
+    "D4:D9 > J4", "D4:D9 > J4 > formatos", "D4 > J4", "D4:D6 rellena D4:F6", "D4:D9 rellena D4:E9", "D4 > D5", "J1 > D5", "D4:D9 > Hoja2!J4",
+    "B6 > J20", "B6 > J20 > formatos", "B6 > J20 > formulas", "B6 rellena B6:B8", "B6 abajo", "J1 > B6", "J1 > B6 > valores",
+    "J1 rellena J1:J2 ;; B5:B6 abajo", "B6 > Hoja2!J20", "B6 > J20:J22", "B6 > D12", "D12 > B4", "D4 > E4:E9", "D4:D9 > E4", "D9 > D10",
+    "D4:D9 > D10",
+]  # fmt: skip
+_CARRIED_RULES = [
+    "Repetidos!A1:A8 > Repetidos!P1", "Repetidos!A1:A2 rellena Repetidos!A1:A12", "Repetidos!J1 > Repetidos!J9", "Formulas!U1 > Formulas!U10",
+    "Formulas!U1 > Otra!C1", "Aspecto!B2:D6 > Aspecto!B40", "Barras!A1:B3 > Barras!A20", "Barras!A1 > Otra!C1",
+]  # fmt: skip
 _OTHERS = {
     "structure": [
         "B2 > J20",
@@ -148,7 +173,9 @@ _OTHERS = {
         "B2:C6 > J20 > formatos",
         "B2:C6 > J20 > valores",
         *_MOVED_PARTS,
-    ]
+        *_CARRIED_PARTS,
+    ],
+    "rules": _CARRIED_RULES,
 }
 BOOKS: dict[str, list[str]] = {
     "copying": [
@@ -161,6 +188,7 @@ BOOKS: dict[str, list[str]] = {
         *_PLACES,
         *_LINES,
         *_MOVED,
+        *_CARRIED,
     ],
     "table": [*_TABLE, *_COLUMNS, *_MOVED_TABLES],
     **_OTHERS,

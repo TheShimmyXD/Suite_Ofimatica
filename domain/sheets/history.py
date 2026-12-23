@@ -18,15 +18,27 @@ Heights = Mapping[int, float | None]
 
 
 @dataclass(frozen=True, slots=True)
+class SheetExtras:
+    """
+    Lo que una hoja lleva después de sus celdas (reglas, validaciones, enlaces) y sus relaciones,
+    como están en el archivo. relations es None si no tiene.
+    """
+
+    tail: bytes
+    relations: bytes | None
+
+
+@dataclass(frozen=True, slots=True)
 class Snapshot:
     """
     Cómo estaban unas celdas, y las filas que cambiaron de alto con ellas. merged son todas las
-    combinadas de la hoja, o None si el cambio no las toca.
+    combinadas de la hoja, y extras lo que va encima; None si el cambio no los toca.
     """
 
     cells: Cells
     heights: Heights = field(default_factory=dict)
     merged: tuple[Area, ...] | None = None
+    extras: SheetExtras | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +55,8 @@ class Change:
 
     @property
     def is_empty(self) -> bool:
-        return not self.before.cells and self.before.merged == self.after.merged
+        before, after = self.before, self.after
+        return not before.cells and (before.merged, before.extras) == (after.merged, after.extras)
 
     @property
     def resizes(self) -> bool:

@@ -13,6 +13,10 @@ from domain.sheets.history import Change
 from domain.sheets.pasting import Copied, PasteKind, PastePlan, planned_paste
 from domain.sheets.references import Area
 from domain.sheets.row_height import border_pixels
+from services.files.workbook_files import WorkbookFileError
+from services.ooxml.package import Package, PackageError
+from services.ooxml.sheet_tail import read_extras
+from services.ooxml.structure.pasted_parts import Carrying, carry_parts
 from services.ooxml.workbook_reader import FILTER_NAME, read_defined_names
 
 
@@ -43,7 +47,8 @@ def paste_cells(content: BookContent, index: int, target: Area, paste: Paste) ->
         turns=paste.turns,
         is_filtered=bool(filtered_areas(content, index)),
     )
-    return _put(content, index, plan, kind)
+    carrying = Carrying(plan.landings, kind.extras)
+    return _put(content, index, plan, kind, _carried(content, paste.sheet, index, carrying))
 
 
 def fill_cells(
@@ -53,9 +58,9 @@ def fill_cells(
     content.check_has_cells(index)
     sheet, styles = content.sheet(index), content.info.styles
     tables = {table.name: table.columns for _, table in content.tables()}
-    return _put(
-        content, index, planned_fill(sheet, source, target, styles, kind, tables), kind.pasted
-    )
+    plan = planned_fill(sheet, source, target, styles, kind, tables)
+    carrying = Carrying(plan.landings, kind.extras, is_fill=True)
+    return _put(content, index, plan, kind.pasted, _carried(content, index, index, carrying))
 
 
 def repeat_first(content: BookContent, index: int, area: Area, *, is_down: bool) -> Change:
@@ -63,11 +68,26 @@ def repeat_first(content: BookContent, index: int, area: Area, *, is_down: bool)
     content.check_has_cells(index)
     is_filtered = bool(filtered_areas(content, index))
     plan = planned_repeat(content.sheet(index), area, is_down=is_down, is_filtered=is_filtered)
-    return _put(content, index, plan, PasteKind.ALL)
+    carrying = Carrying(plan.landings, PasteKind.ALL.extras, is_fill=True)
+    return _put(content, index, plan, PasteKind.ALL, _carried(content, index, index, carrying))
 
 
-def _put(content: BookContent, index: int, plan: PastePlan, kind: PasteKind) -> Change:
-    """Escribe lo planeado, todo o nada, y mide otra vez las filas que cambian de alto."""
+def _carried(content: BookContent, source: int, target: int, carrying: Carrying) -> Package:
+    """El paquete con lo que llevan encima las celdas pegadas. Todavía no es el del libro."""
+    sheets = content.info.sheets
+    try:
+        return carry_parts(content.package, sheets[source].part, sheets[target].part, carrying)
+    except PackageError as exc:
+        raise WorkbookFileError(f"No se pudo pegar en {sheets[target].name}: {exc}.") from exc
+
+
+def _put(
+    content: BookContent, index: int, plan: PastePlan, kind: PasteKind, package: Package
+) -> Change:
+    """
+    Escribe lo planeado, todo o nada, y mide otra vez las filas que cambian de alto. package es
+    el del libro con las reglas, las validaciones y los enlaces ya puestos.
+    """
     sheet = content.sheet(index)
     old_merged, styles = tuple(sheet.merged), content.info.styles
     rows = {row + step for row, _ in plan.cells for step in (-1, 0, 1)} - {0}
@@ -92,10 +112,15 @@ def _put(content: BookContent, index: int, plan: PastePlan, kind: PasteKind) -> 
     borders = {row: pixels for row, pixels in borders.items() if row not in heights}
     heights = {**heights, **content.shift_rows(index, borders)}
     made = content.made(index, before, after, heights)
+    old_extras = new_extras = None
+    if package is not content.package:
+        part = content.info.sheets[index].part
+        old_extras, new_extras = read_extras(content.package, part), read_extras(package, part)
+        content.change_extras(index, package)
     return replace(
         made,
-        before=replace(made.before, merged=old_merged),
-        after=replace(made.after, merged=tuple(plan.merged)),
+        before=replace(made.before, merged=old_merged, extras=old_extras),
+        after=replace(made.after, merged=tuple(plan.merged), extras=new_extras),
         area=plan.area,
     )
 

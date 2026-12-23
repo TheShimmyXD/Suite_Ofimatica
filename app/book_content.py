@@ -32,6 +32,7 @@ from services.ooxml.drawing_reader import read_drawings
 from services.ooxml.package import Package, PackageError
 from services.ooxml.relations import parse_part
 from services.ooxml.sheet_reader import read_sheet
+from services.ooxml.sheet_tail import put_extras
 from services.ooxml.styles_reader import BUILTIN_FORMATS
 from services.ooxml.styles_writer import AddedFormat
 from services.ooxml.workbook_reader import (
@@ -188,6 +189,11 @@ class BookContent:
         if not self.info.sheets[index].has_cells:
             raise EditError("Una hoja de gráfico no tiene celdas.")
 
+    def change_extras(self, index: int, package: Package) -> None:
+        """El paquete ya trae otras reglas, validaciones o enlaces en esa hoja."""
+        self.package = package
+        self._rules.pop(index, None)
+
     def set_merged(self, index: int, merged: Sequence[Area]) -> None:
         sheet = self.sheet(index)
         saved = self.saved_merged.setdefault(index, tuple(sheet.merged))
@@ -276,6 +282,9 @@ class BookContent:
     def put_back(self, index: int, snapshot: Snapshot) -> None:
         """Deja esas celdas y esas filas tal cual, para deshacer o rehacer. None quita la celda."""
         sheet, cells = self.sheet(index), snapshot.cells
+        if snapshot.extras is not None:
+            part = self.info.sheets[index].part
+            self.change_extras(index, put_extras(self.package, part, snapshot.extras))
         if snapshot.merged is not None:
             self.set_merged(index, snapshot.merged)
         for row, height in snapshot.heights.items():

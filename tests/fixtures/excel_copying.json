@@ -3892,6 +3892,357 @@
 "Hoja1 E7": "=COUNTIF(A4:A7,\">\"&A4) []",
 "Hoja1 G7": "=G4 []",
 "Hoja1 G8": "'un texto que se parte en varias líneas' [alignment.wrap=True]"
+},
+"A3:A5 > A4": {
+"elegido": "Hoja1!A4:A6",
+"Hoja1 regla expression A2": "A6: $B2>50",
+"Hoja1 A4": "20 []",
+"Hoja1 A5": "30 []",
+"Hoja1 A6": "40 []"
+},
+"A5 > A6": {
+"elegido": "Hoja1!A6",
+"Hoja1 regla expression A2": "A6: $B2>50",
+"Hoja1 A6": "40 []"
+},
+"A2 > J2 ;; A2 > J3": {
+"elegido": "Hoja1!J3",
+"Hoja1 regla expression J2": " $B2>50",
+"Hoja1 regla expression J3": " $B3>50",
+"Hoja1 J2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J3": "10 [number_format_id=164 number_format=\"$\"#,##0.00]"
+},
+"A2 > J2 ;; J2 > J3": {
+"elegido": "Hoja1!J3",
+"Hoja1 regla expression J2": "J3: $B2>50",
+"Hoja1 J2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J3": "10 [number_format_id=164 number_format=\"$\"#,##0.00]"
+},
+"B2 > Hoja2!J2 ;; B3 > Hoja2!J3": {
+"elegido": "Hoja2!J3",
+"Hoja1 pestaña": "visible",
+"Hoja2 pestaña": "visible elegida",
+"al frente": "Hoja2",
+"Hoja2 validación whole J2": "J3: I2 ; 100",
+"Hoja2 J2": "=I2*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja2 J3": "=I3*2 [border.style=thin border.color=rgb:FFFF0000:0]"
+},
+"D10 > D11": {
+"elegido": "Hoja1!D11",
+"Hoja1 enlace D11": null,
+"Hoja1 D11": "'unodos' (2 tramos) []"
+},
+"J1 > D11": {
+"elegido": "Hoja1!D11",
+"Hoja1 enlace D11": null,
+"Hoja1 D11": null
+},
+"D11 > J10 > formatos": {
+"elegido": "Hoja1!J10"
+},
+"D11 > J10 > formulas": {
+"elegido": "Hoja1!J10",
+"Hoja1 J10": "'enlace' []"
+},
+"D10:D11 > Hoja2!J1": {
+"elegido": "Hoja2!J1:J2",
+"Hoja1 pestaña": "visible",
+"Hoja2 pestaña": "visible elegida",
+"al frente": "Hoja2",
+"Hoja2 enlace J2": " Hoja2!A1",
+"Hoja2 J1": "'unodos' (2 tramos) []",
+"Hoja2 J2": "'enlace' []"
+},
+"D11 > A1:B3": {
+"elegido": "Hoja1!A1:B3",
+"Hoja1 regla expression A2": null,
+"Hoja1 validación whole B2": null,
+"Hoja1 A1": "'enlace' []",
+"Hoja1 B1": "'enlace' []",
+"Hoja1 A2": "'enlace' []",
+"Hoja1 B2": "'enlace' []",
+"Hoja1 A3": "'enlace' []",
+"Hoja1 B3": "'enlace' []",
+"Hoja1 enlace A1": "B3: Hoja2!A1",
+"Hoja1 regla expression A4": "A5: $B4>50"
+},
+"J1 > B2": {
+"elegido": "Hoja1!B2",
+"Hoja1 validación whole B2": null,
+"Hoja1 B2": null,
+"Hoja1 validación whole B3": " A3 ; 100"
+},
+"J1 > A3": {
+"elegido": "Hoja1!A3",
+"Hoja1 regla expression A2": null,
+"Hoja1 A3": null,
+"Hoja1 regla expression A2 A4": "A5: $B2>50"
+},
+"Hoja2!J1 > A3": {
+"elegido": "Hoja1!A3",
+"Hoja1 A3": null
+},
+"A2:B5 > A2 > formatos": {
+"elegido": "Hoja1!A2:B5"
+},
+"J1 > G2:H3": {
+"elegido": "Hoja1!G2:H3",
+"Hoja1 G2": " [fill.pattern=solid fill.foreground=rgb:FF92D050:0 border.style=thin border.color=rgb:FFFF0000:0]"
+},
+"D11 > G2": {
+"elegido": "Hoja1!G2:H3",
+"Hoja1 G2": "'enlace' [fill.pattern=solid fill.foreground=rgb:FF92D050:0 border.style=thin border.color=rgb:FFFF0000:0]"
+},
+"A2 > D11 > valores": {
+"elegido": "Hoja1!D11",
+"Hoja1 D11": "10 []"
+},
+"A2 > B2": {
+"elegido": "Hoja1!B2",
+"Hoja1 validación whole B2": null,
+"Hoja1 B2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 regla expression B2": " $B2>50",
+"Hoja1 validación whole B3": " A3 ; 100"
+},
+"A2 > B2:B5": {
+"elegido": "Hoja1!B2:B5",
+"Hoja1 validación whole B2": null,
+"Hoja1 B2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 B3": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 B4": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 B5": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 regla expression B2": "B5: $B2>50"
+},
+"A2:A5 > B2": {
+"elegido": "Hoja1!B2:B5",
+"Hoja1 validación whole B2": null,
+"Hoja1 B2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 B3": "20 []",
+"Hoja1 B4": "30 []",
+"Hoja1 B5": "40 []",
+"Hoja1 regla expression B2": "B5: $B2>50"
+},
+"A5 > A7": {
+"elegido": "Hoja1!A7",
+"Hoja1 regla expression A7": " $B7>50",
+"Hoja1 A7": "40 []"
+},
+"A5 > A6 > formatos": {
+"elegido": "Hoja1!A6",
+"Hoja1 regla expression A2": "A6: $B2>50"
+},
+"A2:A5 > A6": {
+"elegido": "Hoja1!A6:A9",
+"Hoja1 regla expression A2": "A9: $B2>50",
+"Hoja1 A6": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 A7": "20 []",
+"Hoja1 A8": "30 []",
+"Hoja1 A9": "40 []"
+},
+"A2 > A1": {
+"elegido": "Hoja1!A1",
+"Hoja1 regla expression A2": null,
+"Hoja1 A1": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 regla expression A1": "A5: $B1>50"
+},
+"A4 > A6:A9": {
+"elegido": "Hoja1!A6:A9",
+"Hoja1 regla expression A2": "A9: $B2>50",
+"Hoja1 A6": "30 []",
+"Hoja1 A7": "30 []",
+"Hoja1 A8": "30 []",
+"Hoja1 A9": "30 []"
+},
+"A2:E2 > A6": {
+"elegido": "Hoja1!A6:E6",
+"Hoja1 regla expression A2": "A6: $B2>50",
+"Hoja1 validación whole B2": "B3 B6: A2 ; 100",
+"Hoja1 A6": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 B6": "=A6*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 C6": "=$A6+A$2+$A$2 []",
+"Hoja1 D6": "=Hoja2!B6+Hoja2!$B$2 []",
+"Hoja1 E6": "=INDIRECT(\"A2\") []"
+},
+"A3 > B3:B9": {
+"elegido": "Hoja1!B3:B9",
+"Hoja1 validación whole B2": " A2 ; 100",
+"Hoja1 B3": "20 []",
+"Hoja1 B4": "20 []",
+"Hoja1 B5": "20 []",
+"Hoja1 regla expression B3": "B9: $B3>50",
+"Hoja1 B6": "20 []",
+"Hoja1 B7": "20 []",
+"Hoja1 B8": "20 []",
+"Hoja1 B9": "20 []"
+},
+"A2:A5 > B2 > formatos": {
+"elegido": "Hoja1!B2:B5",
+"Hoja1 B2": "=A2*2 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 B3": "=A3*2 []",
+"Hoja1 B4": "=A4*2 []",
+"Hoja1 B5": "=A5*2 []",
+"Hoja1 regla expression B2": "B5: $B2>50"
+},
+"A2:A5 > A7": {
+"elegido": "Hoja1!A7:A10",
+"Hoja1 A10": "40 []",
+"Hoja1 regla expression A7": "A10: $B7>50",
+"Hoja1 A7": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 A8": "20 []",
+"Hoja1 A9": "30 []"
+},
+"A5 > A5:A8": {
+"elegido": "Hoja1!A5:A8",
+"Hoja1 regla expression A2": "A8: $B2>50",
+"Hoja1 A6": "40 []",
+"Hoja1 A7": "40 []",
+"Hoja1 A8": "40 []"
+},
+"A2:A5 > A3:B6": {
+"error": "Esta selección no es válida. Asegúrese de que las áreas de copia y pegado no se superpongan a menos que tengan el mismo tamaño y forma."
+},
+"A5 > A6:B6": {
+"elegido": "Hoja1!A6:B6",
+"Hoja1 regla expression A6": "B6: $B6>50",
+"Hoja1 A6": "40 []",
+"Hoja1 B6": "40 []"
+},
+"A2 > J2:J5 ;; J2 > K2:K5": {
+"elegido": "Hoja1!K2:K5",
+"Hoja1 regla expression J2": "J5: $B2>50",
+"Hoja1 regla expression K2": "K5: $B2>50",
+"Hoja1 J2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 K2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J3": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 K3": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J4": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 K4": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J5": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 K5": "10 [number_format_id=164 number_format=\"$\"#,##0.00]"
+},
+"A2 > J2:J5 ;; J3 > J8": {
+"elegido": "Hoja1!J8",
+"Hoja1 regla expression J2": "J5: $B2>50",
+"Hoja1 regla expression J8": " $B8>50",
+"Hoja1 J2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J3": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J4": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J5": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 J8": "10 [number_format_id=164 number_format=\"$\"#,##0.00]"
+},
+"D11 rellena D11:D12 sinformato": {
+"elegido": "Hoja1!A1",
+"Hoja1 enlace D12": " Hoja2!A1",
+"Hoja1 D12": "'enlace' []"
+},
+"D11 rellena D11:D12 formatos": {
+"elegido": "Hoja1!A1"
+},
+"Hoja2!J1 > B2": {
+"elegido": "Hoja1!B2",
+"Hoja1 B2": null
+},
+"Hoja2!J1 > D11": {
+"elegido": "Hoja1!D11",
+"Hoja1 enlace D11": null,
+"Hoja1 D11": null
+},
+"A2 > Hoja2!J1 ;; Hoja2!J5 > B2": {
+"elegido": "Hoja1!B2",
+"Hoja1 B2": null,
+"Hoja2 regla expression J1": " $B1>50",
+"Hoja2 J1": "10 [number_format_id=164 number_format=\"$\"#,##0.00]"
+},
+"A2 > Hoja2!J1 ;; Hoja2!J5 > A3": {
+"elegido": "Hoja1!A3",
+"Hoja1 regla expression A2": null,
+"Hoja1 A3": null,
+"Hoja1 regla expression A2 A4": "A5: $B2>50",
+"Hoja2 regla expression J1": " $B1>50",
+"Hoja2 J1": "10 [number_format_id=164 number_format=\"$\"#,##0.00]"
+},
+"A5 > A6 > trasponer": {
+"elegido": "Hoja1!A6",
+"Hoja1 regla expression A2": "A6: $B2>50",
+"Hoja1 A6": "40 []"
+},
+"A5 > J1 ;; J1 > A6": {
+"elegido": "Hoja1!A6",
+"Hoja1 regla expression A6": " $B6>50",
+"Hoja1 regla expression J1": " $B1>50",
+"Hoja1 J1": "40 []",
+"Hoja1 A6": "40 []"
+},
+"A2 > Hoja2!A9 ;; A3 > Hoja2!A10": {
+"elegido": "Hoja2!A10",
+"Hoja1 pestaña": "visible",
+"Hoja2 pestaña": "visible elegida",
+"al frente": "Hoja2",
+"Hoja2 regla expression A10": " $B10>50",
+"Hoja2 regla expression A9": " $B9>50",
+"Hoja2 A9": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja2 A10": "20 []"
+},
+"B2:B5 rellena B1:B5": {
+"elegido": "Hoja1!A1",
+"Hoja1 validación whole B2": null,
+"Hoja1 B1": "=A1*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 validación whole B1": "B3: A1 ; 100"
+},
+"B2:C2 rellena A2:C2": {
+"elegido": "Hoja1!A1",
+"Hoja1 regla expression A2": null,
+"Hoja1 validación whole B2": null,
+"Hoja1 A2": "=$A2+#REF!+$A$2 []",
+"Hoja1 regla expression A3": "A5: $B3>50",
+"Hoja1 validación whole A2 B2": "B3: XFD2 ; 100"
+},
+"D10:D11 rellena D9:D11": {
+"elegido": "Hoja1!A1",
+"Hoja1 D9": "'enlace' []"
+},
+"D10:D11 rellena D7:D11": {
+"elegido": "Hoja1!A1",
+"Hoja1 enlace D8": " Hoja2!A1",
+"Hoja1 D7": "'enlace' []",
+"Hoja1 D8": "'unodos' (2 tramos) []",
+"Hoja1 D9": "'enlace' []"
+},
+"D11:D12 rellena D10:D12": {
+"elegido": "Hoja1!A1",
+"Hoja1 D10": null,
+"Hoja1 enlace D10": " Hoja2!A1"
+},
+"B10:B11 rellena B9:B11": {
+"elegido": "Hoja1!A1"
+},
+"B3:B5 rellena B1:B5": {
+"elegido": "Hoja1!A1",
+"Hoja1 validación whole B2": null,
+"Hoja1 B1": "=A1*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 validación whole B1 B3": " A1 ; 100"
+},
+"B3:B4 rellena B1:B4": {
+"elegido": "Hoja1!A1",
+"Hoja1 validación whole B2": null,
+"Hoja1 B1": "=A1*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 validación whole B1 B3": " A1 ; 100"
+},
+"A5:A6 rellena A4:A6": {
+"elegido": "Hoja1!A1",
+"Hoja1 A4": null
+},
+"A5:A7 rellena A2:A7": {
+"elegido": "Hoja1!A1",
+"Hoja1 regla expression A2": null,
+"Hoja1 A2": "39 []",
+"Hoja1 A3": null,
+"Hoja1 A4": null,
+"Hoja1 regla expression A2 A5": " $B2>50"
+},
+"A5:A7 rellena A4:A7": {
+"elegido": "Hoja1!A1",
+"Hoja1 A4": null
 }
 },
 "table": {
@@ -5386,6 +5737,221 @@
 "Hoja1 regla expression E4": "E6: $C4>E5",
 "Hoja1 validación custom C17": " B17>$C$5",
 "Hoja1 validación whole C6": " C5 ; $C$9"
+},
+"D4:D9 > J4": {
+"elegido": "Hoja1!J4:J9",
+"Hoja1 enlace J5": "J6: enlace",
+"Hoja1 regla dataBar J4": "J9: ",
+"Hoja1 regla x14 J4": "J9: ",
+"Hoja1 J4": "=I4*2 []",
+"Hoja1 J5": "=I5*2 []",
+"Hoja1 J6": "=I6*2 []",
+"Hoja1 J7": "=I7*2 []",
+"Hoja1 J8": "=I8*2 []",
+"Hoja1 J9": "=I9*2 []"
+},
+"D4:D9 > J4 > formatos": {
+"elegido": "Hoja1!J4:J9",
+"Hoja1 regla dataBar J4": "J9: ",
+"Hoja1 regla x14 J4": "J9: "
+},
+"D4 > J4": {
+"elegido": "Hoja1!J4",
+"Hoja1 regla dataBar J4": " ",
+"Hoja1 regla x14 J4": " ",
+"Hoja1 J4": "=I4*2 []"
+},
+"D4:D6 rellena D4:F6": {
+"elegido": "Hoja1!C7",
+"Hoja1 regla dataBar D4": "D9 E4:F6: ",
+"Hoja1 regla expression C4": "C9: $B4>C5",
+"Hoja1 regla x14 D4": "D9 E4:F6: ",
+"Hoja1 validación list E4": null,
+"Hoja1 enlace E5": "E6: enlace",
+"Hoja1 enlace F5": "F6: enlace",
+"Hoja1 validación list E7": "E9: Hoja2!$H$1:$H$3",
+"Hoja1 E4": "=D4*2 []",
+"Hoja1 F4": "=E4*2 []",
+"Hoja1 E5": "=D5*2 []",
+"Hoja1 F5": "=E5*2 []",
+"Hoja1 E6": "=D6*2 []",
+"Hoja1 F6": "=E6*2 []"
+},
+"D4:D9 rellena D4:E9": {
+"elegido": "Hoja1!C7",
+"Hoja1 regla dataBar D4": "E9: ",
+"Hoja1 regla expression C4": "C9: $B4>C5",
+"Hoja1 regla x14 D4": "E9: ",
+"Hoja1 validación list E4": null,
+"Hoja1 enlace E5": "E6: enlace",
+"Hoja1 E4": "=D4*2 []",
+"Hoja1 E5": "=D5*2 []",
+"Hoja1 E6": "=D6*2 []",
+"Hoja1 E7": "=D7*2 []",
+"Hoja1 E8": "=D8*2 []",
+"Hoja1 E9": "=D9*2 []"
+},
+"D4 > D5": {
+"elegido": "Hoja1!D5",
+"Hoja1 enlace D5": null
+},
+"J1 > D5": {
+"elegido": "Hoja1!D5",
+"Hoja1 enlace D5": null,
+"Hoja1 regla dataBar D4": null,
+"Hoja1 regla x14 D4": null,
+"Hoja1 D5": null,
+"Hoja1 regla dataBar D4 D6": "D9: ",
+"Hoja1 regla x14 D4 D6": "D9: "
+},
+"D4:D9 > Hoja2!J4": {
+"elegido": "Hoja2!J4:J9",
+"Hoja1 pestaña": "visible rgb=FF00B050",
+"Hoja2 pestaña": "visible elegida",
+"al frente": "Hoja2",
+"Hoja2 enlace J5": "J6: enlace",
+"Hoja2 regla dataBar J4": "J9: ",
+"Hoja2 regla x14 J4": "J9: ",
+"Hoja2 J4": "=I4*2 []",
+"Hoja2 J5": "=I5*2 []",
+"Hoja2 J6": "=I6*2 []",
+"Hoja2 J7": "=I7*2 []",
+"Hoja2 J8": "=I8*2 []",
+"Hoja2 J9": "=I9*2 []"
+},
+"B6 > J20": {
+"elegido": "Hoja1!J20",
+"Hoja1 validación whole B6": null,
+"Hoja1 notas": "B6 D12 J20",
+"Hoja1 cajas de notas": "B6 D12 J20",
+"Hoja1 regla cellIs J20": " $C$5*10",
+"Hoja1 validación whole B6 J20": " B5 ; $B$9",
+"Hoja1 J20": "60 []"
+},
+"B6 > J20 > formatos": {
+"elegido": "Hoja1!J20",
+"Hoja1 regla cellIs J20": " $C$5*10"
+},
+"B6 > J20 > formulas": {
+"elegido": "Hoja1!J20",
+"Hoja1 J20": "60 []"
+},
+"B6 rellena B6:B8": {
+"elegido": "Hoja1!C7",
+"Hoja1 validación whole B6": "B8: B5 ; $B$9",
+"Hoja1 B7": "60 []",
+"Hoja1 B8": "60 []"
+},
+"B6 abajo": {
+"elegido": "Hoja1!C7",
+"Hoja1 validación whole B6": null,
+"Hoja1 B6": "50 []",
+"Hoja1 B24": "100 []"
+},
+"J1 > B6": {
+"elegido": "Hoja1!B6",
+"Hoja1 regla cellIs B4": "B5 B7:B9: $C$5*10",
+"Hoja1 validación whole B6": null,
+"Hoja1 notas": "D12",
+"Hoja1 cajas de notas": "D12",
+"Hoja1 B6": null,
+"Hoja1 B24": "0 []"
+},
+"J1 > B6 > valores": {
+"elegido": "Hoja1!B6",
+"Hoja1 B6": null,
+"Hoja1 B24": "0 []"
+},
+"J1 rellena J1:J2 ;; B5:B6 abajo": {
+"elegido": "Hoja1!C7",
+"Hoja1 validación whole B6": null,
+"Hoja1 B6": "50 []",
+"Hoja1 B24": "100 []"
+},
+"B6 > Hoja2!J20": {
+"elegido": "Hoja2!J20",
+"Hoja1 pestaña": "visible rgb=FF00B050",
+"Hoja2 pestaña": "visible elegida",
+"al frente": "Hoja2",
+"Hoja2 regla cellIs J20": " $C$5*10",
+"Hoja2 validación whole J20": " J19 ; $B$9",
+"Hoja2 notas": "J20",
+"Hoja2 cajas de notas": "J20",
+"Hoja2 J20": "60 []"
+},
+"B6 > J20:J22": {
+"elegido": "Hoja1!J20:J22",
+"Hoja1 validación whole B6": null,
+"Hoja1 notas": "B6 D12 J20 J21 J22",
+"Hoja1 cajas de notas": "B6 D12 J20 J21 J22",
+"Hoja1 regla cellIs J20": "J22: $C$5*10",
+"Hoja1 validación whole B6 J20": "J22: B5 ; $B$9",
+"Hoja1 J20": "60 []",
+"Hoja1 J21": "60 []",
+"Hoja1 J22": "60 []"
+},
+"B6 > D12": {
+"elegido": "Hoja1!D12",
+"Hoja1 validación whole B6": null,
+"Hoja1 D12": "60 []",
+"Hoja1 regla cellIs D12": " $C$5*10",
+"Hoja1 validación whole B6 D12": " B5 ; $B$9"
+},
+"D12 > B4": {
+"elegido": "Hoja1!B4",
+"Hoja1 regla cellIs B4": null,
+"Hoja1 notas": "B4 B6 D12",
+"Hoja1 cajas de notas": "B4 B6 D12",
+"Hoja1 B4": "=Hoja2!#REF!+#REF! []",
+"Hoja1 regla cellIs B5": "B9: $C$5*10"
+},
+"D4 > E4:E9": {
+"elegido": "Hoja1!E4:E9",
+"Hoja1 regla expression C4": "C9: $B4>C5",
+"Hoja1 validación list E4": null,
+"Hoja1 regla dataBar E4": "E9: ",
+"Hoja1 regla x14 E4": "E9: ",
+"Hoja1 E4": "=D4*2 []",
+"Hoja1 E5": "=D5*2 []",
+"Hoja1 E6": "=D6*2 []",
+"Hoja1 E7": "=D7*2 []",
+"Hoja1 E8": "=D8*2 []",
+"Hoja1 E9": "=D9*2 []"
+},
+"D4:D9 > E4": {
+"elegido": "Hoja1!E4:E9",
+"Hoja1 regla expression C4": "C9: $B4>C5",
+"Hoja1 validación list E4": null,
+"Hoja1 enlace E5": "E6: enlace",
+"Hoja1 regla dataBar E4": "E9: ",
+"Hoja1 regla x14 E4": "E9: ",
+"Hoja1 E4": "=D4*2 []",
+"Hoja1 E5": "=D5*2 []",
+"Hoja1 E6": "=D6*2 []",
+"Hoja1 E7": "=D7*2 []",
+"Hoja1 E8": "=D8*2 []",
+"Hoja1 E9": "=D9*2 []"
+},
+"D9 > D10": {
+"elegido": "Hoja1!D10",
+"Hoja1 regla dataBar D4": "D10: ",
+"Hoja1 regla x14 D4": "D10: ",
+"Hoja1 D10": "=C10*2 []"
+},
+"D4:D9 > D10": {
+"elegido": "Hoja1!D10:D15",
+"Hoja1 combinadas": "A1:C1 B14:C16",
+"Hoja1 regla dataBar D4": "D15: ",
+"Hoja1 regla x14 D4": "D15: ",
+"Hoja1 notas": "B6",
+"Hoja1 cajas de notas": "B6",
+"Hoja1 D11": "=C11*2 []",
+"Hoja1 D12": "=C12*2 []",
+"Hoja1 D14": "=C14*2 []",
+"Hoja1 D15": "=C15*2 []",
+"Hoja1 enlace D11": "D12: enlace",
+"Hoja1 D10": "=C10*2 []",
+"Hoja1 D13": "=C13*2 []"
 }
 },
 "fills": {
@@ -30964,6 +31530,101 @@ false
 }
 },
 "encima": "Esta acción no se puede realizar en una celda combinada."
+}
+},
+"rules": {
+"Repetidos!A1:A8 > Repetidos!P1": {
+"elegido": "Repetidos!P1:P8",
+"Comparar pestaña": "visible",
+"Repetidos pestaña": "visible elegida",
+"al frente": "Repetidos",
+"Repetidos regla duplicateValues P1": "P8: ",
+"Repetidos P1": "1 []",
+"Repetidos P2": "2 []",
+"Repetidos P3": "1 []",
+"Repetidos P4": "'1' []",
+"Repetidos P5": "'a' []",
+"Repetidos P6": "'A' []",
+"Repetidos P7": "'a b' []"
+},
+"Repetidos!A1:A2 rellena Repetidos!A1:A12": {
+"elegido": "Comparar!A1",
+"Repetidos regla duplicateValues A1": "A12: ",
+"Repetidos A3": "3 []",
+"Repetidos A4": "4 []",
+"Repetidos A5": "5 []",
+"Repetidos A6": "6 []",
+"Repetidos A7": "7 []",
+"Repetidos A8": "8 []",
+"Repetidos A9": "9 []",
+"Repetidos A10": "10 []",
+"Repetidos A11": "11 []",
+"Repetidos A12": "12 []"
+},
+"Repetidos!J1 > Repetidos!J9": {
+"elegido": "Repetidos!J9",
+"Repetidos regla duplicateValues J1": "J9: ",
+"Comparar pestaña": "visible",
+"Repetidos pestaña": "visible elegida",
+"al frente": "Repetidos",
+"Repetidos J9": "1 []"
+},
+"Formulas!U1 > Formulas!U10": {
+"elegido": "Formulas!U10",
+"Comparar pestaña": "visible",
+"Formulas pestaña": "visible elegida",
+"al frente": "Formulas",
+"Formulas regla x14 U10": " Otra!$A10>3"
+},
+"Formulas!U1 > Otra!C1": {
+"elegido": "Otra!C1",
+"Comparar pestaña": "visible",
+"Otra pestaña": "visible elegida",
+"al frente": "Otra",
+"Otra regla expression C1": " $A1>3"
+},
+"Aspecto!B2:D6 > Aspecto!B40": {
+"elegido": "Aspecto!B40:D44",
+"Comparar pestaña": "visible",
+"Aspecto pestaña": "visible elegida",
+"al frente": "Aspecto",
+"Aspecto regla expression B40": " TRUE",
+"Aspecto regla expression B42": " TRUE",
+"Aspecto regla expression B44": " TRUE",
+"Aspecto regla expression D40": " TRUE",
+"Aspecto regla expression D42": " TRUE",
+"Aspecto regla expression D44": " TRUE",
+"Aspecto B40": "1.25 []",
+"Aspecto D40": "1.25 [font.bold=True fill.pattern=solid fill.foreground=rgb:FF92D050:0 border.style=medium border.color=rgb:FF7030A0:0]",
+"Aspecto B42": "1.25 []",
+"Aspecto D42": "1.25 [fill.pattern=lightGray fill.foreground=rgb:FF0000FF:0 fill.background=rgb:FFFFFFFF:0]",
+"Aspecto B44": "1.25 [font.bold=True fill.pattern=solid fill.foreground=rgb:FF92D050:0 border.style=medium border.color=rgb:FF7030A0:0]",
+"Aspecto D44": "1.25 [font.italic=True font.strike=True font.underline=single]"
+},
+"Barras!A1:B3 > Barras!A20": {
+"elegido": "Barras!A20:B22",
+"Comparar pestaña": "visible",
+"Barras pestaña": "visible elegida",
+"al frente": "Barras",
+"Barras regla dataBar A20": "A22: ",
+"Barras regla dataBar B20": "B22: ",
+"Barras regla x14 A20": "A22: ",
+"Barras regla x14 B20": "B22: ",
+"Barras A20": "4 []",
+"Barras B20": "-5 []",
+"Barras A21": "5 []",
+"Barras B21": "-2 []",
+"Barras A22": "8 []",
+"Barras B22": "0 []"
+},
+"Barras!A1 > Otra!C1": {
+"elegido": "Otra!C1",
+"Comparar pestaña": "visible",
+"Otra pestaña": "visible elegida",
+"al frente": "Otra",
+"Otra regla dataBar C1": " ",
+"Otra regla x14 C1": " ",
+"Otra C1": "4 []"
 }
 }
 }

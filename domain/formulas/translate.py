@@ -58,12 +58,13 @@ def translate(text: str, rows: int, columns: int) -> str:
     return _RX_TOKEN.sub(move, text)
 
 
-def copy_formula(text: str, rows: int, columns: int) -> str:
+def copy_formula(text: str, rows: int, columns: int, *, wraps: bool = False) -> str:
     """
     La fórmula al copiarla esas filas abajo y columnas a la derecha, como la escribe Excel.
 
-    Lo que se sale de la hoja queda en #REF!, y en un rango que se cruza ($A$10:A10 copiada hacia
-    arriba) va delante la esquina de arriba.
+    Lo que se sale de la hoja queda en #REF!; con wraps, como en reglas y validaciones, vuelve a
+    entrar por el otro lado. En un rango que se cruza ($A$10:A10 copiada hacia arriba) va delante
+    la esquina de arriba.
     """
 
     def move(match: re.Match[str]) -> str:
@@ -71,7 +72,7 @@ def copy_formula(text: str, rows: int, columns: int) -> str:
             return match.group()
         try:
             corners = [
-                _moved_corner(*corner, rows, columns)
+                _moved_corner(*corner, rows, columns, wraps)
                 for corner in RX_CORNER.findall(match.group())
                 if any(corner)
             ]
@@ -180,13 +181,19 @@ def write_area(corners: Sequence[Corner]) -> str:
 
 
 def _moved_corner(
-    fixed_column: str, letters: str, fixed_row: str, digits: str, rows: int, columns: int
+    fixed_column: str,
+    letters: str,
+    fixed_row: str,
+    digits: str,
+    rows: int,
+    columns: int,
+    wraps: bool,
 ) -> Corner:
     """En una fila entera, $5, el signo cae en el sitio del de la columna."""
     if not letters:
         fixed_column, fixed_row = "", fixed_column or fixed_row
-    left = _column(fixed_column, letters, columns) if letters else ""
-    right = _row(fixed_row, digits, rows) if digits else ""
+    left = _column(fixed_column, letters, columns, wraps) if letters else ""
+    right = _row(fixed_row, digits, rows, wraps) if digits else ""
     return (
         fixed_column,
         left.removeprefix("$"),
@@ -195,19 +202,23 @@ def _moved_corner(
     )
 
 
-def _column(fixed: str, letters: str, step: int) -> str:
+def _column(fixed: str, letters: str, step: int, wraps: bool = False) -> str:
     if fixed:
         return fixed + letters
     number = column_number(letters) + step
+    if wraps:
+        number = (number - 1) % MAX_COLUMN + 1
     if not 1 <= number <= MAX_COLUMN:
         raise ValueError("una referencia se sale de la hoja")
     return column_letters(number)
 
 
-def _row(fixed: str, digits: str, step: int) -> str:
+def _row(fixed: str, digits: str, step: int, wraps: bool = False) -> str:
     if fixed:
         return fixed + digits
     number = int(digits) + step
+    if wraps:
+        number = (number - 1) % MAX_ROW + 1
     if not 1 <= number <= MAX_ROW:
         raise ValueError("una referencia se sale de la hoja")
     return str(number)

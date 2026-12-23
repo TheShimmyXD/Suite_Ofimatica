@@ -16,7 +16,7 @@ from domain.sheets.cell_text import parsed_format
 from domain.sheets.cells import Formula, Sheet
 from domain.sheets.editing import EditError
 from domain.sheets.formatting import grown_over_merged
-from domain.sheets.pasting import Copied, PasteKind, PastePlan, planned_paste
+from domain.sheets.pasting import Copied, Extra, Landing, PasteKind, PastePlan, planned_paste
 from domain.sheets.references import Area
 from domain.sheets.series import Moment, Seed, continue_series, moment_of
 from domain.sheets.styles import CellStyle
@@ -40,6 +40,13 @@ class FillKind(Enum):
             return PasteKind.FORMATS
         return PasteKind.FORMULAS if self is FillKind.NO_FORMATS else PasteKind.ALL
 
+    @property
+    def extras(self) -> frozenset[Extra]:
+        """Lo que va encima de las celdas. Sin formatos, al revés que al pegar, no todo se queda."""
+        if self is FillKind.NO_FORMATS:
+            return frozenset((Extra.VALIDATIONS, Extra.LINKS))
+        return self.pasted.extras
+
 
 def planned_fill(
     sheet: Sheet,
@@ -56,6 +63,7 @@ def planned_fill(
     is_down, is_back = _direction(source, target)
     pairs = _pairs(source, target, is_down, is_back)
     plan = _pasted(sheet, pairs, kind.pasted, target)
+    plan.landings = list(_landings(source, target, is_down, is_back))
     if kind is not FillKind.FORMATS:
         if kind is not FillKind.COPY:
             _continue(plan, sheet, source, target, styles, kind)
@@ -125,6 +133,20 @@ def _pairs(source: Area, target: Area, is_down: bool, is_back: bool) -> list[tup
     return found
 
 
+def _landings(source: Area, target: Area, is_down: bool, is_back: bool) -> Iterator[Landing]:
+    """
+    De dónde sale lo que las celdas nuevas llevan encima: lo elegido, repetido desde la primera de
+    ellas. Hacia atrás no es la celda de donde sale el contenido; así lo hace Excel.
+    """
+    size = _size(source, is_down)
+    first, last = (source.top, source.bottom) if is_down else (source.left, source.right)
+    start = (target.top if is_down else target.left) if is_back else last + 1
+    end = first - 1 if is_back else (target.bottom if is_down else target.right)
+    for place in range(start, end + 1, size):
+        part = _with_lines(source, (first, first + min(size, end - place + 1) - 1), is_down)
+        yield Landing(part, *((place, source.left) if is_down else (source.top, place)))
+
+
 def _pasted(
     sheet: Sheet, pairs: list[tuple[Area, Area]], kind: PasteKind, chosen: Area
 ) -> PastePlan:
@@ -140,6 +162,7 @@ def _pasted(
                 raise EditError(MERGED)
             plan.merged = part.merged
         plan.cells |= part.cells
+        plan.landings += part.landings
     return plan
 
 
