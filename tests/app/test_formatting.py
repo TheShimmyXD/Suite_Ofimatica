@@ -8,8 +8,9 @@ from xml.etree import ElementTree
 
 import pytest
 
-from app.desk import DeskError, WorkbookDesk
+from app.desk import DeskError, Spot, WorkbookDesk
 from app.workbooks import EditError, OpenWorkbook, open_workbook
+from domain.formats.gallery import NUMBER_CHOICES
 from domain.sheets.formatting import BorderChange, Edge, FormatChange
 from domain.sheets.references import Area
 from paths import FIXTURES_DIR
@@ -20,6 +21,11 @@ from tests.fixtures.excel_formats import BANK, CASES, difference, picture
 EXCEL = json.loads(BANK.read_text(encoding="utf-8"))
 FORMATS = {name: steps for name, steps in CASES.items() if "combinar" not in name}
 FORMATS = {name: steps for name, steps in FORMATS.items() if "separar" not in name}
+BUTTONS = {name: steps for name, steps in CASES.items() if name.startswith("boton")}
+FORMATS = {name: steps for name, steps in FORMATS.items() if name not in BUTTONS}
+CHOICES = {choice.key: choice.code for choice in NUMBER_CHOICES}
+NUMBERS = {"AccountingFormat": "accounting", "PercentStyle": "percent", "CommaStyle": "comma"}
+DECIMALS = {"DecimalsIncrease": 1, "DecimalsDecrease": -1}
 # Excel alinea por la base letras de distinto tamaño, y la fila crece más. Lo corrige al abrir.
 OTHER_HEIGHT = {"letra 20 en formula"}
 STYLES = "xl/styles.xml"
@@ -77,6 +83,47 @@ def test_format_is_left_as_excel_does(name, path):
     for change in changes:
         book.put_back(0, change.after)
     assert seen(book) == after
+
+
+# Los de letra y alineación los resuelve la ventana, que sabe cómo está el botón.
+NUMBER_BUTTONS = {
+    name: steps for name, steps in BUTTONS.items() if steps[-1][1]["button"] in NUMBERS | DECIMALS
+}
+
+
+@pytest.mark.parametrize("name", NUMBER_BUTTONS)
+def test_number_buttons_do_what_excel_does(name, path):
+    """Número y código por celda. El número de un formato propio depende de cuáles hay antes."""
+    desk = WorkbookDesk()
+    desk.open(path)
+    book = desk._open_book()
+    before = seen(book)
+    for reference, wanted in CASES[name]:
+        area = Area.parse(reference)
+        button = wanted.get("button")
+        if button in NUMBERS:
+            desk.format(0, area, FormatChange(number_format=CHOICES[NUMBERS[button]]))
+        elif button in DECIMALS:
+            desk.change_decimals(0, area, Spot(area.top, area.left), DECIMALS[button])
+        elif "put" in wanted:
+            text = wanted["put"].replace(".", ",")
+            desk.edit(0, area.top, area.left, text)
+        else:
+            desk.format(0, area, change_of(wanted))
+    assert numbers(difference(before, seen(book))) == numbers(EXCEL[name])
+
+    book.save_as(path.with_name("guardado.xlsx"))
+    assert seen(open_workbook(book.path)) == seen(book)
+
+
+def numbers(found: dict) -> dict:
+    """Por celda, el código y su número si es de los fijos."""
+    cells = {}
+    for spot, look in found["cells"].items():
+        if "number_format" in look:
+            number = look.get("number_format_id")
+            cells[spot] = (look["number_format"], number if (number or 164) < 164 else None)
+    return cells
 
 
 @pytest.mark.parametrize("source", BOOKS, ids=lambda path: path.stem[:12])

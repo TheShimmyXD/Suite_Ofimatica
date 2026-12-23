@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import Enum
 
-from domain.formats.file_code import to_local
+from domain.formats.file_code import LOCAL_FORMATS, to_local
 from domain.formats.format_code import FormatError, parse_format
 from domain.sheets.cells import Sheet
 from domain.sheets.editing import EditError
@@ -42,6 +42,8 @@ _SMALLEST, _LARGEST = 1, 409
 _RX_COLOR = re.compile(r"[0-9A-Fa-f]{6}")
 # Excel nombra así la fecha corta del equipo, que es el formato 14.
 _SAME_CODE = {"m/d/yyyy": "mm-dd-yy"}
+# Los de moneda y millares tienen número fijo, pero Excel los escribe en el libro como propios.
+_REGIONAL = {LOCAL_FORMATS[number]: number for number in (44, 43, 42, 41, 8, 7, 6, 5)}
 
 Styles = dict[tuple[int, int], CellStyle]
 
@@ -122,6 +124,9 @@ def find_number_format(
 ) -> NumberFormat:
     """El formato del libro con ese código; si no hay, uno propio con el número que sigue."""
     code = _SAME_CODE.get(code, code)
+    regional = _REGIONAL.get(code)
+    if regional is not None and own.get(regional, code) == code:
+        return NumberFormat(regional, code, False)
     for formats, is_builtin in ((own, False), (builtin, True)):
         for number, known in formats.items():
             if known == code and (not is_builtin or number not in own):

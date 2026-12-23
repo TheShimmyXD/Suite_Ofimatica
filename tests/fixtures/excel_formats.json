@@ -445,6 +445,696 @@
    "3": 15.0
   }
  },
+ "boton abajo": {
+  "cells": {},
+  "heights": {}
+ },
+ "boton arriba dos veces": {
+  "cells": {
+   "C2": {
+    "alignment.vertical": "top"
+   }
+  },
+  "heights": {}
+ },
+ "boton centro": {
+  "cells": {
+   "C2": {
+    "alignment.horizontal": "center"
+   }
+  },
+  "heights": {}
+ },
+ "boton centro dos veces": {
+  "cells": {},
+  "heights": {}
+ },
+ "boton centro, activa centrada": {
+  "cells": {
+   "C4": {
+    "alignment.horizontal": "center"
+   }
+  },
+  "heights": {}
+ },
+ "boton contabilidad": {
+  "cells": {
+   "C2": {
+    "number_format": "_-\"$\"\\ * #,##0.00_-;\\-\"$\"\\ * #,##0.00_-;_-\"$\"\\ * \"-\"??_-;_-@_-",
+    "number_format_id": 44,
+    "number_format_is_builtin": false
+   },
+   "C3": {
+    "number_format": "_-\"$\"\\ * #,##0.00_-;\\-\"$\"\\ * #,##0.00_-;_-\"$\"\\ * \"-\"??_-;_-@_-",
+    "number_format_id": 44,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton contabilidad y mas decimales": {
+  "cells": {
+   "C2": {
+    "number_format": "_-\"$\"\\ * #,##0.000_-;\\-\"$\"\\ * #,##0.000_-;_-\"$\"\\ * \"-\"??_-;_-@_-",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton izquierda con sangria": {
+  "cells": {},
+  "heights": {}
+ },
+ "boton izquierda dos veces": {
+  "cells": {},
+  "heights": {}
+ },
+ "boton mas decimales, 0": {
+  "cells": {
+   "C2": {
+    "number_format": "0.0",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, 0.000": {
+  "cells": {
+   "C2": {
+    "number_format": "0.0000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General con texto": {
+  "cells": {
+   "C2": {
+    "number_format": "General\" m\"",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General cuatro decimales": {
+  "cells": {
+   "H13": {
+    "content": "100000*PI()",
+    "number_format": "0.0000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General entero": {
+  "cells": {
+   "H13": {
+    "content": 5.0,
+    "number_format": "0.0",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General entero largo": {
+  "cells": {
+   "H13": {
+    "content": 1234567890.0,
+    "number_format": "0.0",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General muy grande": {
+  "cells": {
+   "H13": {
+    "content": "1000000000000000",
+    "number_format": "0.0E+00",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General muy pequeno": {
+  "cells": {
+   "H13": {
+    "content": "0.00000000123456789",
+    "number_format": "0.00000E+00",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General negativo": {
+  "cells": {
+   "H13": {
+    "content": "-1/3",
+    "number_format": "0.000000000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General pequeno": {
+  "cells": {
+   "H13": {
+    "content": "0.000012",
+    "number_format": "0.0000000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General tercio": {
+  "cells": {
+   "H13": {
+    "content": "1/3",
+    "number_format": "0.000000000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, General un decimal": {
+  "cells": {
+   "H13": {
+    "content": 1234.5,
+    "number_format": "0.00",
+    "number_format_id": 2
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, activa con texto": {
+  "cells": {},
+  "heights": {}
+ },
+ "boton mas decimales, cientifico": {
+  "cells": {
+   "C2": {
+    "number_format": "0.000E+00",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, con condicion": {
+  "cells": {
+   "C2": {
+    "number_format": "[>100]0.00;0.000",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, con texto": {
+  "cells": {
+   "C2": {
+    "number_format": "0.00\" m3\"",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, con texto y cifras": {
+  "cells": {
+   "C2": {
+    "number_format": "0.000\" (1.5)\"",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, dos secciones": {
+  "cells": {
+   "C2": {
+    "number_format": "#,##0.000;[Red]\\-#,##0.000",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, en millones": {
+  "cells": {
+   "C2": {
+    "number_format": "#,##0.00,,\"M\"",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, entre mil": {
+  "cells": {
+   "C2": {
+    "number_format": "0.0,",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, fecha": {
+  "cells": {
+   "C2": {
+    "number_format": "d/mm/yyyy",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, fraccion": {
+  "cells": {
+   "C2": {
+    "number_format": "# ?/?",
+    "number_format_id": 12
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, hora": {
+  "cells": {
+   "C2": {
+    "number_format": "h:mm:ss",
+    "number_format_id": 21
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, manda la activa": {
+  "cells": {
+   "C2": {
+    "number_format": "0.00",
+    "number_format_id": 2
+   },
+   "C3": {
+    "number_format": "0.00",
+    "number_format_id": 2
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, miles": {
+  "cells": {
+   "C2": {
+    "number_format": "#,##0.000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, opcionales": {
+  "cells": {
+   "C2": {
+    "number_format": "0.0##",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, porcentaje": {
+  "cells": {
+   "C2": {
+    "number_format": "0.0%",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, texto": {
+  "cells": {
+   "C2": {
+    "number_format": "@",
+    "number_format_id": 49
+   }
+  },
+  "heights": {}
+ },
+ "boton mas decimales, texto con formato": {
+  "cells": {
+   "D2": {
+    "number_format": "0.00",
+    "number_format_id": 2
+   }
+  },
+  "heights": {}
+ },
+ "boton medio, activa en medio": {
+  "cells": {},
+  "heights": {}
+ },
+ "boton menos decimales, 0": {
+  "cells": {
+   "C2": {
+    "number_format": "0",
+    "number_format_id": 1
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, 0.000": {
+  "cells": {
+   "C2": {
+    "number_format": "0.00",
+    "number_format_id": 2
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General con texto": {
+  "cells": {
+   "C2": {
+    "number_format": "General\" m\"",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General cuatro decimales": {
+  "cells": {
+   "H13": {
+    "content": "100000*PI()",
+    "number_format": "0.00",
+    "number_format_id": 2
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General entero": {
+  "cells": {
+   "H13": {
+    "content": 5.0
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General entero largo": {
+  "cells": {
+   "H13": {
+    "content": 1234567890.0
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General muy grande": {
+  "cells": {
+   "H13": {
+    "content": "1000000000000000"
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General muy pequeno": {
+  "cells": {
+   "H13": {
+    "content": "0.00000000123456789",
+    "number_format": "0.000E+00",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General negativo": {
+  "cells": {
+   "H13": {
+    "content": "-1/3",
+    "number_format": "0.0000000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General pequeno": {
+  "cells": {
+   "H13": {
+    "content": "0.000012",
+    "number_format": "0.00000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General tercio": {
+  "cells": {
+   "H13": {
+    "content": "1/3",
+    "number_format": "0.0000000",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, General un decimal": {
+  "cells": {
+   "H13": {
+    "content": 1234.5,
+    "number_format": "0",
+    "number_format_id": 1
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, cientifico": {
+  "cells": {
+   "C2": {
+    "number_format": "0.0E+00",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, con condicion": {
+  "cells": {
+   "C2": {
+    "number_format": "[>100]0;0.0",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, con texto": {
+  "cells": {
+   "C2": {
+    "number_format": "0\" m3\"",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, con texto y cifras": {
+  "cells": {
+   "C2": {
+    "number_format": "0.0\" (1.5)\"",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, dos secciones": {
+  "cells": {
+   "C2": {
+    "number_format": "#,##0.0;[Red]\\-#,##0.0",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, en millones": {
+  "cells": {
+   "C2": {
+    "number_format": "#,##0,,\"M\"",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, entre mil": {
+  "cells": {
+   "C2": {
+    "number_format": "0,",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, fecha": {
+  "cells": {
+   "C2": {
+    "number_format": "d/mm/yyyy",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, fraccion": {
+  "cells": {
+   "C2": {
+    "number_format": "# ?/?",
+    "number_format_id": 12
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, hora": {
+  "cells": {
+   "C2": {
+    "number_format": "h:mm:ss",
+    "number_format_id": 21
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, la activa ya no tiene": {
+  "cells": {
+   "C2": {
+    "number_format": "0",
+    "number_format_id": 1
+   },
+   "C3": {
+    "number_format": "0.00",
+    "number_format_id": 2
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, miles": {
+  "cells": {
+   "C2": {
+    "number_format": "#,##0.0",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, opcionales": {
+  "cells": {
+   "C2": {
+    "number_format": "0.0",
+    "number_format_id": 166,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, porcentaje": {
+  "cells": {
+   "C2": {
+    "number_format": "0%",
+    "number_format_id": 9
+   }
+  },
+  "heights": {}
+ },
+ "boton menos decimales, texto": {
+  "cells": {
+   "C2": {
+    "number_format": "@",
+    "number_format_id": 49
+   }
+  },
+  "heights": {}
+ },
+ "boton miles": {
+  "cells": {
+   "C2": {
+    "number_format": "_-* #,##0.00_-;\\-* #,##0.00_-;_-* \"-\"??_-;_-@_-",
+    "number_format_id": 43,
+    "number_format_is_builtin": false
+   },
+   "C3": {
+    "number_format": "_-* #,##0.00_-;\\-* #,##0.00_-;_-* \"-\"??_-;_-@_-",
+    "number_format_id": 43,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton miles y menos decimales": {
+  "cells": {
+   "C2": {
+    "number_format": "_-* #,##0.0_-;\\-* #,##0.0_-;_-* \"-\"??_-;_-@_-",
+    "number_format_id": 165,
+    "number_format_is_builtin": false
+   }
+  },
+  "heights": {}
+ },
+ "boton negrita, activa con negrita": {
+  "cells": {
+   "B4": {
+    "font.bold": false
+   }
+  },
+  "heights": {}
+ },
+ "boton negrita, activa sin negrita": {
+  "cells": {
+   "C3": {
+    "font.bold": true
+   },
+   "C4": {
+    "font.bold": true
+   }
+  },
+  "heights": {}
+ },
+ "boton porcentaje": {
+  "cells": {
+   "C2": {
+    "number_format": "0%",
+    "number_format_id": 9
+   },
+   "C3": {
+    "number_format": "0%",
+    "number_format_id": 9
+   }
+  },
+  "heights": {}
+ },
+ "boton subrayado, activa con subrayado": {
+  "cells": {
+   "B4": {
+    "font.underline": null
+   }
+  },
+  "heights": {}
+ },
  "centro": {
   "cells": {
    "B2": {

@@ -54,17 +54,26 @@ _SWAPPED = {",": ".", ".": ","}
 @lru_cache(maxsize=1024)
 def to_local(code: str) -> str:
     """El mismo formato, escrito para parse_format."""
+    return ";".join("".join(_section(pieces)) for pieces in split_sections(code))
+
+
+def split_sections(code: str) -> list[list[str]]:
+    """Las secciones del formato, cada una en sus piezas: un carácter, un texto o un corchete."""
     sections: list[list[str]] = [[]]
     for piece in _RX_PIECE.findall(code):
         if piece == ";":
             sections.append([])
         else:
             sections[-1].append(piece)
-    return ";".join("".join(_section(pieces)) for pieces in sections)
+    return sections
+
+
+def is_date_section(pieces: list[str]) -> bool:
+    return any(piece in _DATE_LETTERS or _RX_ELAPSED.fullmatch(piece) for piece in pieces)
 
 
 def _section(pieces: list[str]) -> list[str]:
-    is_date = any(piece in _DATE_LETTERS or _RX_ELAPSED.fullmatch(piece) for piece in pieces)
+    is_date = is_date_section(pieces)
     result = []
     for index, piece in enumerate(pieces):
         if piece[0] == "[":

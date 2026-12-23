@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from domain.formats.gallery import format_name
+from domain.sheets.cell_text import format_code
 from domain.sheets.colors import Palette, mix
 from domain.sheets.display import indent_pixels
 from domain.sheets.fonts import DEFAULT_FAMILY, DEFAULT_SIZE, FontMeasure, measure
@@ -68,6 +70,9 @@ class StyleView:
     wrap: bool
     shrink: bool
     indent: int
+    # Para los botones: la letra en puntos y el nombre del formato de número.
+    points: float
+    number_format: str
 
 
 def style_views(info: WorkbookInfo) -> list[StyleView]:
@@ -98,6 +103,8 @@ def _view(style: CellStyle, palette: Palette, normal: FontMeasure) -> StyleView:
         wrap=alignment.wrap,
         shrink=alignment.shrink,
         indent=indent_pixels(style, normal),
+        points=_points(font),
+        number_format=format_name(format_code(style)),
     )
 
 

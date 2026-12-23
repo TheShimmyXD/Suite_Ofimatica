@@ -66,7 +66,7 @@ def test_edit_undo_and_save_by_http(client, tmp_path):
     assert edited["area"] == {"top": 9, "left": 6, "bottom": 9, "right": 6}
     assert edited["state"] == {"unsaved": True, "can_undo": True, "can_redo": False}
     entry = client.get("/api/workbook/sheets/0/entry", params={"cell": "F9"}).json()
-    assert entry == {"text": "=SUM(1;2)", "note": None}
+    assert entry == {"text": "=SUM(1;2)", "style": 0, "note": None}
     params = {"cell": "F1", "down": 1}
     edge = client.get("/api/workbook/sheets/0/edge", params=params).json()
     assert edge == {"row": 9, "column": 6}
@@ -123,3 +123,29 @@ def test_merge_and_split(client, tmp_path):
     client.post(url, json={"area": "C9", "kind": "split"})
     assert merged not in client.get("/api/workbook/sheets/0").json()["merged"]
     assert client.post(url, json={"area": "B8:D9", "kind": "pegar"}).status_code == 422
+
+
+def test_decimals_and_number_formats(client, tmp_path):
+    path = tmp_path / "formats.xlsx"
+    path.write_bytes((FIXTURES_DIR / "formats.xlsx").read_bytes())
+    client.post("/api/workbook/open", json={"path": str(path)})
+
+    def name_of(cell: str) -> str:
+        style = client.get("/api/workbook/sheets/0/entry", params={"cell": cell}).json()["style"]
+        return client.get("/api/workbook/styles").json()["styles"][style]["number_format"]
+
+    # B4 tiene 0.000 y manda sobre C4; una celda vacía también tiene estilo.
+    assert (name_of("B4"), name_of("H12")) == ("0,000", "General")
+    url = "/api/workbook/sheets/0/decimals"
+    edited = client.post(url, json={"area": "B4:C4", "cell": "B4", "step": -1}).json()
+    assert edited["area"] == {"top": 4, "left": 2, "bottom": 4, "right": 3}
+    assert (name_of("B4"), name_of("C4")) == ("Número", "Número")
+    # Un texto en General no tiene decimales.
+    assert client.post(url, json={"area": "D2", "cell": "D2", "step": 1}).json()["area"] is None
+    assert client.post(url, json={"area": "D2", "cell": "D2", "step": 2}).status_code == 422
+
+    choices = client.get("/api/workbook/number-formats").json()["choices"]
+    for choice in choices:
+        body = {"area": "C2", "number_format": choice["code"]}
+        assert client.post("/api/workbook/sheets/0/format", json=body).status_code == 200
+        assert name_of("C2") == choice["name"]

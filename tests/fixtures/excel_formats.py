@@ -25,6 +25,7 @@ SEEN = Area.parse("A1:J14")
 _ALL = ["left", "right", "top", "bottom", "inside_h", "inside_v"]
 _OUTSIDE, _INSIDE = _ALL[:4], _ALL[4:]
 _MERGE = {"merge": "merge"}
+_MORE, _LESS = "DecimalsIncrease", "DecimalsDecrease"
 
 
 def _line(area: str, edges: list[str], style: str | None = "thin", color: str | None = None):
@@ -176,6 +177,84 @@ CASES: dict[str, list[list]] = {
         ["E2:G3", {"button": "MergeCenter"}],
     ],
     "combinar con el boton una celda": [["B8", {"button": "MergeCenter"}]],
+}
+
+# Los botones de la cinta, que miran la celda activa: la primera del área.
+_CODES = {
+    "0": "0",
+    "0.000": "0.000",
+    "miles": "#,##0.00",
+    "porcentaje": "0%",
+    "con texto": '0.0" m3"',
+    "con texto y cifras": '0.00" (1.5)"',
+    "cientifico": "0.00E+00",
+    "dos secciones": "#,##0.00;[Red]\\-#,##0.00",
+    "con condicion": "[>100]0.0;0.00",
+    "opcionales": "0.0#",
+    "entre mil": "0,",
+    "en millones": '#,##0.0,,"M"',
+    "fraccion": "# ?/?",
+    "fecha": "d/mm/yyyy",
+    "hora": "h:mm:ss",
+    "texto": "@",
+    "General con texto": 'General" m"',
+}
+_VALUES = {
+    "un decimal": "1234.5",
+    "entero": "5",
+    "entero largo": "1234567890",
+    "tercio": "=1/3",
+    "negativo": "=-1/3",
+    "cuatro decimales": "=100000*PI()",
+    "pequeno": "=0.000012",
+    "muy grande": "=1E+15",
+    "muy pequeno": "=1.23456789E-9",
+}
+
+
+def _press(area: str, *buttons: str) -> list[list]:
+    return [[area, {"button": button}] for button in buttons]
+
+
+for _button, _word in ((_MORE, "mas"), (_LESS, "menos")):
+    for _name, _code in _CODES.items():
+        _start = ["C2", {"number_format": _code}]
+        CASES[f"boton {_word} decimales, {_name}"] = [_start, *_press("C2", _button)]
+    for _name, _value in _VALUES.items():
+        _start = ["H13", {"put": _value}]
+        CASES[f"boton {_word} decimales, General {_name}"] = [_start, *_press("H13", _button)]
+CASES |= {
+    "boton contabilidad": _press("C2:C3", "AccountingFormat"),
+    "boton contabilidad y mas decimales": _press("C2", "AccountingFormat", _MORE),
+    "boton porcentaje": _press("C2:C3", "PercentStyle"),
+    "boton miles": _press("C2:C3", "CommaStyle"),
+    "boton miles y menos decimales": _press("C2", "CommaStyle", _LESS),
+    "boton mas decimales, manda la activa": [
+        ["C2", {"number_format": "0.0"}],
+        ["C3", {"number_format": "0.000"}],
+        *_press("C2:C3", _MORE),
+    ],
+    "boton menos decimales, la activa ya no tiene": [
+        ["C2", {"number_format": "0"}],
+        ["C3", {"number_format": "0.00"}],
+        *_press("C2:C3", _LESS),
+    ],
+    "boton mas decimales, activa con texto": _press("B2:C3", _MORE),
+    "boton mas decimales, texto con formato": [
+        ["D2", {"number_format": "0.0"}],
+        *_press("D2", _MORE),
+    ],
+    "boton negrita, activa con negrita": _press("B4:C4", "Bold"),
+    "boton negrita, activa sin negrita": [["C4", {"bold": True}], *_press("C3:C4", "Bold")],
+    "boton subrayado, activa con subrayado": _press("B4:C4", "Underline"),
+    "boton centro": _press("C2", "AlignCenter"),
+    "boton centro dos veces": _press("C2", "AlignCenter", "AlignCenter"),
+    "boton centro, activa centrada": _press("B4:C4", "AlignCenter"),
+    "boton izquierda dos veces": _press("C2", "AlignLeft", "AlignLeft"),
+    "boton izquierda con sangria": _press("B10", "AlignLeft"),
+    "boton arriba dos veces": _press("C2", "AlignTopExcel", "AlignTopExcel"),
+    "boton medio, activa en medio": _press("B4", "AlignMiddleExcel"),
+    "boton abajo": _press("C2", "AlignBottomExcel"),
 }
 
 

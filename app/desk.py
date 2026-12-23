@@ -11,7 +11,8 @@ from pathlib import Path
 from app.cell_look import StyleView, style_views
 from app.sheet_layout import SheetLayout, sheet_layout
 from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
-from domain.sheets.cell_text import cell_text
+from domain.formats.decimals import with_decimals
+from domain.sheets.cell_text import cell_text, format_code
 from domain.sheets.cells import Cell, CellError, Sheet, Value
 from domain.sheets.display import column_pixels
 from domain.sheets.editing import own_formula
@@ -79,9 +80,13 @@ class Edited:
 
 @dataclass(frozen=True, slots=True)
 class CellEntry:
-    """Lo que muestra la barra. note dice por qué la suite no calcula la fórmula."""
+    """
+    Lo que muestran la barra y los botones. style es la posición en la lista de estilos; note
+    dice por qué la suite no calcula la fórmula.
+    """
 
     text: str
+    style: int = 0
     note: str | None = None
 
 
@@ -168,7 +173,8 @@ class WorkbookDesk:
         with self._lock:
             book, sheet = self._open_book(), self._sheet(index)
             text = _entry_text(book, sheet, row, column)
-            return CellEntry(text, book.why_not_calculated(index, row, column))
+            note = book.why_not_calculated(index, row, column)
+            return CellEntry(text, sheet.style_at(row, column), note)
 
     def edge(self, index: int, row: int, column: int, down: int, right: int) -> Spot:
         """A dónde lleva Ctrl+flecha desde una celda: la ventana no tiene toda la hoja."""
@@ -206,16 +212,24 @@ class WorkbookDesk:
 
     def format(self, index: int, area: Area, change: FormatChange) -> Edited:
         """Cambia el formato del área. EditError si el cambio no es válido."""
-        if _count(area) > MAX_FORMAT_CELLS:
-            raise DeskError("Son demasiadas celdas: el formato se cambia hasta en 100 000.")
         with self._lock:
-            book = self._open_book()
-            self._sheet(index)
-            made = book.format_cells(index, area, change)
-            if not made.before.cells:
+            return self._format(index, area, change)
+
+    def change_decimals(self, index: int, area: Area, active: Spot, step: int) -> Edited:
+        """
+        Pone en toda el área el formato de la celda activa, con un decimal más o uno menos. Sin
+        cambio si ese formato no los tiene.
+        """
+        with self._lock:
+            book, sheet = self._open_book(), self._sheet(index)
+            row, column = active.row, active.column
+            style = book.info.styles[sheet.style_at(row, column)]
+            views = _cell_views(book, sheet, Area(row, column, row, column))
+            shown = views[0].text if views and views[0].kind == "number" else None
+            code = with_decimals(format_code(style), step, shown)
+            if code is None:
                 return self._edited(book, [], None)
-            self._history.add(made)
-            return self._edited(book, [index], made)
+            return self._format(index, area, FormatChange(number_format=code))
 
     def merge(self, index: int, area: Area, kind: Merge) -> Edited:
         """Combina o separa el área. EditError si Excel no lo admitiría."""
@@ -251,6 +265,17 @@ class WorkbookDesk:
             book = self._open_book()
             book.save()
             return self._state(book)
+
+    def _format(self, index: int, area: Area, change: FormatChange) -> Edited:
+        if _count(area) > MAX_FORMAT_CELLS:
+            raise DeskError("Son demasiadas celdas: el formato se cambia hasta en 100 000.")
+        book = self._open_book()
+        self._sheet(index)
+        made = book.format_cells(index, area, change)
+        if not made.before.cells:
+            return self._edited(book, [], None)
+        self._history.add(made)
+        return self._edited(book, [index], made)
 
     def _change(self, book: OpenWorkbook, index: int, contents: dict) -> Edited:
         return self._record(book, book.change_cells(index, contents))

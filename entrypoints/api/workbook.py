@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from app.desk import DeskError, WorkbookDesk
+from app.desk import DeskError, Spot, WorkbookDesk
 from app.workbooks import EditError, WorkbookFileError
+from domain.formats.gallery import NUMBER_CHOICES
 from domain.sheets.formatting import BorderChange, Edge, FormatChange
 from domain.sheets.merging import Merge
 from domain.sheets.references import Area
@@ -33,6 +35,14 @@ class AreaRequest(BaseModel):
 class MergeRequest(BaseModel):
     area: str
     kind: Merge
+
+
+class DecimalsRequest(BaseModel):
+    """cell es la celda activa: la que dice de qué formato se parte."""
+
+    area: str
+    cell: str
+    step: Literal[1, -1]
 
 
 class BorderRequest(BaseModel):
@@ -92,6 +102,10 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     def styles() -> dict:
         return {"styles": [asdict(style) for style in desk.styles()]}
 
+    @router.get("/api/workbook/number-formats")
+    def number_formats() -> dict:
+        return {"choices": [asdict(choice) for choice in NUMBER_CHOICES]}
+
     @router.get("/api/workbook/sheets/{index}")
     def layout(index: int) -> dict:
         return asdict(desk.layout(index))
@@ -126,6 +140,12 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     @router.post("/api/workbook/sheets/{index}/format")
     def format_cells(index: int, body: FormatRequest) -> dict:
         return asdict(desk.format(index, _area(body.area), body.change()))
+
+    @router.post("/api/workbook/sheets/{index}/decimals")
+    def change_decimals(index: int, body: DecimalsRequest) -> dict:
+        cell = _area(body.cell)
+        active = Spot(cell.top, cell.left)
+        return asdict(desk.change_decimals(index, _area(body.area), active, body.step))
 
     @router.post("/api/workbook/sheets/{index}/merge")
     def merge_cells(index: int, body: MergeRequest) -> dict:
