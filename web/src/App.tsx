@@ -5,6 +5,7 @@ import "./features/files/files.css";
 import { RecoveryNotice } from "./features/files/RecoveryNotice";
 import { StartScreen } from "./features/files/StartScreen";
 import { useFiles } from "./features/files/useFiles";
+import { useSaving } from "./features/files/useSaving";
 import { useAnnotations } from "./features/annotations/useAnnotations";
 import { FormulaBar } from "./features/workbook/FormulaBar";
 import { FormulaHelper } from "./features/workbook/FormulaHelper";
@@ -34,6 +35,7 @@ export default function App() {
   const summary = useSummary(workbook, editing);
   const notes = useAnnotations(workbook, editing);
   const [zoom, setZoom] = useZoom(workbook);
+  const saving = useSaving(workbook, editing);
 
   /** Si se puede dejar el libro: no hay cambios, o el autor dijo qué hacer con ellos. */
   const mayLeave = async (): Promise<boolean> => {
@@ -49,9 +51,9 @@ export default function App() {
       buttons: LEAVING,
     });
     // Cerrar la pregunta sin responder es cancelar.
-    return answer === LEAVING.yes ? workbook.save() : answer === LEAVING.no;
+    return answer === LEAVING.yes ? saving.saveFinished() : answer === LEAVING.no;
   };
-  const files = useFiles(workbook, editing, mayLeave);
+  const files = useFiles(workbook, mayLeave);
   useCloseGuard(mayLeave, files.forgetChanges);
 
   const openPath = async (path: string) => {
@@ -70,14 +72,16 @@ export default function App() {
     const key = event.key.toLowerCase();
     if (key === "f12") {
       event.preventDefault();
-      void files.saveAs();
+      void saving.saveAs();
       return;
     }
     if (!event.ctrlKey || event.altKey) {
       return;
     }
     if (key === "s") {
-      void (event.shiftKey ? files.saveAs() : editing.save());
+      void (event.shiftKey ? saving.saveAs() : saving.save());
+    } else if (key === "u" && !event.shiftKey) {
+      void files.create();
     } else if (key === "o" && !event.shiftKey) {
       void openFile();
     } else if (editing.draft !== null) {
@@ -107,10 +111,12 @@ export default function App() {
         isTyping={editing.draft !== null}
         theme={theme}
         files={files}
+        onNew={() => void files.create()}
         onOpen={() => void openFile()}
         onOpenRecent={(path) => void openPath(path)}
         onRestore={structure.restoreBackup}
-        onSave={() => void editing.save()}
+        onSave={() => void saving.save()}
+        onSaveAs={() => void saving.saveAs()}
         onUndo={() => void editing.undo()}
         onRedo={() => void editing.redo()}
         onToggleTheme={toggleTheme}
@@ -143,7 +149,12 @@ export default function App() {
           onLines={structure.changeLines}
         />
       ) : (
-        <StartScreen ready={ready} recent={files.recent} onChoose={(path) => void openPath(path)} />
+        <StartScreen
+          ready={ready}
+          recent={files.recent}
+          onCreate={() => void files.create()}
+          onChoose={(path) => void openPath(path)}
+        />
       )}
       {sheet && <FormulaHelper editing={editing} />}
       <StatusBar

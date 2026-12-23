@@ -35,7 +35,10 @@ _GONE = "Esa copia de recuperación ya no está."
 
 @dataclass(frozen=True, slots=True)
 class CopyDetails:
-    """De qué libro es la copia. disk es la huella del archivo sobre el que se editaba."""
+    """
+    De qué libro es la copia: una ruta absoluta, o solo el nombre si aún no tenía archivo. disk
+    es la huella del archivo sobre el que se editaba.
+    """
 
     path: str
     disk: str

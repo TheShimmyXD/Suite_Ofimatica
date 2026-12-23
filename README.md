@@ -11,8 +11,8 @@ duplica, se oculta o se muestra. Tiene barra de estado, cuadro de nombres y zoom
 una fórmula ofrece funciones y nombres, muestra los argumentos y señala celdas con el teclado. Guarda con
 otro nombre, recuerda los libros recientes, recupera lo que no se guardó si se cierra de golpe y vuelve al
 respaldo. Los resultados recalculados quedan en el archivo. Las notas se ven al pasar el ratón y se
-crean, editan y eliminan con clic derecho; Ctrl+clic abre un enlace tras mostrar a dónde va. Todavía no
-muestra gráficos.
+crean, editan y eliminan con clic derecho; Ctrl+clic abre un enlace tras mostrar a dónde va. También
+empieza un libro nuevo, con estilos sobrios. Todavía no muestra gráficos.
 
 ## Requisitos
 

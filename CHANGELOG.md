@@ -48,6 +48,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   derecho o con Shift+F2, con deshacer.
 - Enlaces: al pasar el ratón se ve a dónde van, y Ctrl+clic lleva a la celda o abre la página después
   de preguntar.
+- Libro nuevo con Nuevo o Ctrl+U: una hoja en blanco sin cuadrícula, en Calibri 11, con estilos sobrios
+  (título, encabezado de tabla, última fila, total y nota) en los Estilos de celda de Excel. No crea
+  ningún archivo hasta guardarlo, y la primera vez pregunta dónde.
 
 ### Cambiado
 - Al escribir una fórmula, las flechas señalan o dejan lo escrito, como en Excel; para mover el cursor

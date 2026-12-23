@@ -28,6 +28,7 @@ const CHANGED = { unsaved: true, can_undo: true, can_redo: false };
 const BOOK: BookView = {
   name: "obra.xlsx",
   path: "/tmp/obra.xlsx",
+  is_new: false,
   tabs: [
     { index: 0, name: "Precios", has_cells: true, color: null },
     { index: 1, name: "Avance", has_cells: true, color: null },

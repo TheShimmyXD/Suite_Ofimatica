@@ -128,3 +128,19 @@ def test_save_as_backup_and_discard(tmp_path, book):
     assert listed["lost"] == []
     gone = client.post("/api/files/discard", json={"key": "sesion-no"})
     assert gone.status_code == 400
+
+
+def test_new_book(tmp_path):
+    desk = WorkbookDesk()
+    files = FileDesk(desk, tmp_path / "datos")
+    client = TestClient(
+        create_api("secret", desk, files=files), base_url="http://127.0.0.1", headers=HEADERS
+    )
+    made = client.post("/api/workbook/new").json()
+    assert (made["name"], made["is_new"]) == ("Libro1", True)
+    assert client.get("/api/workbook/sheets/0").json()["shows_grid"] is False
+    refused = client.post("/api/workbook/save")
+    assert (refused.status_code, "Guardar como" in refused.json()["detail"]) == (400, True)
+    saved = client.post("/api/workbook/save-as", json={"path": str(tmp_path / "a.xlsx")}).json()
+    assert (saved["name"], saved["is_new"]) == ("a.xlsx", False)
+    files.close()

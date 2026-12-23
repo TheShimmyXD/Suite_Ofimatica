@@ -16,7 +16,7 @@ vi.mock("./api/session", () => ({
 
 const STATE = { unsaved: true, can_undo: true, can_redo: false };
 const BOOK: BookView = {
-  ...{ name: "obra.xlsx", path: "/tmp/obra.xlsx", hidden: [], state: STATE },
+  ...{ name: "obra.xlsx", path: "/tmp/obra.xlsx", is_new: false, hidden: [], state: STATE },
   tabs: [{ index: 0, name: "Precios", has_cells: true, color: null }],
 };
 const LAYOUT: SheetLayout = {

@@ -1,4 +1,4 @@
-"""Rutas de archivo: abrir, guardar como, recientes, copias de recuperación y respaldo."""
+"""Rutas de archivo: libro nuevo, abrir, guardar como, recientes, recuperación y respaldo."""
 
 from __future__ import annotations
 
@@ -30,6 +30,10 @@ def files_router(desk: WorkbookDesk, files: FileDesk) -> APIRouter:
     @router.get("/api/files")
     def known_files() -> dict:
         return asdict(files.files())
+
+    @router.post("/api/workbook/new")
+    def new_book() -> dict:
+        return asdict(files.new())
 
     @router.post("/api/workbook/open")
     def open_book(body: PathRequest) -> dict:

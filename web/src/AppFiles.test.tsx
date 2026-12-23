@@ -5,16 +5,21 @@ import { workbookApi } from "./api/client";
 import { filesApi, type KnownFiles } from "./api/files";
 import type { BookView, SheetLayout } from "./api/types";
 
-const { askForFile, askWhereToSave, askWhatToDo, windowCalls } = vi.hoisted(() => ({
+const { askForFile, askWhereToSave, askWhatToDo, documents, windowCalls } = vi.hoisted(() => ({
   askForFile: vi.fn(),
   askWhereToSave: vi.fn(),
   askWhatToDo: vi.fn(),
+  documents: vi.fn(),
   windowCalls: { close: null as ((event: { preventDefault: () => void }) => unknown) | null },
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: askForFile,
   save: askWhereToSave,
   message: askWhatToDo,
+}));
+vi.mock("@tauri-apps/api/path", () => ({
+  documentDir: documents,
+  join: (...pieces: string[]) => Promise.resolve(pieces.join("/")),
 }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
@@ -34,6 +39,7 @@ const CHANGED = { unsaved: true, can_undo: true, can_redo: false };
 const book = (name: string, state = CLEAN): BookView => ({
   name,
   path: `/tmp/${name}`,
+  is_new: false,
   tabs: [{ index: 0, name: "Precios", has_cells: true, color: null }],
   hidden: [],
   state,
@@ -125,6 +131,100 @@ describe("recientes", () => {
     fireEvent.click(button("Libros recientes"));
     await settle();
     expect(screen.getByRole("alert")).toHaveTextContent("No existe el archivo.");
+  });
+});
+
+describe("libro nuevo", () => {
+  const made: BookView = { ...book("Libro1"), path: "Libro1.xlsx", is_new: true };
+  const press = (key: string) => fireEvent.keyDown(window, { key, ctrlKey: true });
+  const target = "/tmp/presupuesto.xlsx";
+  beforeEach(() => {
+    vi.spyOn(filesApi, "create").mockResolvedValue(made);
+    documents.mockReset().mockResolvedValue("/home/yo/Documentos");
+  });
+
+  it.each([
+    ["el botón de la barra", () => fireEvent.click(button("Nuevo"))],
+    ["la pantalla de inicio", () => fireEvent.click(button("Libro nuevo"))],
+    ["Ctrl+U", () => press("u")],
+  ])("se empieza con %s", async (_name, act) => {
+    await start(NOTHING, null);
+    act();
+    await settle();
+    expect(filesApi.create).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Libro1")).toBeInTheDocument();
+    expect(screen.queryByText("Sin guardar")).toBeNull();
+  });
+
+  it("pregunta antes de dejar un libro con cambios", async () => {
+    await start(NOTHING, book("obra.xlsx", CHANGED));
+    askWhatToDo.mockResolvedValue("Cancelar");
+    press("u");
+    await settle();
+    expect(filesApi.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["el botón", () => fireEvent.click(button("Guardar"))],
+    ["Ctrl+S", () => press("s")],
+  ])("la primera vez, %s de guardar pregunta dónde", async (_name, act) => {
+    await start(NOTHING, made);
+    askWhereToSave.mockResolvedValue(target);
+    act();
+    await settle();
+    expect(askWhereToSave.mock.lastCall?.[0]).toMatchObject({
+      defaultPath: "/home/yo/Documentos/Libro1.xlsx",
+      filters: [{ extensions: ["xlsx"] }],
+    });
+    expect(vi.mocked(filesApi.saveAs).mock.lastCall?.[1]).toBe(target);
+    expect(workbookApi.save).not.toHaveBeenCalled();
+    expect(screen.getByText("presupuesto.xlsx")).toBeInTheDocument();
+    // Ya con archivo y sin cambios, no hay nada que guardar.
+    expect(button("Guardar")).toBeDisabled();
+  });
+
+  it("sin carpeta Documentos se propone solo el nombre", async () => {
+    documents.mockRejectedValue(new Error("no hay"));
+    await start(NOTHING, made);
+    askWhereToSave.mockResolvedValue(null);
+    press("s");
+    await settle();
+    expect(askWhereToSave.mock.lastCall?.[0]).toMatchObject({ defaultPath: "Libro1.xlsx" });
+  });
+
+  it("no se deja si al guardarlo no se dijo dónde", async () => {
+    await start({ recent: [RECENT], lost: [] }, { ...made, state: CHANGED });
+    askWhatToDo.mockResolvedValue("Guardar");
+    askWhereToSave.mockResolvedValue(null);
+    press("u");
+    await settle();
+    expect(askWhereToSave).toHaveBeenCalledTimes(1);
+    expect(filesApi.create).not.toHaveBeenCalled();
+  });
+
+  it("lo que se estaba escribiendo se guarda una sola vez", async () => {
+    const edit = vi.spyOn(workbookApi, "edit").mockResolvedValue({
+      ...{ sheets: [0], sheet: 0, area: null, styles: 0, resized: false, annotated: false },
+      ...{ state: CHANGED, book: null },
+    });
+    await start(NOTHING, made);
+    askWhatToDo.mockResolvedValue("Guardar");
+    askWhereToSave.mockResolvedValue(target);
+    fireEvent.change(document.activeElement!, { target: { value: "hola" } });
+    press("u");
+    await settle();
+    expect(edit).toHaveBeenCalledTimes(1);
+    expect(filesApi.saveAs).toHaveBeenCalledTimes(1);
+  });
+
+  it("se deja después de guardarlo", async () => {
+    await start(NOTHING, { ...made, state: CHANGED });
+    askWhatToDo.mockResolvedValue("Guardar");
+    askWhereToSave.mockResolvedValue(target);
+    press("u");
+    await settle();
+    expect(filesApi.saveAs).toHaveBeenCalledTimes(1);
+    expect(filesApi.create).toHaveBeenCalledTimes(1);
   });
 });
 

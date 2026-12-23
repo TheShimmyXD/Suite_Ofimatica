@@ -71,3 +71,9 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface);
 }
+
+.start-new {
+  display: flex;
+  width: max-content;
+  margin: 0 auto 16px;
+}

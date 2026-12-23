@@ -24,6 +24,8 @@ export interface EditState {
 export interface BookView {
   name: string;
   path: string;
+  /** Aún no tiene archivo: path es solo el nombre que se propone. */
+  is_new: boolean;
   /** Las hojas a la vista. */
   tabs: SheetTab[];
   /** Las que se pueden volver a mostrar. */

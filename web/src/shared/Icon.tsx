@@ -1,5 +1,6 @@
 // Iconos de trazo propios, en una caja de 24 x 24.
 const PATHS = {
+  new: "M6 3h8l5 5v13H6zM14 3v5h5M12.500 11.500v6M9.500 14.500h6",
   open: "M3 19V6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9z",
   save: "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6",
   undo: "M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4",

@@ -17,6 +17,7 @@ const CHANGED = { unsaved: true, can_undo: true, can_redo: false };
 const bookOf = (...names: string[]): BookView => ({
   name: "obra.xlsx",
   path: "/tmp/obra.xlsx",
+  is_new: false,
   tabs: names.map((name, index) => ({ index, name, has_cells: true, color: null })),
   hidden: [],
   state: CHANGED,

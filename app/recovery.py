@@ -25,7 +25,10 @@ MAX_WAIT = 10.0
 
 @dataclass(frozen=True, slots=True)
 class Draft:
-    """El libro con lo que aún no se ha guardado, y lo que hay en su archivo."""
+    """
+    El libro con lo que aún no se ha guardado, y lo que hay en su archivo. La ruta es absoluta
+    si lo tiene; la de un libro nuevo es solo su nombre.
+    """
 
     package: Package
     path: Path

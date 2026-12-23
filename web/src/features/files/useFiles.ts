@@ -1,26 +1,15 @@
-import { message, save as askWhereToSave } from "@tauri-apps/plugin-dialog";
+import { message } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { filesApi, type KnownFiles, type LostBook } from "../../api/files";
-import type { CellEditing } from "../workbook/useCellEditing";
 import type { Workbook } from "../workbook/useWorkbook";
 
 const NOTHING: KnownFiles = { recent: [], lost: [] };
 const DISCARDING = { ok: "Descartar", cancel: "Conservar" };
 
-/** Un libro no cambia de tipo al cambiar de nombre: solo se ofrece el suyo. */
-function filterFor(name: string) {
-  const extension = name.toLowerCase().endsWith(".xlsm") ? "xlsm" : "xlsx";
-  return [{ name: "Libro de Excel", extensions: [extension] }];
-}
-
 /** Lo que se hace con archivos, además de abrir y guardar. mayLeave: si se puede dejar el libro. */
-export function useFiles(
-  workbook: Workbook,
-  editing: CellEditing,
-  mayLeave: () => Promise<boolean>,
-) {
+export function useFiles(workbook: Workbook, mayLeave: () => Promise<boolean>) {
   const [files, setFiles] = useState(NOTHING);
-  const { ready, book, ask, command, load, rename } = workbook;
+  const { ready, book, ask, command, load } = workbook;
   const path = book?.path;
 
   // Cada libro que se abre o cambia de nombre cambia la lista.
@@ -44,16 +33,9 @@ export function useFiles(
   return {
     ...files,
     readBackup,
-    saveAs: async () => {
-      if (book === null || !(await editing.finish())) {
-        return;
-      }
-      const target = await askWhereToSave({
-        defaultPath: book.path,
-        filters: filterFor(book.name),
-      });
-      if (target !== null) {
-        await command(async (api) => rename(await filesApi.saveAs(api, target)));
+    create: async () => {
+      if (await mayLeave()) {
+        await load(filesApi.create);
       }
     },
     recover: async (lost: LostBook) => {

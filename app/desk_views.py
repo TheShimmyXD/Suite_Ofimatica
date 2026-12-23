@@ -33,10 +33,14 @@ class EditState:
 
 @dataclass(frozen=True, slots=True)
 class BookView:
-    """tabs son las hojas a la vista; hidden, las que se pueden volver a mostrar."""
+    """
+    is_new: aún no tiene archivo, y path es solo el nombre que se propone. tabs son las hojas a
+    la vista; hidden, las que se pueden volver a mostrar.
+    """
 
     name: str
     path: str
+    is_new: bool
     tabs: list[SheetTab]
     hidden: list[SheetTab]
     state: EditState

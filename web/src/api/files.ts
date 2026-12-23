@@ -1,4 +1,4 @@
-// Lo que la ventana pide de archivos: guardar como, recientes, copias de recuperación y respaldo.
+// Lo que la ventana pide de archivos: libro nuevo, guardar como, recientes, copias y respaldo.
 import { request } from "./client";
 import type { ApiSession, BookView, Edited } from "./types";
 
@@ -37,6 +37,8 @@ export const filesApi = {
   /** Borra para siempre una copia. Devuelve las que quedan. */
   discard: (session: ApiSession, key: string) =>
     request<KnownFiles>(session, "/discard", { key }, FILES),
+  /** Un libro nuevo, que no tiene archivo hasta Guardar como. */
+  create: (session: ApiSession) => request<BookView>(session, "/new", {}),
   /** El diálogo de guardar ya preguntó si se pisa el archivo que haya en path. */
   saveAs: (session: ApiSession, path: string) => request<BookView>(session, "/save-as", { path }),
   /** Se va a cerrar sin guardar, a sabiendas: no se ofrecerá recuperarlo. */

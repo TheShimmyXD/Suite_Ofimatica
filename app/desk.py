@@ -88,6 +88,8 @@ class WorkbookDesk:
         # Quién firma las notas nuevas: si no se dice, el usuario del equipo.
         self._author = user_name() if author is None else author
         self._book: OpenWorkbook | None = None
+        # Un libro nuevo no tiene archivo hasta Guardar como: su ruta es el nombre que se propone.
+        self._is_new = False
         self._history: History[Change | StructureChange | NoteChange] = History()
         self._lock = threading.Lock()
         self._on_change: Callable[[bool], None] = lambda _unsaved: None
@@ -103,10 +105,11 @@ class WorkbookDesk:
         """WorkbookFileError si no se puede; el libro que estaba abierto sigue abierto."""
         return self.show(open_workbook(path))
 
-    def show(self, book: OpenWorkbook) -> BookView:
-        """Pone ese libro en lugar del que estaba abierto."""
+    def show(self, book: OpenWorkbook, *, is_new: bool = False) -> BookView:
+        """Pone ese libro en lugar del que estaba abierto. is_new: todavía no tiene archivo."""
         with self._lock:
             self._book = book
+            self._is_new = is_new
             self._history = History()
             self.requested = None
             # Lo que quedara del anterior ya no se quiere, aunque este también traiga cambios.
@@ -392,6 +395,8 @@ class WorkbookDesk:
     def save(self) -> EditState:
         with self._lock:
             book = self._open_book()
+            if self._is_new:
+                raise DeskError(f"{book.path.stem} aún no tiene archivo. Usa Guardar como.")
             book.save()
             self._on_change(book.has_changes)
             return self._state(book)
@@ -401,6 +406,7 @@ class WorkbookDesk:
         with self._lock:
             book = self._open_book()
             book.save_as(path, overwrite=True)
+            self._is_new = False
             self._on_change(book.has_changes)
             return self._view(book)
 
@@ -410,12 +416,16 @@ class WorkbookDesk:
             book = self._book
             if book is None or not book.has_changes:
                 return None
-            return Draft(book.current_package(), book.path.absolute(), book.on_disk)
+            path = book.path if self._is_new else book.path.absolute()
+            return Draft(book.current_package(), path, book.on_disk)
 
     def backup(self) -> BackupView | None:
         """El respaldo que hay junto al libro abierto, si lo hay."""
         with self._lock:
-            path = backup_path(self._open_book().path.resolve())
+            book = self._open_book()
+            if self._is_new:
+                return None
+            path = backup_path(book.path.resolve())
         try:
             saved_at = datetime.fromtimestamp(path.stat().st_mtime)
         except OSError:
@@ -427,6 +437,8 @@ class WorkbookDesk:
         with self._lock:
             self._sheet(index)
             book = self._open_book()
+            if self._is_new:
+                raise DeskError("El libro aún no tiene respaldo: se crea al guardar cambios.")
             package = read_workbook(backup_path(book.path.resolve()))
             return self._restructure(*restore(book, package, index))
 
@@ -513,7 +525,8 @@ class WorkbookDesk:
 
         # Las ocultas del todo solo se ven desde las macros: Excel tampoco las ofrece.
         visible, hidden = tabs(Visibility.VISIBLE), tabs(Visibility.HIDDEN)
-        return BookView(book.path.name, str(book.path), visible, hidden, self._state(book))
+        name, state = book.path.stem if self._is_new else book.path.name, self._state(book)
+        return BookView(name, str(book.path), self._is_new, visible, hidden, state)
 
     def _open_book(self) -> OpenWorkbook:
         if self._book is None:

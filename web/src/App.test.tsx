@@ -14,6 +14,7 @@ vi.mock("./api/session", () => ({
 const BOOK: BookView = {
   name: "obra.xlsx",
   path: "/tmp/obra.xlsx",
+  is_new: false,
   tabs: [
     { index: 0, name: "Gráfico", has_cells: false, color: null },
     { index: 2, name: "Precios", has_cells: true, color: null },
@@ -79,7 +80,7 @@ describe("App", () => {
     askForFile.mockResolvedValue("/tmp/malo.xls");
     vi.spyOn(workbookApi, "open").mockRejectedValue(new Error("Es un libro antiguo."));
     render(<App />);
-    await screen.findByText("Abre un libro para empezar.");
+    await screen.findByText("Abre un libro o empieza uno nuevo.");
     fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Es un libro antiguo.");
   });

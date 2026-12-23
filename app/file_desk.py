@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -13,6 +14,7 @@ from app.workbooks import OpenWorkbook, WorkbookFileError
 from services.files.recent_files import RecentFiles
 from services.files.recovery_store import CopyDetails, RecoveryStore
 from services.files.workbook_files import read_workbook
+from services.ooxml.blank_book import blank_book
 from services.ooxml.package import Package, PackageError
 
 
@@ -50,6 +52,8 @@ class FileDesk:
 
     def __init__(self, desk: WorkbookDesk, folder: Path | None = None) -> None:
         self._desk = desk
+        # Cuántos libros nuevos ha hecho esta sesión.
+        self._made = 0
         self._recent: RecentFiles | None = None
         self._store: RecoveryStore | None = None
         self._keeper: RecoveryKeeper | None = None
@@ -72,6 +76,18 @@ class FileDesk:
             [LostView(copy.key, *_place(copy.details.path), _iso(copy.saved_at)) for copy in lost],
         )
 
+    def new(self) -> BookView:
+        """
+        Un libro nuevo en lugar del abierto: Libro1, Libro2... No toca el disco hasta que se
+        guarde. El nombre nunca es el del libro que deja, que pudo venir de una recuperación.
+        """
+        current = self._desk.current()
+        self._made += 1
+        if current is not None and current.name == f"Libro{self._made}":
+            self._made += 1
+        path = Path(f"Libro{self._made}.xlsx")
+        return self._desk.show(OpenWorkbook(blank_book(datetime.now()), path), is_new=True)
+
     def open(self, path: Path) -> BookView:
         view = self._desk.open(path)
         self._remember(view)
@@ -90,7 +106,9 @@ class FileDesk:
         """
         if self._store is None or self._keeper is None:
             raise WorkbookFileError("No hay copias de recuperación.")
-        view = self._desk.show(_recovered(*self._store.read(key)))
+        package, details = self._store.read(key)
+        is_new = _was_new(details.path)
+        view = self._desk.show(_recovered(package, details), is_new=is_new)
         if self._keeper.try_flush():
             self._store.discard(key)
         self._remember(view)
@@ -118,7 +136,7 @@ class FileDesk:
             self._keeper.clear()
 
     def _remember(self, view: BookView) -> None:
-        if self._recent is not None:
+        if self._recent is not None and not view.is_new:
             self._recent.add(Path(view.path).absolute(), datetime.now())
 
 
@@ -128,10 +146,10 @@ def _recovered(package: Package, details: CopyDetails) -> OpenWorkbook:
     mensaje y queda Guardar como.
     """
     path = Path(details.path)
-    try:
-        on_disk = read_workbook(path)
-    except WorkbookFileError:
-        on_disk = Package({})
+    on_disk = Package({})
+    if not _was_new(details.path):
+        with suppress(WorkbookFileError):
+            on_disk = read_workbook(path)
     if on_disk.digest() != details.disk:
         on_disk = Package({})
     try:
@@ -140,8 +158,15 @@ def _recovered(package: Package, details: CopyDetails) -> OpenWorkbook:
         raise WorkbookFileError(f"No se pudo recuperar {path.name}: {exc}.") from exc
 
 
+def _was_new(path: str) -> bool:
+    """Si el libro de una copia no tenía archivo: de él solo se guardó el nombre."""
+    return not Path(path).is_absolute()
+
+
 def _place(path: str) -> tuple[str, str]:
-    """Nombre y carpeta."""
+    """Nombre y carpeta. Un libro que nunca se guardó no tiene carpeta ni extensión."""
+    if _was_new(path):
+        return Path(path).stem, ""
     return Path(path).name, str(Path(path).parent)
 
 

@@ -14,10 +14,12 @@ interface Props {
   isTyping: boolean;
   theme: Theme;
   files: Files;
+  onNew: () => void;
   onOpen: () => void;
   onOpenRecent: (path: string) => void;
   onRestore: () => void;
   onSave: () => void;
+  onSaveAs: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleTheme: () => void;
@@ -29,6 +31,10 @@ export function Toolbar({ ready, book, state, isTyping, theme, files, ...on }: P
   return (
     // Un clic en un botón no le quita el teclado a la hoja.
     <header className="toolbar" onMouseDown={(event) => event.preventDefault()}>
+      <button className="tool" disabled={!ready} title="Nuevo (Ctrl+U)" onClick={on.onNew}>
+        <Icon name="new" />
+        Nuevo
+      </button>
       <span className="split">
         <button className="tool" disabled={!ready} title="Abrir (Ctrl+O)" onClick={on.onOpen}>
           <Icon name="open" />
@@ -54,7 +60,7 @@ export function Toolbar({ ready, book, state, isTyping, theme, files, ...on }: P
       <span className="split">
         <button
           className="tool"
-          disabled={book === null || !unsaved}
+          disabled={book === null || !(unsaved || book.is_new)}
           title="Guardar (Ctrl+S)"
           onClick={on.onSave}
         >
@@ -70,7 +76,7 @@ export function Toolbar({ ready, book, state, isTyping, theme, files, ...on }: P
           {(close) => (
             <SaveMenu
               readBackup={files.readBackup}
-              onSaveAs={() => void files.saveAs()}
+              onSaveAs={on.onSaveAs}
               onRestore={on.onRestore}
               close={close}
             />
