@@ -28,12 +28,13 @@ class DestinationError(Exception):
 class DefinedName:
     """
     Un nombre del libro. text es a lo que se refiere, como está en el archivo; sheet es la
-    posición de la hoja que lo define, o None si es de todo el libro.
+    posición de la hoja que lo define, o None si es de todo el libro. Excel no ofrece los ocultos.
     """
 
     name: str
     text: str
     sheet: int | None = None
+    hidden: bool = False
 
 
 @dataclass(frozen=True, slots=True)

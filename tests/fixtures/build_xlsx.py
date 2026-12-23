@@ -14,6 +14,7 @@ import uuid
 from paths import FIXTURES_DIR
 from tests.fixtures.drawn_book import drawn, png
 from tests.fixtures.formatted_book import formatted
+from tests.fixtures.helping_book import helping
 from tests.fixtures.reading_book import reading
 from tests.fixtures.structured_book import structured, tabled
 from tests.fixtures.styled_book import styled
@@ -409,6 +410,7 @@ BOOKS = {
     "structure": structured,
     "table": tabled,
     "reading": reading,
+    "helping": helping,
 }
 
 

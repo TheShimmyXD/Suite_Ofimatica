@@ -170,6 +170,16 @@ def test_status_bar_and_name_box(client):
     assert [run["text"] for run in cells[0]["runs"]] == ["Nota: ", "urgente", " y normal"]
 
 
+def test_helps_to_write_a_formula(client):
+    assert client.get("/api/workbook/helps").status_code == 400
+    client.post("/api/workbook/open", json={"path": str(FIXTURES_DIR / "helping.xlsx")})
+    helps = client.get("/api/workbook/helps").json()
+    functions = {item["name"]: item for item in helps["functions"]}
+    assert functions["BUSCAR"]["forms"][1] == ["valor_buscado", "matriz"]
+    assert {"name": "Local", "sheet": 1} in helps["names"]
+    assert helps["tables"][0]["body"] == {"top": 4, "left": 8, "bottom": 6, "right": 11}
+
+
 def test_lines_and_sheets_come_and_go_by_http(client, tmp_path):
     path = tmp_path / "structure.xlsx"
     shutil.copy(FIXTURES_DIR / "structure.xlsx", path)

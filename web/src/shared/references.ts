@@ -11,3 +11,8 @@ export function columnLetters(column: number): string {
 export function cellName(row: number, column: number): string {
   return `${columnLetters(column)}${row}`;
 }
+
+/** Al revés que columnLetters. Vale en minúsculas. */
+export function columnNumber(letters: string): number {
+  return [...letters.toUpperCase()].reduce((sum, one) => sum * 26 + one.charCodeAt(0) - 64, 0);
+}

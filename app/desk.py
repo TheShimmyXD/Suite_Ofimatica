@@ -23,6 +23,7 @@ from app.desk_views import (
     Spot,
     SummaryView,
 )
+from app.formula_helps import HelpsView, helps_of
 from app.recovery import Draft
 from app.sheet_layout import SheetLayout, sheet_layout
 from app.structure import (
@@ -176,6 +177,11 @@ class WorkbookDesk:
             if sheet.visibility is not Visibility.VISIBLE or not sheet.has_cells:
                 raise DeskError(f"La hoja «{sheet.name}» está oculta o no tiene celdas.")
             return Place(found.sheet, found.area, found.whole)
+
+    def helps(self) -> HelpsView:
+        """Lo que se ofrece al escribir una fórmula. Cambia al insertar o borrar."""
+        with self._lock:
+            return helps_of(self._open_book())
 
     def edit(self, index: int, row: int, column: int, text: str) -> Edited:
         """Escribe en una celda y recalcula. EditError si Excel no admitiría lo escrito."""

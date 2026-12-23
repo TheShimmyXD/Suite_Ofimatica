@@ -106,6 +106,10 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     def format_choices() -> dict:
         return asdict(desk.format_choices())
 
+    @router.get("/api/workbook/helps")
+    def helps() -> dict:
+        return asdict(desk.helps())
+
     @router.get("/api/workbook/sheets/{index}")
     def layout(index: int) -> dict:
         return asdict(desk.layout(index))

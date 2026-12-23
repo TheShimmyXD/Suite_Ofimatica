@@ -99,6 +99,16 @@ class Table:
     area: Area
     header_rows: int = 1
     total_rows: int = 0
+    # Como se nombra en las fórmulas, y los títulos de sus columnas.
+    name: str = ""
+    columns: tuple[str, ...] = ()
+
+    @property
+    def body(self) -> Area:
+        """Las filas de datos."""
+        area = self.area
+        top, bottom = area.top + self.header_rows, area.bottom - self.total_rows
+        return replace(area, top=top, bottom=bottom)
 
     def fixed_areas(self) -> list[Area]:
         """Encabezado y totales. Su texto se repite en la parte de la tabla y debe coincidir."""

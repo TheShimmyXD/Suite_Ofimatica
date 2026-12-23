@@ -72,7 +72,8 @@ def read_defined_names(package: Package) -> list[DefinedName]:
         name, sheet = item.get("name", ""), item.get("localSheetId")
         if not name.startswith("_xlnm."):
             place = None if sheet is None else int(sheet)
-            found.append(DefinedName(name, unescape(item.text or ""), place))
+            hidden = is_true(item.get("hidden"))
+            found.append(DefinedName(name, unescape(item.text or ""), place, hidden))
     return found
 
 
@@ -82,11 +83,14 @@ def read_tables(package: Package, sheet_part: str) -> list[Table]:
     for relation in read_relations(package, sheet_part).values():
         if relation.kind == f"{DOC_REL}/table":
             root = parse_part(package, relation.target)
+            columns = root.iterfind(f"{MAIN}tableColumns/{MAIN}tableColumn")
             tables.append(
                 Table(
                     Area.parse(root.get("ref", "")),
                     int(root.get("headerRowCount", "1")),
                     int(root.get("totalsRowCount", "0")),
+                    root.get("displayName", ""),
+                    tuple(unescape(column.get("name", "")) for column in columns),
                 )
             )
     return tables

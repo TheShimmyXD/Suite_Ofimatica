@@ -291,3 +291,22 @@ export interface Place {
   area: Area;
   whole: boolean;
 }
+
+/** Lo que se ofrece mientras se escribe una fórmula. */
+export interface FormulaHelps {
+  functions: FunctionHelp[];
+  /** sheet es la hoja que lo define; null si es de todo el libro. */
+  names: { name: string; sheet: number | null }[];
+  /** body son las filas de datos. */
+  tables: { name: string; sheet: number; columns: string[]; body: Area }[];
+}
+
+export interface FunctionHelp {
+  name: string;
+  /** Las maneras de escribirla. Entre corchetes, los argumentos que se pueden dejar. */
+  forms: string[][];
+  /** Hay otra más nueva: va al final de la lista. */
+  older: boolean;
+  /** false si solo la calcula Excel. */
+  calculated: boolean;
+}

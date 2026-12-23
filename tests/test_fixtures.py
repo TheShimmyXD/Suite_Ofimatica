@@ -31,6 +31,7 @@ FEATURES = {
     "structure": ("xl/worksheets/sheet3.xml", b'<tableParts count="3">'),
     "table": ("xl/tables/table1.xml", b"<calculatedColumnFormula>"),
     "reading": ("xl/sharedStrings.xml", b"<r><rPr><b/>"),
+    "helping": ("xl/tables/table1.xml", b'displayName="Ventas"'),
 }
 
 

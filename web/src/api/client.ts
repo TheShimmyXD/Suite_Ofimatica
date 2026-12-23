@@ -11,6 +11,7 @@ import type {
   EditState,
   FormatChange,
   FormatChoices,
+  FormulaHelps,
   Lines,
   MergeKind,
   Place,
@@ -100,6 +101,8 @@ export const workbookApi = {
   entry: (session: ApiSession, sheet: number, row: number, column: number) =>
     request<CellEntry>(session, `/sheets/${sheet}/entry?cell=${cellName(row, column)}`),
   /** A dónde lleva Ctrl+flecha desde una celda. */
+  helps: (session: ApiSession) => request<FormulaHelps>(session, "/helps"),
+
   edge: (session: ApiSession, sheet: number, from: Spot, down: number, right: number) => {
     const cell = cellName(from.row, from.column);
     const path = `/sheets/${sheet}/edge?cell=${cell}&down=${down}&right=${right}`;

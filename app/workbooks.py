@@ -10,7 +10,7 @@ from pathlib import Path
 from app.book_content import BookContent, has_same_content, has_same_value, row_height
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
-from domain.sheets.cells import Cell, Formula, Sheet, Value
+from domain.sheets.cells import Cell, Formula, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
 from domain.sheets.editing import EditError
@@ -37,7 +37,7 @@ from services.ooxml.recalculation import (
 )
 from services.ooxml.sheet_writer import patch_sheet
 from services.ooxml.styles_writer import add_cell_formats
-from services.ooxml.workbook_reader import read_defined_names, styles_part
+from services.ooxml.workbook_reader import read_defined_names, read_tables, styles_part
 
 __all__ = ["EditError", "OpenWorkbook", "WorkbookFileError", "copy_workbook", "open_workbook"]
 
@@ -79,6 +79,16 @@ class OpenWorkbook:
     def names(self) -> list[DefinedName]:
         """Los nombres definidos en el libro, como están en su paquete."""
         return read_defined_names(self._content.package)
+
+    def tables(self) -> list[tuple[int, Table]]:
+        """Las tablas del libro, cada una con la posición de su hoja."""
+        package = self._content.package
+        return [
+            (index, table)
+            for index, info in enumerate(self.info.sheets)
+            if info.has_cells
+            for table in read_tables(package, info.part)
+        ]
 
     def set_cell(self, index: int, row: int, column: int, content: Value | Formula) -> None:
         """Edita una celda en memoria; EditError si no se puede. None borra su contenido."""

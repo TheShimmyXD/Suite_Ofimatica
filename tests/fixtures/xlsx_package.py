@@ -49,6 +49,8 @@ class Book:
     book_rels: list[tuple[str, str]] = field(default_factory=list)
     # Lo que va en workbook.xml después de las hojas, en el orden de la norma.
     book_extra: str = ""
+    # Vacía: Hoja1, Hoja2...
+    sheet_names: list[str] = field(default_factory=list)
 
 
 def rels(items: list[tuple[str, str]]) -> str:
@@ -78,7 +80,10 @@ def build_parts(book: Book) -> dict[str, bytes]:
         "emf": "image/x-emf",
         "vml": "application/vnd.openxmlformats-officedocument.vmlDrawing",
     }
-    sheet_list = "".join(f'<sheet name="Hoja{i}" sheetId="{i}" r:id="rId{i}"/>' for i in numbers)
+    names = book.sheet_names or [f"Hoja{i}" for i in numbers]
+    sheet_list = "".join(
+        f'<sheet name="{name}" sheetId="{i}" r:id="rId{i}"/>' for i, name in enumerate(names, 1)
+    )
     book_rels = [("worksheet", f"worksheets/sheet{i}.xml") for i in numbers]
     book_rels.append(("styles", "styles.xml"))
     if "xl/sharedStrings.xml" in book.parts:
