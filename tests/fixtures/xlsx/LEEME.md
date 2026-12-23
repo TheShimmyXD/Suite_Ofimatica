@@ -20,6 +20,7 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `drawings.xlsx` | Imágenes, un grupo, formas y cuadros de texto, con tema propio y una columna oculta |
 | `structure.xlsx` | Todo lo que se corre al insertar o borrar: 35 formas de referencia, nombres, reglas, validaciones, notas, saltos, dibujos, gráfico y tres tablas |
 | `table.xlsx` | Una sola tabla con totales y columna calculada, y las fórmulas que la usan |
+| `reading.xlsx` | Rangos con filas y columnas ocultas, un filtro, nombres, zoom guardado y textos con varios formatos |
 
 Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
 imagen, el gráfico, las 2 reglas, la nota y el control.

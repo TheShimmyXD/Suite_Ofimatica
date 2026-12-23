@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 from domain.formulas.inspection import linked_books_in
-from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Value
+from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, TextRun, Value
 from domain.sheets.display import default_row_pixels, height_pixels, pixels_height
 from domain.sheets.drawings import Drawing
 from domain.sheets.editing import (
@@ -44,7 +44,7 @@ class BookContent:
 
     def __init__(self, package: Package) -> None:
         self.package = package
-        self._strings: list[str] | None = None
+        self._strings: tuple[list[str], dict[int, tuple[TextRun, ...]]] | None = None
         self.sheets: dict[int, Sheet] = {}
         self._drawings: dict[int, tuple[Drawing, ...]] = {}
         # Por hoja, las celdas que ya no están como en el paquete, con lo que él tiene.
@@ -89,7 +89,7 @@ class BookContent:
                 raise PackageError("falta el contenido de una hoja")
             if self._strings is None:
                 self._strings = read_shared_strings(package)
-            sheet = read_sheet(part.data, self._strings)
+            sheet = read_sheet(part.data, *self._strings)
             sheet.tables = read_tables(package, info.part)
             return sheet
         except PackageError as exc:
@@ -320,6 +320,11 @@ def independent(sheet: Sheet, row: int, column: int) -> Cell | None:
 def has_same_content(old: Cell | None, new: Cell | None) -> bool:
     """Si solo pueden diferir en el estilo. El resultado de una fórmula no cuenta."""
     return _is_same(replace(old or Cell(), style=0), replace(new or Cell(), style=0))
+
+
+def has_same_value(old: Cell | None, new: Cell | None) -> bool:
+    """Igual, y también pueden diferir en los tramos del texto: ninguna fórmula lo nota."""
+    return has_same_content(replace(old or Cell(), runs=()), replace(new or Cell(), runs=()))
 
 
 def _is_same(old: Cell | None, new: Cell | None) -> bool:

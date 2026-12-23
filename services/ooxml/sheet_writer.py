@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
-from xml.sax.saxutils import escape
 
 from domain.sheets.cells import Cell, CellError, FormulaKind, Value
 from domain.sheets.references import Area, column_letters, column_number
 from services.ooxml.package import PackageError
+from services.ooxml.text_runs import escaped, runs_xml
 from services.ooxml.xml_names import MAIN, is_true
 from services.ooxml.xml_splice import (
     Splice,
@@ -24,9 +23,6 @@ from services.ooxml.xml_splice import (
 _DIGITS = "0123456789"
 _FORMULA, _VALUE, _INLINE = f"{MAIN}f", f"{MAIN}v", f"{MAIN}is"
 _CELL_CHILDREN = frozenset((_FORMULA, _VALUE, _INLINE))
-# Lo que el XML 1.0 no admite, el retorno de carro (se perdería al leer) y todo texto que
-# parezca ya un escape: se escriben como _xHHHH_ (ECMA-376, ST_Xstring).
-_RX_ESCAPE = re.compile(r"[\x00-\x08\x0b-\x1f\ufffe\uffff]|_(?=x[0-9A-Fa-f]{4}_)")
 
 _MERGED = f"{MAIN}mergeCells"
 # Lo que va antes de las combinadas en una hoja (ECMA-376, CT_Worksheet).
@@ -97,11 +93,13 @@ def _content(prefix: str, cell: Cell, is_result: bool) -> tuple[str, str]:
         array = ""
         if cell.formula.kind is FormulaKind.ARRAY:
             array = f' t="array" ref="{cell.formula.area}"'
-        formula = f"<{prefix}f{array}>{_text(cell.formula.text)}</{prefix}f>"
+        formula = f"<{prefix}f{array}>{escaped(cell.formula.text)}</{prefix}f>"
     if value is None:
         return "", formula
     if isinstance(value, str) and not formula and not is_result:
-        text = f"<{prefix}t{_space(value)}>{_text(value)}</{prefix}t>"
+        text = f"<{prefix}t{_space(value)}>{escaped(value)}</{prefix}t>"
+        if cell.runs:
+            text = runs_xml(prefix, cell.runs)
         return "inlineStr", f"<{prefix}is>{text}</{prefix}is>"
     return _raw(value)[0], formula + _value_xml(prefix, value)
 
@@ -121,11 +119,11 @@ def _raw(value: Value) -> tuple[str, str]:
     if value is None:
         return "", ""
     if isinstance(value, str):
-        return "str", _text(value)
+        return "str", escaped(value)
     if isinstance(value, bool):
         return "b", str(int(value))
     if isinstance(value, CellError):
-        return "e", _text(value.code)
+        return "e", escaped(value.code)
     # repr da el decimal más corto que vuelve al mismo número.
     return "", str(int(value)) if value.is_integer() and abs(value) < 1e15 else repr(value)
 
@@ -141,10 +139,6 @@ def _is_saved(value: Value, kind: str, raw: bytes) -> bool:
         return not kind and value is not None and float(raw) == value
     except ValueError:
         return False
-
-
-def _text(text: str) -> str:
-    return escape(_RX_ESCAPE.sub(lambda match: f"_x{ord(match.group()):04X}_", text))
 
 
 def _with_height(tag: bytes, height: float | None) -> bytes:

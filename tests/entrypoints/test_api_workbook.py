@@ -41,7 +41,7 @@ def test_layout_and_cells(client):
     layout = client.get("/api/workbook/sheets/0").json()
     assert (layout["rows"], layout["columns"]) == (4, 3)
     cells = client.get("/api/workbook/sheets/0/cells", params={"area": "A1:A1"}).json()["cells"]
-    look = {"style": 1, "color": None, "fill": None}
+    look = {"style": 1, "color": None, "fill": None, "runs": []}
     assert cells == [{"row": 1, "column": 1, "text": "Inventario", "kind": "text", **look}]
     assert client.get("/api/workbook/styles").json()["styles"][1]["bold"]
     assert client.post("/api/workbook/recalculate").json() == {"sheets": []}
@@ -153,3 +153,16 @@ def test_decimals_and_number_formats(client, tmp_path):
         body = {"area": "C2", "number_format": choice["code"]}
         assert client.post("/api/workbook/sheets/0/format", json=body).status_code == 200
         assert name_of("C2") == choice["name"]
+
+
+def test_status_bar_and_name_box(client):
+    client.post("/api/workbook/open", json={"path": str(FIXTURES_DIR / "reading.xlsx")})
+    summary = client.get("/api/workbook/sheets/0/summary?area=B1:C1&cell=C1").json()
+    assert summary == {"count": 2, "average": "$617,30", "total": "$1.234,60"}
+    place = client.get("/api/workbook/sheets/0/find", params={"text": "Columna"}).json()
+    assert (place["sheet"], place["whole"], place["area"]["left"]) == (0, True, 3)
+    missing = client.get("/api/workbook/sheets/0/find", params={"text": "¿qué?"})
+    assert missing.status_code == 400
+    assert "«¿qué?» no es una celda" in missing.json()["detail"]
+    cells = client.get("/api/workbook/sheets/3/cells?area=B2:B2").json()["cells"]
+    assert [run["text"] for run in cells[0]["runs"]] == ["Nota: ", "urgente", " y normal"]

@@ -70,12 +70,19 @@ def fitted_height(
         if style.alignment.rotation and now is not None:
             # Lo que mide un texto girado está sin medir: la fila no se encoge.
             fitted = max(fitted, height_pixels(now))
-        font, lines = measure(style.font), 1
+        font = measure(style.font)
         # Una combinada en su fila cuenta como una sola línea; en varias, no cuenta. Un número no
         # se parte.
-        if style.alignment.wrap and isinstance(cell.value, str) and not around:
-            lines = line_count(cell.value, _room(sheet, column, style, normal), font)
-        fitted = max(fitted, lines * font.line + (font.line < _SMALL_LINE))
+        wraps = style.alignment.wrap and isinstance(cell.value, str) and not around
+        room = _room(sheet, column, style, normal) if wraps else None
+        if cell.runs:
+            fonts = [(run.text, measure(run.font or style.font)) for run in cell.runs]
+            lines = _run_lines(fonts, room) if wraps else [max(font.line for _, font in fonts)]
+            # Ninguna baja de la letra normal del libro.
+            lines = [max(line, normal.line) for line in lines]
+        else:
+            lines = [font.line] * (line_count(cell.value, room, font) if wraps else 1)
+        fitted = max(fitted, sum(lines) + (max(lines) < _SMALL_LINE))
     fitted += border_pixels(sheet, row, styles)
     return None if fitted == default else pixels_height(min(fitted, _TALLEST))
 
@@ -127,3 +134,30 @@ def _paragraph_lines(text: str, width: int, font: FontMeasure) -> int:
             used += step
         used += font.text(word[len(word.rstrip()) :])
     return count
+
+
+def _run_lines(runs: Sequence[tuple[str, FontMeasure]], width: int | None) -> list[int]:
+    """El alto de cada línea de un texto con varias letras: el de la más alta que haya en ella."""
+    letters = [(character, font) for text, font in runs for character in text]
+    text, start, lines = "".join(character for character, _ in letters), 0, []
+    for paragraph in _RX_BREAK.split(text):
+        end = start + len(paragraph)
+        used, tallest = 0, 0
+        for word in _RX_WORD.finditer(text, start, end):
+            pieces = letters[word.start() : word.end()]
+            solid = len(word.group().rstrip())
+            size = sum(font.text(character) for character, font in pieces[:solid])
+            if width is not None and used and used + size > width:
+                lines.append(tallest)
+                used, tallest = 0, 0
+            for index, (character, font) in enumerate(pieces):
+                step = font.text(character)
+                # Una palabra más ancha que la columna se parte por letras.
+                if width is not None and index < solid and used and used + step > width:
+                    lines.append(tallest)
+                    used, tallest = 0, 0
+                used, tallest = used + step, max(tallest, font.line)
+        # Una línea vacía mide lo que la letra de su salto.
+        lines.append(tallest or letters[min(start, len(letters) - 1)][1].line)
+        start = end + len(_RX_BREAK.match(text, end).group() if end < len(text) else "")
+    return lines

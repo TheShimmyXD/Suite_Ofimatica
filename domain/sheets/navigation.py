@@ -22,7 +22,7 @@ def edge_of_data(
     """
     if down:
         filled = {index for index, cells in sheet.rows.items() if _is_filled(cells.get(column))}
-        return _edge(filled, lambda index: _is_row_hidden(sheet, index), row, down, MAX_ROW), column
+        return _edge(filled, sheet.is_row_hidden, row, down, MAX_ROW), column
     cells = sheet.rows.get(row, {})
     filled = {index for index, cell in cells.items() if _is_filled(cell)}
     return row, _edge(
@@ -57,11 +57,6 @@ def _edge(
 
 def _is_filled(cell: Cell | None) -> bool:
     return cell is not None and (cell.value is not None or cell.formula is not None)
-
-
-def _is_row_hidden(sheet: Sheet, row: int) -> bool:
-    found = sheet.row_formats.get(row)
-    return sheet.rows_hidden_by_default if found is None else found.hidden
 
 
 def _is_column_hidden(sheet: Sheet, column: int) -> bool:

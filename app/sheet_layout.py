@@ -55,6 +55,8 @@ class SheetLayout:
     shows_grid: bool
     # De atrás hacia adelante.
     drawings: tuple[Drawing, ...]
+    # El guardado en el libro, en porcentaje. Las medidas de aquí son las del 100.
+    zoom: int
 
 
 def sheet_layout(sheet: Sheet, font: FontMeasure, drawings: tuple[Drawing, ...]) -> SheetLayout:
@@ -89,6 +91,7 @@ def sheet_layout(sheet: Sheet, font: FontMeasure, drawings: tuple[Drawing, ...])
         frozen_columns=sheet.frozen_columns,
         shows_grid=sheet.shows_grid,
         drawings=drawings,
+        zoom=sheet.zoom,
     )
 
 

@@ -216,7 +216,7 @@ def test_format_changes_only_the_style_of_each_cell(tmp_path):
     shutil.copy(FIXTURES_DIR / "cells.xlsx", path)
     old = read_workbook(path).parts[SHEET].data
     book = open_workbook(path)
-    book.format_cells(0, Area.parse("A3:C3"), FormatChange(italic=True))
+    book.format_cells(0, Area.parse("A3:C3"), FormatChange(fill="FFFF00"))
     book.save()
     new = read_workbook(path).parts[SHEET].data
     style = str(len(book.info.styles) - 1).encode()

@@ -52,7 +52,7 @@ BUILTIN_FORMATS = {
 
 def read_styles(root: Element) -> tuple[CellStyle, ...]:
     """Los formatos de cellXfs, en su orden: el atributo s de una celda es su posición."""
-    fonts = [_font(item) for item in root.iterfind(f"{MAIN}fonts/{MAIN}font")]
+    fonts = [read_font(item) for item in root.iterfind(f"{MAIN}fonts/{MAIN}font")]
     fills = [_fill(item) for item in root.iterfind(f"{MAIN}fills/{MAIN}fill")]
     borders = [_border(item) for item in root.iterfind(f"{MAIN}borders/{MAIN}border")]
     own_formats = read_number_formats(root)
@@ -104,11 +104,12 @@ def _flag(parent: Element, tag: str) -> bool:
     return item is not None and is_true(item.get("val"), default=True)
 
 
-def _font(item: Element) -> Font:
+def read_font(item: Element, name: str = "name") -> Font:
+    """La letra de un formato o, con name rFont, la de un tramo de texto."""
     size = _value(item, "sz")
     underline = item.find(f"{MAIN}u")
     return Font(
-        name=_value(item, "name"),
+        name=_value(item, name),
         size=float(size) if size else None,
         bold=_flag(item, "b"),
         italic=_flag(item, "i"),

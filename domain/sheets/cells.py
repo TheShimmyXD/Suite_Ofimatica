@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 
 from domain.sheets.references import Area
+from domain.sheets.styles import Font
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,12 +44,28 @@ class Formula:
 
 
 @dataclass(frozen=True, slots=True)
+class TextRun:
+    """
+    Un tramo de un texto con varios formatos. Sin font va con la letra de la celda; script es
+    superscript, subscript o None.
+    """
+
+    text: str
+    font: Font | None = None
+    script: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Cell:
-    """Una celda. Con fórmula, value es el último resultado que guardó Excel."""
+    """
+    Una celda. Con fórmula, value es el último resultado que guardó Excel. runs son los tramos
+    de un texto con varios formatos: juntos dan value.
+    """
 
     value: Value = None
     formula: Formula | None = None
     style: int = 0
+    runs: tuple[TextRun, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +131,8 @@ class Sheet:
     frozen_rows: int = 0
     frozen_columns: int = 0
     shows_grid: bool = True
+    # El de la vista guardada, en porcentaje.
+    zoom: int = 100
 
     def cell(self, row: int, column: int) -> Cell | None:
         """La celda, o None si el archivo no la guarda."""
@@ -135,6 +154,10 @@ class Sheet:
             if item.first <= column <= item.last:
                 return item
         return None
+
+    def is_row_hidden(self, row: int) -> bool:
+        found = self.row_formats.get(row)
+        return self.rows_hidden_by_default if found is None else found.hidden
 
     def style_at(self, row: int, column: int) -> int:
         """Estilo con que se ve una posición: el de la celda, el de su fila o el de su columna."""

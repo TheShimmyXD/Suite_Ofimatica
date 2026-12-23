@@ -12,6 +12,7 @@ from domain.sheets.formatting import (
     find_number_format,
     grown_over_merged,
     reformatted,
+    reformatted_runs,
 )
 from domain.sheets.history import Change
 from domain.sheets.merging import Merge, planned_merge
@@ -42,13 +43,22 @@ def format_cells(content: BookContent, index: int, area: Area, change: FormatCha
     def style_at(row: int, column: int) -> CellStyle:
         return old_styles[sheet.style_at(row, column)]
 
-    found = reformatted(grown_over_merged(sheet, area), style_at, change, number)
+    area = grown_over_merged(sheet, area)
+    found = reformatted(area, style_at, change, number)
     rows = {row + step for row, _ in found for step in (-1, 0, 1)} - {0}
     borders = {row: border_pixels(sheet, row, old_styles) for row in rows}
     before, after = content.restyle(index, found)
+    # Los tramos de un texto llevan su propia letra: el cambio también les llega, aunque el
+    # estilo de la celda ya fuera el pedido.
+    for row, column, cell in [item for item in sheet.cells_in(area) if item[2].runs]:
+        spot, runs = (row, column), reformatted_runs(cell.runs, change)
+        if runs != cell.runs:
+            before.setdefault(spot, cell)
+            sheet.rows[row][column] = after[spot] = replace(cell, runs=runs)
+            content.track(index, {spot: before[spot]})
     heights = {}
     if change.font is not None or change.size is not None or change.wrap is not None:
-        heights = content.refit(index, sorted({row for row, _ in found}))
+        heights = content.refit(index, sorted({row for row, _ in before}))
     elif change.borders is not None:
         heights = content.shift_rows(index, borders)
     return content.made(index, before, after, heights)
@@ -84,8 +94,8 @@ def merge_cells(content: BookContent, index: int, area: Area, kind: Merge) -> Ch
         raise
     for old, new in plan.moves.items():
         # Una fórmula que la suite no calcula sigue con el último resultado de Excel.
-        value = before[old].value
-        sheet.rows[new[0]][new[1]] = replace(sheet.cell(*new), value=value)
+        moved = before[old]
+        sheet.rows[new[0]][new[1]] = replace(sheet.cell(*new), value=moved.value, runs=moved.runs)
     old_cells, _ = content.restyle(index, plan.styles)
     before = {**old_cells, **before}
     content.set_merged(index, plan.merged)

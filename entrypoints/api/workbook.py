@@ -128,6 +128,15 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
         spot = _area(cell)
         return asdict(desk.edge(index, spot.top, spot.left, down, right))
 
+    @router.get("/api/workbook/sheets/{index}/summary")
+    def summary(index: int, area: str, cell: str) -> dict:
+        active = _area(cell)
+        return asdict(desk.summary(index, _area(area), Spot(active.top, active.left)))
+
+    @router.get("/api/workbook/sheets/{index}/find")
+    def find(index: int, text: str) -> dict:
+        return asdict(desk.find(index, text))
+
     @router.post("/api/workbook/sheets/{index}/edit")
     def edit(index: int, body: CellRequest) -> dict:
         return asdict(desk.edit(index, body.row, body.column, body.text))

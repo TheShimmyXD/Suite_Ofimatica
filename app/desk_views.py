@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from app.cell_look import RunView
 from domain.formats.gallery import NumberChoice
 from domain.sheets.references import Area
 
@@ -80,7 +81,10 @@ class Spot:
 
 @dataclass(frozen=True, slots=True)
 class CellView:
-    """style es la posición en la lista de estilos. color y fill son los de CellText."""
+    """
+    style es la posición en la lista de estilos. color y fill son los de CellText. runs son los
+    tramos de un texto con varios formatos; vacío si todo va con la letra de la celda.
+    """
 
     row: int
     column: int
@@ -90,3 +94,22 @@ class CellView:
     style: int
     color: str | None = None
     fill: tuple[int, str] | None = None
+    runs: list[RunView] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class SummaryView:
+    """Lo que dice la barra de estado de un rango. None es lo que no dice."""
+
+    count: int | None
+    average: str | None
+    total: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Place:
+    """A dónde lleva el cuadro de nombres. whole es que son filas o columnas enteras."""
+
+    sheet: int
+    area: Area
+    whole: bool

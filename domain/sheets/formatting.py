@@ -13,7 +13,7 @@ from enum import Enum
 
 from domain.formats.file_code import LOCAL_FORMATS, to_local
 from domain.formats.format_code import FormatError, parse_format
-from domain.sheets.cells import Sheet
+from domain.sheets.cells import Sheet, TextRun
 from domain.sheets.editing import EditError
 from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
 from domain.sheets.styles import (
@@ -185,6 +185,14 @@ def reformatted(
     if change.borders is not None:
         found |= _neighbors(area, style_at, change.borders.edges)
     return found
+
+
+def reformatted_runs(runs: tuple[TextRun, ...], change: FormatChange) -> tuple[TextRun, ...]:
+    """
+    Los tramos de un texto tras cambiar la letra de su celda: lo que se cambia llega a todos y lo
+    demás queda como estaba en cada uno (tests/fixtures/excel_status.json).
+    """
+    return tuple(replace(run, font=run.font and _font(run.font, change)) for run in runs)
 
 
 def _check_code(code: str) -> None:

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from domain.sheets.cells import Table
+from domain.sheets.cells import Table, TextRun
 from domain.sheets.colors import INDEXED, OFFICE_THEME, Palette
+from domain.sheets.destination import DefinedName
 from domain.sheets.references import Area
 from domain.sheets.styles import CellStyle
 from domain.sheets.workbook import SheetInfo, Visibility, WorkbookInfo
@@ -15,6 +16,7 @@ from services.ooxml.styles_reader import (
     read_number_formats,
     read_styles,
 )
+from services.ooxml.text_runs import read_runs
 from services.ooxml.theme_reader import read_theme
 from services.ooxml.xml_names import DOC_REL, MAIN, is_true, unescape
 
@@ -47,17 +49,31 @@ def read_workbook_info(package: Package) -> WorkbookInfo:
     return WorkbookInfo(tuple(sheets), styles, uses_1904, saved_at, len(links), palette, formats)
 
 
-def read_shared_strings(package: Package) -> list[str]:
-    """Textos compartidos, en su orden. Un texto con varios formatos sale unido."""
+def read_shared_strings(package: Package) -> tuple[list[str], dict[int, tuple[TextRun, ...]]]:
+    """Textos compartidos, en su orden, y por posición los tramos de los que tienen varios."""
     target = _target(read_relations(package, workbook_part(package)), "sharedStrings")
+    texts, rich = [], {}
     if target is None:
-        return []
-    texts = []
-    for item in parse_part(package, target).iterfind(f"{MAIN}si"):
+        return texts, rich
+    for index, item in enumerate(parse_part(package, target).iterfind(f"{MAIN}si")):
         # El texto va directo o en tramos <r>. Lo de <rPh> es la guía de pronunciación.
         pieces = item.findall(f"{MAIN}t") + item.findall(f"{MAIN}r/{MAIN}t")
         texts.append(unescape("".join(piece.text or "" for piece in pieces)))
-    return texts
+        if runs := read_runs(item):
+            rich[index] = runs
+    return texts, rich
+
+
+def read_defined_names(package: Package) -> list[DefinedName]:
+    """Los nombres del libro, también los ocultos. Los propios de Excel (_xlnm.) no van."""
+    root = parse_part(package, workbook_part(package))
+    found = []
+    for item in root.iterfind(f"{MAIN}definedNames/{MAIN}definedName"):
+        name, sheet = item.get("name", ""), item.get("localSheetId")
+        if not name.startswith("_xlnm."):
+            place = None if sheet is None else int(sheet)
+            found.append(DefinedName(name, unescape(item.text or ""), place))
+    return found
 
 
 def read_tables(package: Package, sheet_part: str) -> list[Table]:

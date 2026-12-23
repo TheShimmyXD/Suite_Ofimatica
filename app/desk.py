@@ -7,7 +7,7 @@ import threading
 from datetime import date
 from pathlib import Path
 
-from app.cell_look import StyleView, style_views
+from app.cell_look import StyleView, run_views, style_views
 from app.desk_views import (
     BookView,
     CellEntry,
@@ -16,8 +16,10 @@ from app.desk_views import (
     Edited,
     EditState,
     FormatChoices,
+    Place,
     SheetTab,
     Spot,
+    SummaryView,
 )
 from app.sheet_layout import SheetLayout, sheet_layout
 from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
@@ -25,6 +27,7 @@ from domain.formats.decimals import with_decimals
 from domain.formats.gallery import NUMBER_CHOICES
 from domain.sheets.cell_text import cell_text, format_code
 from domain.sheets.cells import Cell, CellError, Sheet, Value
+from domain.sheets.destination import DestinationError, find_destination
 from domain.sheets.display import column_pixels
 from domain.sheets.editing import own_formula
 from domain.sheets.entry import entry_text, formula_text, read_entry
@@ -34,6 +37,7 @@ from domain.sheets.history import Change, History, Snapshot
 from domain.sheets.merging import Merge
 from domain.sheets.navigation import edge_of_data
 from domain.sheets.references import Area
+from domain.sheets.summary import summarize, summary_text
 from domain.sheets.workbook import Visibility
 from services.ooxml.images import image_type
 
@@ -117,6 +121,32 @@ class WorkbookDesk:
             raise DeskError("La dirección pedida no es válida.")
         with self._lock:
             return Spot(*edge_of_data(self._sheet(index), row, column, down, right))
+
+    def summary(self, index: int, area: Area, active: Spot) -> SummaryView:
+        """Lo que dice la barra de estado del área, con el formato de la celda activa."""
+        with self._lock:
+            info, sheet = self._open_book().info, self._sheet(index)
+            found = summarize(sheet, area)
+            style = info.styles[sheet.style_at(active.row, active.column)]
+            total, average = (
+                summary_text(value, style, info.uses_1904_dates)
+                for value in (found.total, found.average)
+            )
+            return SummaryView(found.count, average, total)
+
+    def find(self, index: int, text: str) -> Place:
+        """A dónde lleva lo escrito en el cuadro de nombres, mirando la hoja index."""
+        with self._lock:
+            book = self._open_book()
+            sheets = book.info.sheets
+            try:
+                found = find_destination(text, [s.name for s in sheets], book.names(), index)
+            except DestinationError as exc:
+                raise DeskError(str(exc)) from exc
+            sheet = sheets[found.sheet]
+            if sheet.visibility is not Visibility.VISIBLE or not sheet.has_cells:
+                raise DeskError(f"La hoja «{sheet.name}» está oculta o no tiene celdas.")
+            return Place(found.sheet, found.area, found.whole)
 
     def edit(self, index: int, row: int, column: int, text: str) -> Edited:
         """Escribe en una celda y recalcula. EditError si Excel no admitiría lo escrito."""
@@ -306,7 +336,12 @@ def _cell_views(book: OpenWorkbook, sheet: Sheet, area: Area) -> list[CellView]:
         width = merged.get((row, column), widths[column])
         shown = cell_text(cell.value, info.styles[cell.style], width, info.uses_1904_dates)
         color = info.palette.css_of_format(shown.color)
-        return CellView(row, column, shown.text, _kind(cell.value), cell.style, color, shown.fill)
+        # Un formato de número puede cambiar el texto: entonces los tramos ya no le sirven.
+        runs = cell.runs if shown.text == cell.value else ()
+        return CellView(
+            row, column, shown.text, _kind(cell.value), cell.style, color, shown.fill,
+            run_views(runs, info.styles[cell.style], info.palette),
+        )  # fmt: skip
 
     return [
         view(row, column, cell)

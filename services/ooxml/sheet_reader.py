@@ -7,6 +7,8 @@ Una hoja grande tiene cientos de miles de etiquetas: por eso aquí no se usa Ele
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
+from xml.etree.ElementTree import Element, SubElement
 from xml.parsers import expat
 
 from domain.sheets.cells import (
@@ -17,10 +19,12 @@ from domain.sheets.cells import (
     FormulaKind,
     RowFormat,
     Sheet,
+    TextRun,
     Value,
 )
 from domain.sheets.references import Area, column_number, parse_cell
 from services.ooxml.package import PackageError
+from services.ooxml.text_runs import read_run, with_looks
 from services.ooxml.xml_names import MAIN, is_true, unescape
 
 logger = logging.getLogger(__name__)
@@ -31,13 +35,20 @@ _NS = MAIN.strip("{}") + _SEPARATOR
 _DIGITS = "0123456789"
 _BASE_WIDTH = "8"
 _FROZEN = ("frozen", "frozenSplit")
+# Los límites del zoom de Excel (ECMA-376, parte 1, 18.3.1.87).
+_ZOOMS = range(10, 401)
 
 Attributes = dict[str, str]
 
 
-def read_sheet(data: bytes, shared_strings: list[str]) -> Sheet:
-    """Celdas, combinadas, anchos y altos de una parte de hoja."""
-    reader = _SheetReader(shared_strings)
+def read_sheet(
+    data: bytes, shared_strings: list[str], rich: Mapping[int, tuple[TextRun, ...]] | None = None
+) -> Sheet:
+    """
+    Celdas, combinadas, anchos y altos de una parte de hoja. rich son los tramos de los textos
+    compartidos que tienen varios formatos.
+    """
+    reader = _SheetReader(shared_strings, rich or {})
     parser = expat.ParserCreate(namespace_separator=_SEPARATOR)
     parser.buffer_text = True
     parser.StartElementHandler = reader.start
@@ -55,15 +66,19 @@ def read_sheet(data: bytes, shared_strings: list[str]) -> Sheet:
 class _SheetReader:
     """Recibe las etiquetas en orden y va llenando la hoja."""
 
-    def __init__(self, shared_strings: list[str]) -> None:
+    def __init__(self, shared_strings: list[str], rich: Mapping[int, tuple[TextRun, ...]]) -> None:
         self.sheet = Sheet()
-        self._strings = shared_strings
+        self._strings, self._rich = shared_strings, rich
         self._row = 0
         self._column = 0
         self._cells: dict[int, Cell] = {}
         self._cell: Attributes = {}
         self._value: str | None = None
         self._inline: list[str] = []
+        # Los tramos del texto de la celda, y la letra del que se está leyendo.
+        self._runs: list[TextRun] = []
+        self._in_look = False
+        self._look: Element | None = None
         self._formula: Formula | None = None
         self._formula_attributes: Attributes = {}
         # Texto de la etiqueta abierta; None mientras no interese ninguna.
@@ -76,6 +91,8 @@ class _SheetReader:
             f"{_NS}v": self._start_text,
             f"{_NS}f": self._start_formula,
             f"{_NS}t": self._start_text,
+            f"{_NS}r": self._start_run,
+            f"{_NS}rPr": self._start_look,
             f"{_NS}rPh": self._start_phonetic,
             f"{_NS}row": self._start_row,
             f"{_NS}col": self._start_column,
@@ -89,6 +106,7 @@ class _SheetReader:
             f"{_NS}v": self._end_value,
             f"{_NS}f": self._end_formula,
             f"{_NS}t": self._end_inline,
+            f"{_NS}rPr": self._end_look,
             f"{_NS}rPh": self._end_phonetic,
         }
 
@@ -96,6 +114,8 @@ class _SheetReader:
         handler = self._starts.get(name)
         if handler:
             handler(attributes)
+        elif self._in_look and self._look is not None:
+            SubElement(self._look, "{" + name.replace(_SEPARATOR, "}"), attributes)
 
     def end(self, name: str) -> None:
         handler = self._ends.get(name)
@@ -150,6 +170,9 @@ class _SheetReader:
     def _start_view(self, attributes: Attributes) -> None:
         self.sheet.shows_grid = is_true(attributes.get("showGridLines"), default=True)
         self._top_left = parse_cell(attributes.get("topLeftCell", "A1"))
+        # Es el de la vista guardada, sea la normal o la de saltos de página.
+        zoom = int(attributes.get("zoomScale", "0"))
+        self.sheet.zoom = zoom if zoom in _ZOOMS else 100
 
     def _start_pane(self, attributes: Attributes) -> None:
         # state "split" es la ventana partida, que se arrastra: no fija nada.
@@ -167,7 +190,7 @@ class _SheetReader:
         self._column = column_number(reference.rstrip(_DIGITS)) if reference else self._column + 1
         self._value = None
         self._formula = None
-        self._inline = []
+        self._inline, self._runs, self._look = [], [], None
 
     def _start_text(self, _attributes: Attributes) -> None:
         self._buffer = []
@@ -175,6 +198,15 @@ class _SheetReader:
     def _start_formula(self, attributes: Attributes) -> None:
         self._formula_attributes = attributes
         self._buffer = []
+
+    def _start_run(self, _attributes: Attributes) -> None:
+        self._look = None
+
+    def _start_look(self, _attributes: Attributes) -> None:
+        self._in_look, self._look = True, Element("rPr")
+
+    def _end_look(self) -> None:
+        self._in_look = False
 
     def _start_phonetic(self, _attributes: Attributes) -> None:
         self._in_phonetic = True
@@ -194,6 +226,8 @@ class _SheetReader:
         text = self._take_text()
         if not self._in_phonetic:
             self._inline.append(text)
+            if text:
+                self._runs.append(read_run(unescape(text), self._look))
 
     def _end_formula(self) -> None:
         attributes = self._formula_attributes
@@ -207,7 +241,12 @@ class _SheetReader:
 
     def _end_cell(self) -> None:
         style = int(self._cell.get("s", "0"))
-        self._cells[self._column] = Cell(self._cell_value(), self._formula, style)
+        kind, runs = self._cell.get("t"), ()
+        if kind == "s" and self._value and self._rich:
+            runs = self._rich.get(int(self._value), ())
+        elif kind == "inlineStr":
+            runs = with_looks(self._runs)
+        self._cells[self._column] = Cell(self._cell_value(), self._formula, style, runs)
 
     def _cell_value(self) -> Value:
         """Valor según el tipo de la celda (ECMA-376, parte 1, 18.18.11)."""

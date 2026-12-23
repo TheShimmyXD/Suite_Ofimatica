@@ -23,7 +23,12 @@ _NOT_NEGATIVE, _POSITIVE, _NEGATIVE = Condition(">=", 0), Condition(">", 0), Con
 
 def format_value(value: float | str, code: str) -> str:
     """Un número o un texto con el formato code. Lanza FormatError donde Excel da #VALUE!."""
-    text, _ = write_value(value, parse_format(code))
+    return plain_text_of(value, parse_format(code))
+
+
+def plain_text_of(value: float | str, parsed: FormatCode) -> str:
+    """Igual, con el formato ya leído."""
+    text, _ = write_value(value, parsed)
     return _RX_FILL.sub("", text)
 
 

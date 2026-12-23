@@ -30,6 +30,7 @@ FEATURES = {
     "drawings": ("xl/drawings/drawing1.xml", b"<xdr:grpSp>"),
     "structure": ("xl/worksheets/sheet3.xml", b'<tableParts count="3">'),
     "table": ("xl/tables/table1.xml", b"<calculatedColumnFormula>"),
+    "reading": ("xl/sharedStrings.xml", b"<r><rPr><b/>"),
 }
 
 

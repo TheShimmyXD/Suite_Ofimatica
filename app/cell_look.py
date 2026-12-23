@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 
 from domain.formats.gallery import format_name
 from domain.sheets.cell_text import format_code
+from domain.sheets.cells import TextRun
 from domain.sheets.colors import Palette, mix
 from domain.sheets.display import indent_pixels
 from domain.sheets.fonts import DEFAULT_FAMILY, DEFAULT_SIZE, FontMeasure, measure
@@ -73,6 +75,44 @@ class StyleView:
     # Para los botones: la letra en puntos y el nombre del formato de número.
     points: float
     number_format: str
+
+
+@dataclass(frozen=True, slots=True)
+class RunView:
+    """Un tramo de un texto con varios formatos. script es superscript, subscript o None."""
+
+    text: str
+    family: str
+    size: float
+    line: int
+    bold: bool
+    italic: bool
+    strike: bool
+    underline: str | None
+    color: str | None
+    script: str | None
+
+
+def run_views(runs: Sequence[TextRun], style: CellStyle, palette: Palette) -> list[RunView]:
+    """Los tramos como se pintan. Lo que un tramo no dice lo pone la letra de la celda."""
+    return [_run(run, style.font, palette) for run in runs]
+
+
+def _run(run: TextRun, cell: Font, palette: Palette) -> RunView:
+    own = run.font or cell
+    font = replace(own, name=own.name or cell.name, size=own.size or cell.size)
+    return RunView(
+        text=run.text,
+        family=font.name or DEFAULT_FAMILY,
+        size=_points(font) * _PIXELS_PER_POINT,
+        line=measure(font).line,
+        bold=font.bold,
+        italic=font.italic,
+        strike=font.strike,
+        underline=font.underline,
+        color=palette.css(font.color),
+        script=run.script,
+    )
 
 
 def style_views(info: WorkbookInfo) -> list[StyleView]:

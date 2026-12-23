@@ -182,7 +182,7 @@ def _font_xml(base: Element, old: Font, new: Font) -> bytes:
     if old.size != new.size:
         put("sz", None if new.size is None else f' val="{new.size:g}"')
     if old.color != new.color:
-        put("color", None if new.color is None else _color(new.color))
+        put("color", None if new.color is None else color_attributes(new.color))
     if old.name != new.name:
         put("name", None if new.name is None else f" val={quoteattr(new.name)}")
         # Con ellos, Excel seguiría usando la letra del tema.
@@ -195,7 +195,7 @@ def _fill_xml(p: str, fill: Fill) -> bytes:
     if fill.gradient is not None:
         raise PackageError("no se puede agregar un relleno degradado")
     colors = "".join(
-        f"<{p}{name}{_color(color)}/>"
+        f"<{p}{name}{color_attributes(color)}/>"
         for name, color in (("fgColor", fill.foreground), ("bgColor", fill.background))
         if color is not None
     )
@@ -216,11 +216,11 @@ def _border_xml(base: Element, old: Border, new: Border) -> bytes:
 def _side(p: str, name: str, side: Side) -> bytes:
     if side.style is None:
         return f"<{p}{name}/>".encode()
-    color = "" if side.color is None else f"<{p}color{_color(side.color)}/>"
+    color = "" if side.color is None else f"<{p}color{color_attributes(side.color)}/>"
     return f'<{p}{name} style="{side.style}">{color}</{p}{name}>'.encode()
 
 
-def _color(color: Color) -> str:
+def color_attributes(color: Color) -> str:
     tint = f' tint="{color.tint!r}"' if color.tint else ""
     value = "1" if color.kind is ColorKind.AUTO else color.value
     return f' {color.kind.value}="{value}"{tint}'

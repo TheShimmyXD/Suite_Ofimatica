@@ -7,10 +7,11 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from app.book_content import BookContent, has_same_content, row_height
+from app.book_content import BookContent, has_same_content, has_same_value, row_height
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
 from domain.sheets.cells import Cell, Formula, Sheet, Value
+from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
 from domain.sheets.editing import EditError
 from domain.sheets.formatting import FormatChange
@@ -34,7 +35,7 @@ from services.ooxml.recalculation import (
 )
 from services.ooxml.sheet_writer import patch_sheet
 from services.ooxml.styles_writer import add_cell_formats
-from services.ooxml.workbook_reader import styles_part
+from services.ooxml.workbook_reader import read_defined_names, styles_part
 
 __all__ = ["EditError", "OpenWorkbook", "WorkbookFileError", "copy_workbook", "open_workbook"]
 
@@ -69,6 +70,10 @@ class OpenWorkbook:
     def part(self, name: str) -> bytes | None:
         """El contenido de una parte del archivo, como está guardada."""
         return self._content.part(name)
+
+    def names(self) -> list[DefinedName]:
+        """Los nombres definidos en el libro, como están en su paquete."""
+        return read_defined_names(self._content.package)
 
     def set_cell(self, index: int, row: int, column: int, content: Value | Formula) -> None:
         """Edita una celda en memoria; EditError si no se puede. None borra su contenido."""
@@ -210,7 +215,7 @@ class OpenWorkbook:
             merged = sheet.merged if index in self._content.saved_merged else None
             data = patch_sheet(part.data, cells, heights, self._results(index), restyled, merged)
             package.parts[name] = replace(part, data=data)
-            edited |= bool(cells)
+            edited |= any(not has_same_value(saved[spot], cells[spot]) for spot in cells)
             moved |= any(_has_formula(saved[spot]) != _has_formula(cells[spot]) for spot in cells)
         if self._content.unsaved_styles and (name := styles_part(package)):
             part = package.parts[name]
