@@ -152,6 +152,9 @@ LOOKS = (
     Look(0, (('<numFmt numFmtId="170" formatCode="0.0"/>', False),
              ('<numFmt numFmtId="171" formatCode="0.000"/>' + _PINK, False))),
     Look(1, ((_border(top="medium", bottom="thick"), False),)),
+    # Una regla que solo trae la trama, o solo su color, sobre una celda ya rellena.
+    Look(1, ((_fill("", fgColor=RED), False),)), Look(1, ((_fill("lightGray"), False),)),
+    Look(1, ((_fill("lightGray", fgColor=RED), False),)),
 )  # fmt: skip
 
 SIGNED = (-5, -2, 0, 3, 10, 1, "x", None, "=TRUE", -10)

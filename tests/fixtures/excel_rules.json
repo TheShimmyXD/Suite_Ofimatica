@@ -381,6 +381,38 @@
 "top": null,
 "underline": 2
 },
+"H12": {
+"bold": true,
+"bottom": [
+1,
+-4138,
+10498160.0
+],
+"color": 0.0,
+"fill": 5296274.0,
+"ink": 255,
+"italic": false,
+"left": [
+1,
+-4138,
+10498160.0
+],
+"number": "General",
+"pattern": 1,
+"right": [
+1,
+-4138,
+10498160.0
+],
+"strike": false,
+"text": "1,25",
+"top": [
+1,
+-4138,
+10498160.0
+],
+"underline": -4142
+},
 "H2": {
 "bold": true,
 "bottom": [
@@ -501,6 +533,38 @@
 ],
 "underline": -4142
 },
+"J12": {
+"bold": true,
+"bottom": [
+1,
+-4138,
+10498160.0
+],
+"color": 0.0,
+"fill": 5296274.0,
+"ink": 0,
+"italic": false,
+"left": [
+1,
+-4138,
+10498160.0
+],
+"number": "General",
+"pattern": -4124,
+"right": [
+1,
+-4138,
+10498160.0
+],
+"strike": false,
+"text": "1,25",
+"top": [
+1,
+-4138,
+10498160.0
+],
+"underline": -4142
+},
 "J2": {
 "bold": false,
 "bottom": null,
@@ -594,6 +658,38 @@
 1,
 2,
 12611584.0
+],
+"underline": -4142
+},
+"L12": {
+"bold": true,
+"bottom": [
+1,
+-4138,
+10498160.0
+],
+"color": 0.0,
+"fill": 5296274.0,
+"ink": 255,
+"italic": false,
+"left": [
+1,
+-4138,
+10498160.0
+],
+"number": "General",
+"pattern": -4124,
+"right": [
+1,
+-4138,
+10498160.0
+],
+"strike": false,
+"text": "1,25",
+"top": [
+1,
+-4138,
+10498160.0
 ],
 "underline": -4142
 },

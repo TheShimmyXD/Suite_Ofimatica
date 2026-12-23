@@ -42,6 +42,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   para cambiar de hoja.
 - Pestañas como en Excel: doble clic para el nombre, arrastrar para el orden, y con clic derecho
   duplicar, ocultar, mostrar y color. Las fórmulas y los nombres del libro quedan al día, y se deshace.
+- Formato condicional a la vista y al día tras cada cambio: comparaciones, fórmulas, valores repetidos y
+  barras de datos. Lo que no se muestra se conserva, y un aviso lo dice.
 
 ### Cambiado
 - Al escribir una fórmula, las flechas señalan o dejan lo escrito, como en Excel; para mover el cursor
