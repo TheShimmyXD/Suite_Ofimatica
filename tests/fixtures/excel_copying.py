@@ -15,10 +15,13 @@ El banco (excel_copying.json) lo escribe Agente_Suite_Ofimatica/juez/copiar.py.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict
 
+from domain.sheets.cells import Sheet
 from domain.sheets.editing import own_formula
 from domain.sheets.references import column_letters
+from domain.sheets.styles import CellStyle
 from paths import ROOT
 from services.ooxml.package import Package
 from services.ooxml.sheet_reader import read_sheet
@@ -84,6 +87,15 @@ _DOUBTS = [
     "A1:A5 filtra >25 ;; A1:B5 x J20", "A1:A5 filtra >25 ;; A1:B5 > J20 > formulas", "A1:A5 filtra >25 ;; J1:J5 = 7",
     "J2 = =SUM(A:A) ;; J2 > L5 > trasponer", "J2 = =A2+$A2+A$2 ;; J2 > L5 > trasponer", "J2 = =SUM(A2:$A$5) ;; J2 > L5 > trasponer", "J2 = =SUM($A2:$A5) ;; A2:J5 > L5 > trasponer", "J2 = =SUM(H1:J1) ;; H2:J5 > L5 > trasponer",
 ]  # fmt: skip
+# Tamaños, combinadas a medias y filas ocultas, medidos al programar el pegado.
+_PLACES = [
+    "A1:A5 filtra >25 ;; A10:A13 > J20", "A1:A5 filtra >25 ;; A1:A13 > J20", "A1:A5 filtra >25 ;; A10:B10 > J1:K5",
+    "A1:A5 filtra >25 ;; A10:A11 > J1:J4", "G2:H3 > A2 > valores", "G2:H3 > A2 > formulas", "G2:H3 > A2 > formatos",
+    "A2:B3 > F2", "A2:C4 > F1", "A2:B3 > F2 > valores", "A2:B3 > F2 > formatos", "A2:C4 > F1 > valores", "A2:A3 > G2",
+    "G2:H3 > J10:J11", "A2:B2 > G2 > valores", "J20:K21 > G2 > valores", "A2:A5 > J30:J31", "D10 > A2 > valores", "D10 > A2 > formulas",
+    "G30 = 5 ;; 2:2 > 30:30", "2:2 > 30:30 > valores", "G30 = 5 ;; 2:2 > 30:30 > formatos", "G:G > J:J", "G2:H2 > J10", "F2:G3 > J10",
+    "G2:H2 > J10 > valores", "J11 = 5 ;; F1:G2 > J10", "A2:B3 > A20:D20", "G2:H2 > J10 > trasponer", "F1:G3 > J10 > trasponer",
+]  # fmt: skip
 _TABLE = [
     "D4 > H4", "D4 > H10", "D4:D7 > H4", "C4:D5 > H4", "D4 rellena D4:F4", "C10 rellena C10:D10", "C5 > C6", "J1:J2 > C5", "D4 > Hoja2!D4", "B3 > J3", "B3:D8 > J3",
     "C8 > J3", "C5 x J5", "J5 x C5", "D5 x J5", "C4:C7 x J4", "B3:D8 x J3", "B4:D4 x J4", "B3 x J3", "Hoja2!A1:A5 rellena Hoja2!A1:B5", "Hoja2!A1 > Hoja2!B1",
@@ -98,7 +110,7 @@ _OTHERS = {
     ]
 }
 BOOKS: dict[str, list[str]] = {
-    "copying": [*_COPIES, *_SPECIAL, *_CUTS, *_ARRAYS, *_FILLS, *_DOUBTS],
+    "copying": [*_COPIES, *_SPECIAL, *_CUTS, *_ARRAYS, *_FILLS, *_DOUBTS, *_PLACES],
     "table": _TABLE,
     **_OTHERS,
 }
@@ -189,29 +201,33 @@ def seed_of(name: str) -> tuple[str, list[object]]:
 def copying_summary(package: Package) -> dict[str, str]:
     """El libro como sheets_summary, con el aspecto entero de cada celda en vez de su negrita."""
     info = read_workbook_info(package)
-    strings, _ = read_shared_strings(package)
-    plain = flat_look(asdict(info.styles[0]))
+    strings, rich = read_shared_strings(package)
     found = {}
     own = {}
     for item in info.sheets:
-        sheet = read_sheet(package.parts[item.part].data, strings)
+        sheet = read_sheet(package.parts[item.part].data, strings, rich)
         for row, cells in sorted(sheet.rows.items()):
-            for column, cell in sorted(cells.items()):
-                formula = own_formula(sheet, row, column)
-                look = flat_look(asdict(info.styles[cell.style]))
-                items = _short({k: v for k, v in look.items() if v != plain.get(k)})
-                area = f" {{{formula.area}}}" if formula and formula.area else ""
-                text = f"={formula.text}{area}" if formula else shown(cell.value)
-                runs = f" ({len(cell.runs)} tramos)" if cell.runs else ""
-                own[f"{item.name} {column_letters(column)}{row}"] = (
-                    f"{text}{runs} [{' '.join(items)}]"
-                )
+            for column in sorted(cells):
+                key = f"{item.name} {column_letters(column)}{row}"
+                own[key] = cell_summary(sheet, row, column, info.styles)
     spots = {f"{item.name} " for item in info.sheets}
     for key, text in sheets_summary(package).items():
         place = next((key.removeprefix(name) for name in spots if key.startswith(name)), "")
         if not (place[:1].isupper() and place[-1:].isdigit()):
             found[key] = text
     return found | own
+
+
+def cell_summary(sheet: Sheet, row: int, column: int, styles: Sequence[CellStyle]) -> str:
+    """Lo que tiene una celda guardada, sus tramos y en qué se aparta del estilo normal."""
+    cell, plain = sheet.rows[row][column], flat_look(asdict(styles[0]))
+    formula = own_formula(sheet, row, column)
+    look = flat_look(asdict(styles[cell.style]))
+    items = _short({k: v for k, v in look.items() if v != plain.get(k)})
+    area = f" {{{formula.area}}}" if formula and formula.area else ""
+    text = f"={formula.text}{area}" if formula else shown(cell.value)
+    runs = f" ({len(cell.runs)} tramos)" if cell.runs else ""
+    return f"{text}{runs} [{' '.join(items)}]"
 
 
 def _short(look: dict[str, object]) -> list[str]:

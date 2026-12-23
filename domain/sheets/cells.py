@@ -172,8 +172,10 @@ class Sheet:
     def style_at(self, row: int, column: int) -> int:
         """Estilo con que se ve una posición: el de la celda, el de su fila o el de su columna."""
         cell = self.cell(row, column)
-        if cell is not None:
-            return cell.style
+        return self.band_style(row, column) if cell is None else cell.style
+
+    def band_style(self, row: int, column: int) -> int:
+        """El estilo que su fila o su columna le da a una posición sin celda guardada."""
         row_format = self.row_formats.get(row)
         if row_format is not None and row_format.style is not None:
             return row_format.style

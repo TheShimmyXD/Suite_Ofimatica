@@ -113,14 +113,33 @@ def _first_of_group(sheet: Sheet, group: int | None) -> tuple[int, int] | None:
     return None
 
 
-def own_formula(sheet: Sheet, row: int, column: int) -> Formula | None:
-    """La fórmula de una celda con su propio texto, también si es de un grupo compartido."""
+def group_firsts(sheet: Sheet) -> dict[int | None, tuple[int, int]]:
+    """Por grupo compartido, la celda que guarda su texto."""
+    return {
+        cell.formula.group: (row, column)
+        for row, cells in sheet.rows.items()
+        for column, cell in cells.items()
+        if cell.formula and cell.formula.kind is FormulaKind.SHARED and cell.formula.text
+    }
+
+
+def own_formula(
+    sheet: Sheet,
+    row: int,
+    column: int,
+    firsts: dict[int | None, tuple[int, int]] | None = None,
+) -> Formula | None:
+    """
+    La fórmula de una celda con su propio texto, también si es de un grupo compartido. firsts
+    son los de group_firsts, si ya se tienen: buscarlos recorre la hoja.
+    """
     cell = sheet.cell(row, column)
     if cell is None or cell.formula is None or cell.formula.kind is not FormulaKind.SHARED:
         return cell.formula if cell else None
     if cell.formula.text:
         return Formula(cell.formula.text)
-    first = _first_of_group(sheet, cell.formula.group)
+    group = cell.formula.group
+    first = _first_of_group(sheet, group) if firsts is None else firsts.get(group)
     if first is None:
         return None
     text = sheet.rows[first[0]][first[1]].formula.text
