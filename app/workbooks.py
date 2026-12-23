@@ -11,6 +11,7 @@ from app.book_content import BookContent, has_same_content, has_same_value, row_
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
 from app.conditional import Met, RuleBook
+from app.pasting import Paste, filtered_areas, paste_cells
 from domain.sheets.cells import Cell, Formula, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
@@ -135,6 +136,14 @@ class OpenWorkbook:
     def merge_cells(self, index: int, area: Area, kind: Merge) -> Change:
         """Combina o separa un rango. EditError si no se puede."""
         return merge_cells(self._content, index, area, kind)
+
+    def paste_cells(self, index: int, target: Area, paste: Paste) -> Change:
+        """Pega en el área elegida lo copiado de una hoja del libro. EditError si no se puede."""
+        return paste_cells(self._content, index, target, paste)
+
+    def filtered_areas(self, index: int) -> list[Area]:
+        """Los rangos de una hoja con un filtro que esconde alguna fila."""
+        return filtered_areas(self._content, index)
 
     def put_back(self, index: int, snapshot: Snapshot) -> None:
         """Deja esas celdas y esas filas tal cual, para deshacer o rehacer. None quita la celda."""

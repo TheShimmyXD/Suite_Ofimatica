@@ -6,13 +6,11 @@ from dataclasses import dataclass
 from functools import cache
 
 from app.workbooks import OpenWorkbook
-from domain.formulas.areas import areas_in
 from domain.formulas.auto_sum import AutoSum, Total, auto_sum
 from domain.formulas.function_help import FUNCTION_HELPS
 from domain.sheets.entry import formula_text
 from domain.sheets.references import Area
 from services.formulas.engine import SupportCheck
-from services.ooxml.workbook_reader import FILTER_NAME
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +94,7 @@ def helps_of(book: OpenWorkbook) -> HelpsView:
 
 def auto_sum_of(book: OpenWorkbook, index: int, area: Area, active: tuple[int, int]) -> AutoSum:
     """Lo que hace Alt+= con esa área elegida."""
-    return auto_sum(book.sheet(index), area, active, _filtered_areas(book, index))
+    return auto_sum(book.sheet(index), area, active, book.filtered_areas(index))
 
 
 def sum_draft(total: Total) -> SumDraft:
@@ -105,17 +103,3 @@ def sum_draft(total: Total) -> SumDraft:
     start = end - len(";".join(map(str, total.areas)))
     pointed = total.areas[0] if len(total.areas) == 1 else None
     return SumDraft(total.row, total.column, text, start, end, pointed)
-
-
-def _filtered_areas(book: OpenWorkbook, index: int) -> list[Area]:
-    """Los rangos con filtro que esconden alguna fila: los de la hoja y los de sus tablas."""
-    sheet = book.sheet(index)
-    found = [table.body for table in sheet.tables]
-    for name in book.names():
-        if name.name == FILTER_NAME and name.sheet == index:
-            found += [area for _, area in areas_in(name.text)]
-    return [
-        area
-        for area in found
-        if any(sheet.is_row_hidden(row) for row in range(area.top, area.bottom + 1))
-    ]

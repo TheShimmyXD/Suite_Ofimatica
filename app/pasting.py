@@ -1,0 +1,119 @@
+"""Pega en una hoja lo copiado de otra parte del libro, como un cambio que se puede deshacer."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+from app.book_content import BookContent, independent
+from domain.formulas.areas import areas_in
+from domain.sheets.cells import Cell, Sheet
+from domain.sheets.editing import EditError
+from domain.sheets.history import Change
+from domain.sheets.pasting import Copied, PasteKind, planned_paste
+from domain.sheets.references import Area
+from domain.sheets.row_height import border_pixels
+from services.ooxml.workbook_reader import FILTER_NAME, read_defined_names
+
+
+@dataclass(frozen=True, slots=True)
+class Paste:
+    """De dónde se copia (source, en la hoja sheet) y cómo se pega. turns es trasponer."""
+
+    sheet: int
+    source: Area
+    kind: PasteKind = PasteKind.ALL
+    turns: bool = False
+
+
+def paste_cells(content: BookContent, index: int, target: Area, paste: Paste) -> Change:
+    """
+    Pega en el área elegida de una hoja, todo o nada. EditError si Excel no lo deja o si la
+    suite todavía no puede.
+    """
+    content.check_has_cells(index)
+    content.check_has_cells(paste.sheet)
+    sheet, source, kind = content.sheet(index), content.sheet(paste.sheet), paste.kind
+    copied = Copied(source, paste.source, bool(filtered_areas(content, paste.sheet)))
+    plan = planned_paste(
+        copied,
+        sheet,
+        target,
+        kind,
+        turns=paste.turns,
+        is_filtered=bool(filtered_areas(content, index)),
+    )
+    old_merged, styles = tuple(sheet.merged), content.info.styles
+    rows = {row + step for row, _ in plan.cells for step in (-1, 0, 1)} - {0}
+    borders = {row: border_pixels(sheet, row, styles) for row in rows} if kind.has_formats else {}
+    before = {spot: independent(sheet, *spot) for spot in plan.cells}
+    if kind is not PasteKind.FORMATS:
+        # Sin combinadas mientras se escribe: dentro de una no se puede.
+        content.set_merged(index, [])
+        try:
+            content.write_cells(index, {s: _written(cell) for s, cell in plan.cells.items()})
+        except EditError:
+            content.set_merged(index, old_merged)
+            raise
+    _finish(content, index, sheet, plan.cells)
+    content.set_merged(index, plan.merged)
+    before = {spot: old for spot, old in before.items() if old != independent(sheet, *spot)}
+    after = {spot: independent(sheet, *spot) for spot in before}
+    fitted = {spot[0] for spot, old in before.items() if _changes_font(content, sheet, spot, old)}
+    if kind is not PasteKind.FORMATS:
+        fitted |= {*content.fitting_rows(sheet, before)}
+    heights = content.refit(index, sorted(fitted))
+    borders = {row: pixels for row, pixels in borders.items() if row not in heights}
+    heights = {**heights, **content.shift_rows(index, borders)}
+    made = content.made(index, before, after, heights)
+    return replace(
+        made,
+        before=replace(made.before, merged=old_merged),
+        after=replace(made.after, merged=tuple(plan.merged)),
+        area=plan.area,
+    )
+
+
+def filtered_areas(content: BookContent, index: int) -> list[Area]:
+    """Los rangos con filtro que esconden alguna fila: los de la hoja y los de sus tablas."""
+    sheet = content.sheet(index)
+    found = [table.body for table in sheet.tables]
+    for name in read_defined_names(content.package):
+        if name.name == FILTER_NAME and name.sheet == index:
+            found += [area for _, area in areas_in(name.text)]
+    return [
+        area
+        for area in found
+        if any(sheet.is_row_hidden(row) for row in range(area.top, area.bottom + 1))
+    ]
+
+
+def _changes_font(
+    content: BookContent, sheet: Sheet, spot: tuple[int, int], old: Cell | None
+) -> bool:
+    """Si la celda, que era old, cambió de letra o de ajuste de texto: su fila se mide otra vez."""
+    was = content.info.styles[old.style if old else sheet.band_style(*spot)]
+    now = content.info.styles[sheet.style_at(*spot)]
+    return (was.font, was.alignment.wrap) != (now.font, now.alignment.wrap)
+
+
+def _written(cell: Cell | None) -> tuple:
+    """Lo que se escribe en una celda y con qué estilo; None conserva el que tenía."""
+    if cell is None:
+        return None, None
+    return cell.formula or cell.value, cell.style
+
+
+def _finish(content: BookContent, index: int, sheet: Sheet, cells: dict) -> None:
+    """
+    Pone lo que escribir una celda no pone: los tramos de un texto, el estilo sin tocar la
+    fórmula, y quita las que quedan vacías.
+    """
+    for (row, column), cell in cells.items():
+        old = sheet.cell(row, column)
+        if cell is None:
+            sheet.rows.get(row, {}).pop(column, None)
+        else:
+            sheet.rows.setdefault(row, {})[column] = replace(
+                old or Cell(), style=cell.style, runs=cell.runs
+            )
+        content.track(index, {(row, column): old})

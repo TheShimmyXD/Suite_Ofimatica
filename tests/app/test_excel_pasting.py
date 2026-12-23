@@ -7,10 +7,12 @@ import re
 
 import pytest
 
+from app.pasting import Paste
 from app.workbooks import OpenWorkbook, open_workbook
 from domain.sheets.cells import Cell, RowFormat, Sheet
 from domain.sheets.editing import EditError
-from domain.sheets.pasting import Copied, PasteKind, planned_paste
+from domain.sheets.history import Change
+from domain.sheets.pasting import PasteKind
 from domain.sheets.references import column_letters, parse_cell
 from paths import FIXTURES_DIR
 from tests.fixtures.excel_copying import BANK, BOOKS, cell_summary
@@ -60,7 +62,9 @@ def summary(book: OpenWorkbook, sheet: Sheet, name: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize(("name", "case"), cases())
-def test_pasted_cells_are_as_in_excel(name: str, case: str) -> None:
+def test_pasted_cells_are_as_in_excel(
+    name: str, case: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     if case in DIFFERENT:
         pytest.skip(DIFFERENT[case])
     book, banked = open_workbook(FIXTURES_DIR / f"{name}.xlsx"), BANKED[name][case]
@@ -82,34 +86,28 @@ def test_pasted_cells_are_as_in_excel(name: str, case: str) -> None:
     (from_name, source), (to_name, target) = place(source_text), place(target_text)
     words = (more or "todo").split()
     kind = KINDS.get(words[0], PasteKind.ALL)
-    copied = Copied(sheets[from_name], source, bool(hidden) and from_name == "Hoja1")
+    index = [*sheets].index(to_name)
     sheet = sheets[to_name]
+    asked = Paste([*sheets].index(from_name), source, kind, "trasponer" in words)
+    monkeypatch.setattr(
+        "app.pasting.filtered_areas", lambda _, i: [source] if hidden and i == 0 else []
+    )
 
-    def paste() -> None:
-        plan = planned_paste(
-            copied,
-            sheet,
-            target,
-            kind,
-            turns="trasponer" in words,
-            is_filtered=bool(hidden) and to_name == "Hoja1",
-        )
-        for (row, column), cell in plan.cells.items():
-            if cell is None:
-                sheet.rows.get(row, {}).pop(column, None)
-            else:
-                sheet.rows.setdefault(row, {})[column] = cell
-        sheet.merged = plan.merged
+    def paste() -> Change:
+        plan = book.paste_cells(index, target, asked)
         whole = {f"A{plan.area.top}:XFD{plan.area.bottom}", str(plan.area)}
         letters = column_letters(plan.area.left), column_letters(plan.area.right)
         lines = {f"{plan.area.top}:{plan.area.bottom}", ":".join(letters)}
         assert banked["elegido"].partition("!")[2] in whole | lines
+        return plan
 
+    untouched = summary(book, sheet, to_name)
     if "error" in banked:
         with pytest.raises(EditError):
             paste()
+        assert summary(book, sheet, to_name) == untouched
         return
-    paste()
+    change = paste()
     wanted = dict(before[to_name])
     for key, text in banked.items():
         found = RX_CELL.fullmatch(key)
@@ -118,4 +116,9 @@ def test_pasted_cells_are_as_in_excel(name: str, case: str) -> None:
         elif found and found[1] == to_name:
             wanted[key] = text and as_saved(text)
     wanted = {key: text for key, text in wanted.items() if text is not None}
-    assert summary(book, sheet, to_name) == wanted
+    pasted = summary(book, sheet, to_name)
+    assert pasted == wanted
+    book.put_back(index, change.before)
+    assert summary(book, sheet, to_name) == untouched
+    book.put_back(index, change.after)
+    assert summary(book, sheet, to_name) == pasted
