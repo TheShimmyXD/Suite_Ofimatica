@@ -2,11 +2,13 @@ import { message, open as askForFile } from "@tauri-apps/plugin-dialog";
 import { useEffect, useEffectEvent } from "react";
 import "./App.css";
 import { FormulaBar } from "./features/workbook/FormulaBar";
+import { FormatRibbon } from "./features/workbook/FormatRibbon";
 import { SheetGrid } from "./features/workbook/SheetGrid";
 import { SheetTabs } from "./features/workbook/SheetTabs";
 import { Toolbar } from "./features/workbook/Toolbar";
 import { useCellEditing } from "./features/workbook/useCellEditing";
 import { useCloseGuard } from "./features/workbook/useCloseGuard";
+import { useFormatting } from "./features/workbook/useFormatting";
 import { useWorkbook } from "./features/workbook/useWorkbook";
 import { useTheme } from "./shared/theme/useTheme";
 
@@ -18,6 +20,7 @@ export default function App() {
   const workbook = useWorkbook();
   const { ready, book, sheet, styles, state, error } = workbook;
   const editing = useCellEditing(workbook);
+  const formatting = useFormatting(workbook, editing);
 
   /** Si se puede dejar el libro: no hay cambios, o el autor dijo qué hacer con ellos. */
   const mayLeave = async (): Promise<boolean> => {
@@ -58,7 +61,7 @@ export default function App() {
       void editing.redo();
     } else if (key === "z") {
       void editing.undo();
-    } else {
+    } else if (event.shiftKey || !formatting.shortcut(key)) {
       return;
     }
     event.preventDefault();
@@ -83,6 +86,7 @@ export default function App() {
         onRedo={() => void editing.redo()}
         onToggleTheme={toggleTheme}
       />
+      {sheet && <FormatRibbon formatting={formatting} />}
       {sheet && <FormulaBar editing={editing} />}
       {error !== null && (
         <p className="error" role="alert">

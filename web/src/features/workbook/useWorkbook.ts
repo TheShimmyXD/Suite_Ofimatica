@@ -7,6 +7,7 @@ import type {
   CellEntry,
   Edited,
   EditState,
+  FormatChoices,
   SheetLayout,
   StyleView,
 } from "../../api/types";
@@ -36,6 +37,7 @@ export function useWorkbook() {
   const [book, setBook] = useState<BookView | null>(null);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [styles, setStyles] = useState<StyleView[]>([]);
+  const [choices, setChoices] = useState<FormatChoices | null>(null);
   const [state, setState] = useState(UNTOUCHED);
   // Sube con cada cambio del libro: lo que muestra la barra se vuelve a pedir.
   const [revision, setRevision] = useState(0);
@@ -89,11 +91,13 @@ export function useWorkbook() {
     async (api: ApiSession, opened: BookView) => {
       const first = opened.tabs.find((tab) => tab.has_cells);
       const pictures = picturesOf(api);
-      const [next, looks] = await Promise.all([
+      const [next, looks, offered] = await Promise.all([
         first ? loadSheet(api, first.index, pictures) : null,
         workbookApi.styles(api),
+        workbookApi.formatChoices(api),
       ]);
       setBook(opened);
+      setChoices(offered);
       showState(opened.state);
       showStyles(looks);
       showSheet(next);
@@ -220,6 +224,7 @@ export function useWorkbook() {
     book,
     sheet,
     styles,
+    choices,
     state,
     revision,
     error,

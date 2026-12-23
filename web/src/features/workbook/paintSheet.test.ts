@@ -26,6 +26,8 @@ const PLAIN: StyleView = {
   wrap: false,
   shrink: false,
   indent: 0,
+  points: 11,
+  number_format: "General",
 };
 const LAYOUT: SheetLayout = {
   rows: 10,

@@ -4,8 +4,9 @@ Suite de ofimática de escritorio propia. Empieza por las hojas de cálculo de E
 editar y guardar un libro sin dañar lo que no se editó. Después, Word y PowerPoint.
 
 Estado: la ventana abre un libro, lo muestra como Excel (formatos, combinadas, paneles fijos, imágenes
-y formas), recalcula sus fórmulas y permite editarlo, deshacer y guardar. Los resultados recalculados
-quedan en el archivo. Todavía no muestra gráficos ni formato condicional.
+y formas), recalcula sus fórmulas y permite editarlo, deshacer y guardar. Los botones de formato
+cambian letra, colores, bordes, alineación, número y combinadas. Los resultados recalculados quedan
+en el archivo. Todavía no muestra gráficos ni formato condicional.
 
 ## Requisitos
 

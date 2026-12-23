@@ -41,10 +41,11 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(workbookApi, "current").mockResolvedValue({ book: null, requested: null });
   vi.spyOn(workbookApi, "styles").mockResolvedValue([]);
+  vi.spyOn(workbookApi, "formatChoices").mockResolvedValue({ numbers: [], colors: [] });
   vi.spyOn(workbookApi, "layout").mockResolvedValue(LAYOUT);
   vi.spyOn(workbookApi, "cells").mockResolvedValue([]);
   vi.spyOn(workbookApi, "recalculate").mockResolvedValue([]);
-  vi.spyOn(workbookApi, "entry").mockResolvedValue({ text: "", note: null });
+  vi.spyOn(workbookApi, "entry").mockResolvedValue({ text: "", style: 0, note: null });
 });
 
 describe("App", () => {

@@ -9,6 +9,9 @@ import type {
   CurrentBook,
   Edited,
   EditState,
+  FormatChange,
+  FormatChoices,
+  MergeKind,
   SheetLayout,
   Spot,
   StyleView,
@@ -71,6 +74,7 @@ export const workbookApi = {
     (await request<{ sheets: number[] }>(session, "/recalculate", {})).sheets,
   styles: async (session: ApiSession) =>
     (await request<{ styles: StyleView[] }>(session, "/styles")).styles,
+  formatChoices: (session: ApiSession) => request<FormatChoices>(session, "/format-choices"),
   layout: (session: ApiSession, sheet: number) => request<SheetLayout>(session, `/sheets/${sheet}`),
   image: async (session: ApiSession, part: string) =>
     (await send(session, `/images?part=${encodeURIComponent(part)}`)).blob(),
@@ -91,6 +95,19 @@ export const workbookApi = {
     request<Edited>(session, `/sheets/${sheet}/edit`, { row, column, text }),
   clear: (session: ApiSession, sheet: number, area: Area) =>
     request<Edited>(session, `/sheets/${sheet}/clear`, { area: rangeName(area) }),
+  format: (session: ApiSession, sheet: number, area: Area, change: FormatChange) =>
+    request<Edited>(session, `/sheets/${sheet}/format`, { ...change, area: rangeName(area) }),
+  /** El formato de la celda activa, con un decimal más o uno menos, en todo el rango. */
+  decimals: (session: ApiSession, sheet: number, area: Area, active: Spot, step: 1 | -1) => {
+    const cell = cellName(active.row, active.column);
+    return request<Edited>(session, `/sheets/${sheet}/decimals`, {
+      area: rangeName(area),
+      cell,
+      step,
+    });
+  },
+  merge: (session: ApiSession, sheet: number, area: Area, kind: MergeKind) =>
+    request<Edited>(session, `/sheets/${sheet}/merge`, { area: rangeName(area), kind }),
   undo: (session: ApiSession) => request<Edited>(session, "/undo", {}),
   redo: (session: ApiSession) => request<Edited>(session, "/redo", {}),
   save: (session: ApiSession) => request<EditState>(session, "/save", {}),

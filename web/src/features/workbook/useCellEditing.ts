@@ -277,6 +277,8 @@ export function useCellEditing(workbook: Workbook) {
     referred: draft?.pointed ? rangeOf(merged, draft.pointed.selection) : null,
     draft,
     text: draft?.text ?? entry?.text ?? "",
+    /** El estilo de la celda activa. Mientras llega el nuevo sigue el anterior: así no parpadea. */
+    style: entry?.style ?? 0,
     note: draft === null && entry?.of === wanted ? entry.note : null,
     begin,
     type,

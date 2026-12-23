@@ -58,9 +58,12 @@ export interface Edited {
   state: EditState;
 }
 
-/** Lo que muestra la barra de fórmulas. note dice por qué la suite no calcula la fórmula. */
+/** Lo que muestran la barra de fórmulas y los botones. */
 export interface CellEntry {
   text: string;
+  /** Posición en la lista de estilos. */
+  style: number;
+  /** Por qué la suite no calcula la fórmula. */
   note: string | null;
 }
 
@@ -188,6 +191,52 @@ export interface StyleView {
   wrap: boolean;
   shrink: boolean;
   indent: number;
+  /** El tamaño de la letra, en puntos. */
+  points: number;
+  /** Su nombre en la lista, o el formato escrito. */
+  number_format: string;
+}
+
+export interface BorderChange {
+  edges: ("left" | "right" | "top" | "bottom" | "inside_h" | "inside_v")[];
+  /** null los quita. */
+  line: "thin" | "medium" | "double" | null;
+}
+
+/** Lo que se cambia de un rango: lo que no va, queda como estaba. Los colores, en RRGGBB. */
+export interface FormatChange {
+  font?: string;
+  size?: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  /** También "auto". */
+  color?: string;
+  /** También "none". */
+  fill?: string;
+  horizontal?: "general" | "left" | "center" | "right";
+  vertical?: "top" | "center" | "bottom";
+  /** Cuántos pasos se suman o se quitan. */
+  indent?: number;
+  wrap?: boolean;
+  number_format?: string;
+  borders?: BorderChange;
+}
+
+/** center es un botón que se pulsa y se suelta. */
+export type MergeKind = "center" | "across" | "merge" | "split";
+
+export interface NumberChoice {
+  key: string;
+  name: string;
+  code: string;
+}
+
+/** Lo que ofrecen los botones. colors: por color del tema del libro, sus tonos. */
+export interface FormatChoices {
+  numbers: NumberChoice[];
+  colors: string[][];
 }
 
 export interface CellView {

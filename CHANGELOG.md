@@ -25,8 +25,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Los resultados recalculados y la fecha del libro quedan escritos al guardar, sin tocar las fórmulas.
 - Ventana que abre un libro y muestra sus hojas, en tema claro u oscuro: `main.py ventana`.
 - Imágenes, grupos, formas y cuadros de texto en su sitio, como en Excel (solo se ven).
+- Botones de formato en la ventana: letra, tamaño, colores, bordes, alineación, combinar, formato de
+  número y decimales, con los colores del tema de cada libro.
 
 ### Corregido
+- Los tonos claros y oscuros de un color del tema salen idénticos a los de Excel.
 - Guardar una hoja en la que solo cambió el alto de una fila ya no falla.
 - Excel ya no pierde los espacios de los extremos en el resultado de una fórmula.
 - `BUSCARV` y `BUSCARH` sin el último argumento encuentran el mismo valor que Excel cuando la tabla

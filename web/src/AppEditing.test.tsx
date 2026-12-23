@@ -92,11 +92,12 @@ beforeEach(() => {
   vi.spyOn(workbookApi, "current").mockResolvedValue({ book: BOOK, requested: null });
   vi.spyOn(workbookApi, "open").mockResolvedValue(BOOK);
   vi.spyOn(workbookApi, "styles").mockResolvedValue([]);
+  vi.spyOn(workbookApi, "formatChoices").mockResolvedValue({ numbers: [], colors: [] });
   vi.spyOn(workbookApi, "layout").mockResolvedValue(LAYOUT);
   vi.spyOn(workbookApi, "cells").mockResolvedValue([]);
   vi.spyOn(workbookApi, "recalculate").mockResolvedValue([]);
   vi.spyOn(workbookApi, "entry").mockImplementation((_session, _sheet, row, column) =>
-    Promise.resolve({ text: `=F${row}C${column}`, note: null }),
+    Promise.resolve({ text: `=F${row}C${column}`, style: 0, note: null }),
   );
   vi.spyOn(workbookApi, "edit").mockImplementation((_session, sheet, row, column) =>
     Promise.resolve(edited(sheet, row, column)),
