@@ -34,7 +34,8 @@ def test_window_opens_the_requested_book():
     assert client.get("/api/workbook").json() == {"book": None, "requested": str(BOOK)}
     opened = client.post("/api/workbook/open", json={"path": str(BOOK)}).json()
     assert opened["name"] == "cells.xlsx"
-    assert opened["tabs"] == [{"index": 0, "name": "Hoja1", "has_cells": True}]
+    tab = {"index": 0, "name": "Hoja1", "has_cells": True, "color": None}
+    assert (opened["tabs"], opened["hidden"]) == ([tab], [])
     assert client.get("/api/workbook").json() == {"book": opened, "requested": None}
 
 
@@ -211,5 +212,17 @@ def test_lines_and_sheets_come_and_go_by_http(client, tmp_path):
     removed = client.post(f"{sheet}/remove").json()
     assert [tab["name"] for tab in removed["book"]["tabs"]] == names
     assert client.post("/api/workbook/undo").json()["book"]["tabs"] == added["book"]["tabs"]
+    renamed = client.post(f"{sheet}/name", json={"name": "Otra"}).json()
+    assert renamed["book"]["tabs"][0]["name"] == "Otra"
+    copied = client.post(f"{sheet}/copy").json()
+    assert (copied["sheet"], copied["book"]["tabs"][1]["name"]) == (1, "Otra (2)")
+    moved = client.post(f"{sheet}/move", json={"before": 2}).json()
+    assert [tab["name"] for tab in moved["book"]["tabs"][:2]] == ["Otra (2)", "Otra"]
+    hidden = client.post(f"{sheet}/visible", json={"visible": False}).json()
+    assert [tab["name"] for tab in hidden["book"]["hidden"]] == ["Otra (2)"]
+    painted = client.post(f"{sheet}/tab-color", json={"color": "FF0000"}).json()
+    assert painted["book"]["hidden"][0]["color"] == "#ff0000"
+    refused = client.post(f"{sheet}/name", json={"name": "a/b"})
+    assert (refused.status_code, bool(refused.json()["detail"])) == (400, True)
     answer = client.post(f"{sheet}/lines", json={"first": 0, "count": 1})
     assert (answer.status_code, "no caben" in answer.json()["detail"]) == (400, True)

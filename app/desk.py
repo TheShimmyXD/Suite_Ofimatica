@@ -31,9 +31,14 @@ from app.structure import (
     StructureChange,
     add_sheet,
     change_lines,
+    copy_sheet,
     forget_old_books,
+    move_sheet,
+    paint_tab,
     remove_sheet,
+    rename_sheet,
     restore,
+    show_sheet,
     step_back,
     step_forward,
 )
@@ -279,6 +284,36 @@ class WorkbookDesk:
             self._sheet(index)
             return self._restructure(*remove_sheet(self._open_book(), index))
 
+    def rename_sheet(self, index: int, name: str) -> Edited:
+        with self._lock:
+            self._sheet(index)
+            return self._restructure(*rename_sheet(self._open_book(), index, name))
+
+    def move_sheet(self, index: int, before: int) -> Edited:
+        """Pone la hoja antes de la que está en before, o al final."""
+        with self._lock:
+            self._sheet(index)
+            book = self._open_book()
+            if not 0 <= before <= len(book.info.sheets):
+                raise DeskError("El libro no tiene esa hoja.")
+            return self._restructure(*move_sheet(book, index, before))
+
+    def copy_sheet(self, index: int) -> Edited:
+        with self._lock:
+            self._sheet(index)
+            return self._restructure(*copy_sheet(self._open_book(), index))
+
+    def show_sheet(self, index: int, visible: bool) -> Edited:
+        with self._lock:
+            self._sheet(index)
+            return self._restructure(*show_sheet(self._open_book(), index, visible))
+
+    def paint_tab(self, index: int, color: str | None) -> Edited:
+        """color va en RRGGBB; None lo quita."""
+        with self._lock:
+            self._sheet(index)
+            return self._restructure(*paint_tab(self._open_book(), index, color))
+
     def undo(self) -> Edited:
         with self._lock:
             book, history = self._open_book(), self._history
@@ -375,7 +410,9 @@ class WorkbookDesk:
         self._history.add(change)
         return self._edited(book, sheets, change)
 
-    def _restructure(self, book: OpenWorkbook, change: StructureChange) -> Edited:
+    def _restructure(self, book: OpenWorkbook, change: StructureChange | None) -> Edited:
+        if change is None:
+            return self._edited(book, [], None)
         self._book = book
         self._history.add(change)
         forget_old_books(self._history)
@@ -408,12 +445,16 @@ class WorkbookDesk:
         return EditState(book.has_changes, bool(history.done), bool(history.undone))
 
     def _view(self, book: OpenWorkbook) -> BookView:
-        tabs = [
-            SheetTab(index, sheet.name, sheet.has_cells)
-            for index, sheet in enumerate(book.info.sheets)
-            if sheet.visibility is Visibility.VISIBLE
-        ]
-        return BookView(book.path.name, str(book.path), tabs, self._state(book))
+        def tabs(visibility: Visibility) -> list[SheetTab]:
+            return [
+                SheetTab(index, sheet.name, sheet.has_cells, book.tab_color(index))
+                for index, sheet in enumerate(book.info.sheets)
+                if sheet.visibility is visibility
+            ]
+
+        # Las ocultas del todo solo se ven desde las macros: Excel tampoco las ofrece.
+        visible, hidden = tabs(Visibility.VISIBLE), tabs(Visibility.HIDDEN)
+        return BookView(book.path.name, str(book.path), visible, hidden, self._state(book))
 
     def _open_book(self) -> OpenWorkbook:
         if self._book is None:

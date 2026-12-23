@@ -1,4 +1,4 @@
-"""Inserta y borra filas, columnas y hojas del libro abierto, y vuelve atrás."""
+"""Cambia las filas, las columnas y las hojas del libro abierto, y vuelve atrás."""
 
 from __future__ import annotations
 
@@ -12,7 +12,9 @@ from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
 from domain.sheets.shifting import Shift
 from domain.sheets.workbook import Visibility
 from services.ooxml.package import Package, PackageError
+from services.ooxml.structure import sheet_changes
 from services.ooxml.structure.lines import shift_package
+from services.ooxml.structure.sheet_copy import duplicate
 from services.ooxml.structure.sheets import delete_sheet, insert_sheet
 
 # Cuántos libros anteriores se recuerdan: en el mayor de los medidos, cada uno ocupa hasta 10 MB.
@@ -65,6 +67,54 @@ def remove_sheet(book: OpenWorkbook, index: int) -> tuple[OpenWorkbook, Structur
     return _change(book, lambda package: delete_sheet(package, index), shown, index, None)
 
 
+def rename_sheet(
+    book: OpenWorkbook, index: int, name: str
+) -> tuple[OpenWorkbook, StructureChange | None]:
+    """El libro con otro nombre para esa hoja. EditError si Excel no lo acepta."""
+    if name == book.info.sheets[index].name:
+        return book, None
+    return _change_sheet(
+        book, lambda package: (sheet_changes.rename(package, index, name), index), index
+    )
+
+
+def move_sheet(
+    book: OpenWorkbook, index: int, before: int
+) -> tuple[OpenWorkbook, StructureChange | None]:
+    """El libro con esa hoja antes de la que está en before; al final si no hay ninguna."""
+    place = before - (before > index)
+    if place == index:
+        return book, None
+    return _change_sheet(
+        book, lambda package: (sheet_changes.move(package, index, place), place), index
+    )
+
+
+def copy_sheet(book: OpenWorkbook, index: int) -> tuple[OpenWorkbook, StructureChange]:
+    """El libro con una copia de esa hoja, que queda a la vista."""
+    return _change_sheet(book, lambda package: duplicate(package, index), index)
+
+
+def show_sheet(
+    book: OpenWorkbook, index: int, visible: bool
+) -> tuple[OpenWorkbook, StructureChange | None]:
+    """El libro con esa hoja a la vista u oculta. EditError si no quedaría ninguna."""
+    if visible == (book.info.sheets[index].visibility is Visibility.VISIBLE):
+        return book, None
+    return _change_sheet(
+        book, lambda package: (sheet_changes.show(package, index, visible), index), index
+    )
+
+
+def paint_tab(
+    book: OpenWorkbook, index: int, color: str | None
+) -> tuple[OpenWorkbook, StructureChange]:
+    """El libro con esa pestaña de un color, RRGGBB, o sin él."""
+    return _change_sheet(
+        book, lambda package: (sheet_changes.paint_tab(package, index, color), index), index
+    )
+
+
 def restore(
     book: OpenWorkbook, package: Package, index: int
 ) -> tuple[OpenWorkbook, StructureChange]:
@@ -114,8 +164,23 @@ def _change(
     area: Area | None,
 ) -> tuple[OpenWorkbook, StructureChange]:
     before = book.current_package()
+    after = _made(book, make, before)
+    return book.with_package(after), StructureChange(sheet, sheet_before, area, before, after)
+
+
+def _change_sheet(
+    book: OpenWorkbook, make: Callable[[Package], tuple[Package, int]], index: int
+) -> tuple[OpenWorkbook, StructureChange]:
+    """make da el libro cambiado y dónde quedó la hoja: es la que se muestra, si se puede."""
+    before = book.current_package()
+    after, place = _made(book, make, before)
+    found = book.with_package(after)
+    shown, shown_before = _visible_near(found, place), _visible_near(book, index)
+    return found, StructureChange(shown, shown_before, None, before, after)
+
+
+def _made[T](book: OpenWorkbook, make: Callable[[Package], T], package: Package) -> T:
     try:
-        after = make(before)
+        return make(package)
     except PackageError as exc:
         raise WorkbookFileError(f"No se pudo cambiar {book.path.name}: {exc}.") from exc
-    return book.with_package(after), StructureChange(sheet, sheet_before, area, before, after)

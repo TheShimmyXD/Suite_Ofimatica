@@ -48,6 +48,26 @@ class LinesRequest(BaseModel):
     deletes: bool = False
 
 
+class NameRequest(BaseModel):
+    name: str
+
+
+class PlaceRequest(BaseModel):
+    """before es la hoja que queda después; una más que la última la pone al final."""
+
+    before: int
+
+
+class VisibleRequest(BaseModel):
+    visible: bool
+
+
+class TabColorRequest(BaseModel):
+    """RRGGBB, o None para quitarlo."""
+
+    color: str | None
+
+
 class DecimalsRequest(BaseModel):
     """cell es la celda activa: la que dice de qué formato se parte."""
 
@@ -187,6 +207,26 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     @router.post("/api/workbook/sheets/{index}/remove")
     def remove_sheet(index: int) -> dict:
         return asdict(desk.remove_sheet(index))
+
+    @router.post("/api/workbook/sheets/{index}/name")
+    def rename_sheet(index: int, body: NameRequest) -> dict:
+        return asdict(desk.rename_sheet(index, body.name))
+
+    @router.post("/api/workbook/sheets/{index}/move")
+    def move_sheet(index: int, body: PlaceRequest) -> dict:
+        return asdict(desk.move_sheet(index, body.before))
+
+    @router.post("/api/workbook/sheets/{index}/copy")
+    def copy_sheet(index: int) -> dict:
+        return asdict(desk.copy_sheet(index))
+
+    @router.post("/api/workbook/sheets/{index}/visible")
+    def show_sheet(index: int, body: VisibleRequest) -> dict:
+        return asdict(desk.show_sheet(index, body.visible))
+
+    @router.post("/api/workbook/sheets/{index}/tab-color")
+    def paint_tab(index: int, body: TabColorRequest) -> dict:
+        return asdict(desk.paint_tab(index, body.color))
 
     @router.post("/api/workbook/undo")
     def undo() -> dict:

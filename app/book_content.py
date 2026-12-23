@@ -33,6 +33,7 @@ from services.ooxml.styles_reader import BUILTIN_FORMATS
 from services.ooxml.styles_writer import AddedFormat
 from services.ooxml.workbook_reader import (
     read_shared_strings,
+    read_tab_color,
     read_tables,
     read_workbook_info,
     styles_part,
@@ -105,6 +106,10 @@ class BookContent:
                 raise WorkbookFileError(f"No se pudo leer la hoja {info.name}: {exc}.") from exc
             self._drawings[index] = found
         return self._drawings[index]
+
+    def tab_color(self, index: int) -> str | None:
+        """El color de la pestaña de una hoja, en #rrggbb."""
+        return self.info.palette.css(read_tab_color(self.package, self.info.sheets[index].part))
 
     def part(self, name: str) -> bytes | None:
         """El contenido de una parte del archivo, como está guardada."""

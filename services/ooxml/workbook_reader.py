@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+from io import BytesIO
+from xml.etree import ElementTree
+
 from domain.sheets.cells import Table, TextRun
 from domain.sheets.colors import INDEXED, OFFICE_THEME, Palette
 from domain.sheets.destination import DefinedName
 from domain.sheets.references import Area
-from domain.sheets.styles import CellStyle
+from domain.sheets.styles import CellStyle, Color
 from domain.sheets.workbook import SheetInfo, Visibility, WorkbookInfo
 from services.ooxml.core_properties import read_saved_at
 from services.ooxml.package import Package, PackageError
 from services.ooxml.relations import Relation, parse_part, read_relations
 from services.ooxml.styles_reader import (
+    read_color,
     read_indexed_colors,
     read_number_formats,
     read_styles,
@@ -100,6 +104,26 @@ def read_tables(package: Package, sheet_part: str) -> list[Table]:
                 )
             )
     return tables
+
+
+def read_tab_color(package: Package, sheet_part: str) -> Color | None:
+    """El color de la pestaña de una hoja. Solo lee el principio de su parte."""
+    part = package.parts.get(sheet_part)
+    if part is None:
+        return None
+    depth = 0
+    try:
+        for event, item in ElementTree.iterparse(BytesIO(part.data), ("start", "end")):
+            depth += 1 if event == "start" else -1
+            if event == "start" and depth == 2 and not item.tag.endswith("}sheetPr"):
+                # La norma lo pone de primero: si no está ahí, no hay.
+                return None
+            if event == "end" and item.tag == f"{MAIN}tabColor":
+                return read_color(item)
+    except ElementTree.ParseError:
+        # Lo dirá la hoja cuando se abra; por su color no se deja de abrir el libro.
+        return None
+    return None
 
 
 def workbook_part(package: Package) -> str:

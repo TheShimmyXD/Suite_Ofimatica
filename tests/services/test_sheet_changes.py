@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 
 import pytest
 
 from domain.sheets.editing import EditError
+from domain.sheets.styles import Color, ColorKind
 from services.ooxml.package import CONTENT_TYPES, Package, Part
 from services.ooxml.relations import read_relations
 from services.ooxml.structure.sheet_changes import move, paint_tab, rename, show
 from services.ooxml.structure.sheet_copy import duplicate
-from services.ooxml.workbook_reader import read_workbook_info
+from services.ooxml.workbook_reader import read_tab_color, read_workbook_info
+from services.ooxml.xml_names import MAIN
 from tests.fixtures.sheets_summary import sheets_summary
 from tests.services.test_structure_lines import FIXTURES, RX_RESULT, RX_WHOLE, open_book
 
@@ -255,3 +258,21 @@ def test_a_copied_table_never_takes_a_used_name_or_that_of_a_cell():
     package.parts["xl/workbook.xml"] = Part(text.encode(), part.date_time, part.compress_type)
     found, _ = duplicate(package, 0)
     assert "Hoja1 (2) tabla T_13_1" in sheets_summary(found)
+
+
+def color_in(xml: str):
+    old = open_book("sheets")
+    part = read_workbook_info(old).sheets[0].part
+    data = f'<worksheet xmlns="{MAIN[1:-1]}">{xml}'.encode()
+    old.parts[part] = replace(old.parts[part], data=data)
+    return read_tab_color(old, part)
+
+
+def test_the_tab_color_is_read_from_the_start_of_the_sheet():
+    end = "<sheetData/></worksheet>"
+    look = '<sheetPr><tabColor theme="4" tint="0.5"/></sheetPr>'
+    assert color_in(look + end) == Color(ColorKind.THEME, 4, 0.5)
+    assert color_in("<sheetPr/>" + end) is None
+    # Después de las celdas no vale, y no hay que leerlas para saberlo.
+    assert color_in("<sheetData/>" + look + "</worksheet>") is None
+    assert color_in("<sheetPr><tabColor") is None

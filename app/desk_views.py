@@ -16,11 +16,12 @@ class DeskError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class SheetTab:
-    """Una pestaña. index es su posición en el libro, contando las ocultas."""
+    """Una pestaña. index es su posición en el libro, contando las ocultas; color, #rrggbb."""
 
     index: int
     name: str
     has_cells: bool
+    color: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,9 +33,12 @@ class EditState:
 
 @dataclass(frozen=True, slots=True)
 class BookView:
+    """tabs son las hojas a la vista; hidden, las que se pueden volver a mostrar."""
+
     name: str
     path: str
     tabs: list[SheetTab]
+    hidden: list[SheetTab]
     state: EditState
 
 

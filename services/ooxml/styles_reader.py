@@ -115,7 +115,7 @@ def read_font(item: Element, name: str = "name") -> Font:
         italic=_flag(item, "i"),
         strike=_flag(item, "strike"),
         underline=None if underline is None else underline.get("val", "single"),
-        color=_color(item.find(f"{MAIN}color")),
+        color=read_color(item.find(f"{MAIN}color")),
     )
 
 
@@ -125,8 +125,8 @@ def _fill(item: Element) -> Fill:
         return Fill(gradient=_gradient(item.find(f"{MAIN}gradientFill")))
     return Fill(
         pattern.get("patternType"),
-        _color(pattern.find(f"{MAIN}fgColor")),
-        _color(pattern.find(f"{MAIN}bgColor")),
+        read_color(pattern.find(f"{MAIN}fgColor")),
+        read_color(pattern.find(f"{MAIN}bgColor")),
     )
 
 
@@ -134,7 +134,7 @@ def _gradient(item: Element | None) -> Gradient | None:
     if item is None:
         return None
     stops = tuple(
-        (float(stop.get("position", "0")), _color(stop.find(f"{MAIN}color")))
+        (float(stop.get("position", "0")), read_color(stop.find(f"{MAIN}color")))
         for stop in item.iterfind(f"{MAIN}stop")
     )
     return Gradient(item.get("type", "linear"), float(item.get("degree", "0")), stops)
@@ -147,10 +147,11 @@ def _border(item: Element) -> Border:
 def _side(item: Element | None) -> Side:
     if item is None:
         return Side()
-    return Side(item.get("style"), _color(item.find(f"{MAIN}color")))
+    return Side(item.get("style"), read_color(item.find(f"{MAIN}color")))
 
 
-def _color(item: Element | None) -> Color | None:
+def read_color(item: Element | None) -> Color | None:
+    """El color de un elemento como <color> o <tabColor>."""
     if item is None:
         return None
     tint = float(item.get("tint", "0"))

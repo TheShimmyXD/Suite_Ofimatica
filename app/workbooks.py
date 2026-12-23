@@ -72,6 +72,10 @@ class OpenWorkbook:
         """Lo que va encima de las celdas de una hoja. Solo se ve: editar no lo cambia."""
         return self._content.drawings(index)
 
+    def tab_color(self, index: int) -> str | None:
+        """El color de la pestaña de una hoja, en #rrggbb."""
+        return self._content.tab_color(index)
+
     def part(self, name: str) -> bytes | None:
         """El contenido de una parte del archivo, como está guardada."""
         return self._content.part(name)
