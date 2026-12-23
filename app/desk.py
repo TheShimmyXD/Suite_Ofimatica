@@ -9,6 +9,8 @@ from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 
+from app.annotation_views import AnnotationsView, address_to_open, annotations_view
+from app.annotations import NoteChange
 from app.cell_look import StyleView, style_views
 from app.cell_views import cell_views
 from app.desk_views import (
@@ -62,6 +64,7 @@ from domain.sheets.references import Area
 from domain.sheets.shifting import Shift
 from domain.sheets.summary import summarize, summary_text
 from domain.sheets.workbook import Visibility
+from services.desktop.system import open_address, user_name
 from services.files.workbook_files import backup_path, read_workbook
 from services.ooxml.images import image_type
 
@@ -79,11 +82,13 @@ class WorkbookDesk:
     está hecho para eso: el candado los pone en fila.
     """
 
-    def __init__(self, requested: Path | None = None) -> None:
+    def __init__(self, requested: Path | None = None, author: str | None = None) -> None:
         # El libro con que se lanzó la ventana. Lo abre ella, y así un error se ve en la pantalla.
         self.requested = requested
+        # Quién firma las notas nuevas: si no se dice, el usuario del equipo.
+        self._author = user_name() if author is None else author
         self._book: OpenWorkbook | None = None
-        self._history: History[Change | StructureChange] = History()
+        self._history: History[Change | StructureChange | NoteChange] = History()
         self._lock = threading.Lock()
         self._on_change: Callable[[bool], None] = lambda _unsaved: None
 
@@ -320,6 +325,34 @@ class WorkbookDesk:
             self._sheet(index)
             return self._restructure(*paint_tab(self._open_book(), index, color))
 
+    def annotations(self, index: int) -> AnnotationsView:
+        """Las notas y los enlaces de una hoja."""
+        with self._lock:
+            self._sheet(index)
+            book = self._open_book()
+            return annotations_view(book.annotations, index, book.info.palette, self._author)
+
+    def write_note(self, index: int, spot: Spot, text: str) -> Edited:
+        """Pone ese texto en la nota de una celda; si no tiene, le hace una."""
+        with self._lock:
+            self._sheet(index)
+            notes = self._open_book().annotations
+            return self._annotate(notes.write(index, (spot.row, spot.column), text, self._author))
+
+    def remove_notes(self, index: int, area: Area) -> Edited:
+        with self._lock:
+            self._sheet(index)
+            return self._annotate(self._open_book().annotations.remove(index, area))
+
+    def open_link(self, index: int, spot: Spot, shown: str) -> None:
+        """Abre con el sistema el enlace de una celda, si aún es la dirección que se mostró."""
+        with self._lock:
+            self._sheet(index)
+            notes = self._open_book().annotations
+            address = address_to_open(notes, index, (spot.row, spot.column), shown)
+        if not open_address(address):
+            raise DeskError("El sistema no tiene con qué abrir esa dirección.")
+
     def undo(self) -> Edited:
         with self._lock:
             book, history = self._open_book(), self._history
@@ -330,6 +363,10 @@ class WorkbookDesk:
                 self._book = step_back(book, change)
                 history.undone.append(history.done.pop())
                 return self._restructured(change.sheet_before, change.area)
+            if isinstance(change, NoteChange):
+                book.annotations.undo(change)
+                history.undone.append(history.done.pop())
+                return self._annotated(book, change)
             edited = self._put(book, change, change.before)
             history.undone.append(history.done.pop())
             return self._edited(book, edited, change)
@@ -344,6 +381,10 @@ class WorkbookDesk:
                 self._book = step_forward(book, change)
                 history.done.append(history.undone.pop())
                 return self._restructured(change.sheet, change.area)
+            if isinstance(change, NoteChange):
+                book.annotations.redo(change)
+                history.done.append(history.undone.pop())
+                return self._annotated(book, change)
             edited = self._put(book, change, change.after)
             history.done.append(history.undone.pop())
             return self._edited(book, edited, change)
@@ -430,6 +471,18 @@ class WorkbookDesk:
         styles, view = len(book.info.styles), self._view(book)
         self._on_change(book.has_changes)
         return Edited(sheets, index, area, styles, True, view.state, view)
+
+    def _annotate(self, change: NoteChange | None) -> Edited:
+        book = self._open_book()
+        if change is None:
+            return self._edited(book, [], None)
+        self._history.add(change)
+        return self._annotated(book, change)
+
+    def _annotated(self, book: OpenWorkbook, change: NoteChange) -> Edited:
+        """Ninguna celda cambia: la ventana solo vuelve a pedir las notas de la hoja."""
+        edited = self._edited(book, [], None)
+        return replace(edited, sheet=change.sheet, area=change.area, annotated=True)
 
     def _put(self, book: OpenWorkbook, change: Change, snapshot: Snapshot) -> list[int]:
         book.put_back(change.sheet, snapshot)

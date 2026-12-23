@@ -15,6 +15,7 @@ from jacck_common.webapi.server import create_base_api
 
 from app.desk import WorkbookDesk
 from app.file_desk import FileDesk
+from entrypoints.api.annotations import annotations_router
 from entrypoints.api.files import files_router
 from entrypoints.api.workbook import add_error_answers, workbook_router
 from paths import API_SESSION_JSON, user_data_dir
@@ -36,6 +37,7 @@ def create_api(
         health=lambda: {"version": version},
     )
     api.include_router(workbook_router(desk))
+    api.include_router(annotations_router(desk))
     api.include_router(files_router(desk, files or FileDesk(desk)))
     add_error_answers(api)
     return api

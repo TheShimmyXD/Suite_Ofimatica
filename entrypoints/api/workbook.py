@@ -149,7 +149,7 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     @router.get("/api/workbook/sheets/{index}/cells")
     def cells(index: int, area: str) -> dict:
         """look es el sitio de su estilo en looks: así no viaja repetido en cada celda."""
-        cells, places = desk.cells(index, _area(area)), {}
+        cells, places = desk.cells(index, read_area(area)), {}
         for cell in cells:
             if cell.look is not None:
                 places.setdefault(cell.look, len(places))
@@ -162,18 +162,18 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
 
     @router.get("/api/workbook/sheets/{index}/entry")
     def entry(index: int, cell: str) -> dict:
-        spot = _area(cell)
+        spot = read_area(cell)
         return asdict(desk.entry(index, spot.top, spot.left))
 
     @router.get("/api/workbook/sheets/{index}/edge")
     def edge(index: int, cell: str, down: int = 0, right: int = 0) -> dict:
-        spot = _area(cell)
+        spot = read_area(cell)
         return asdict(desk.edge(index, spot.top, spot.left, down, right))
 
     @router.get("/api/workbook/sheets/{index}/summary")
     def summary(index: int, area: str, cell: str) -> dict:
-        active = _area(cell)
-        return asdict(desk.summary(index, _area(area), Spot(active.top, active.left)))
+        active = read_area(cell)
+        return asdict(desk.summary(index, read_area(area), Spot(active.top, active.left)))
 
     @router.get("/api/workbook/sheets/{index}/find")
     def find(index: int, text: str) -> dict:
@@ -185,26 +185,26 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
 
     @router.post("/api/workbook/sheets/{index}/sum")
     def auto_sum(index: int, body: SumRequest) -> dict:
-        cell = _area(body.cell)
-        return asdict(desk.auto_sum(index, _area(body.area), Spot(cell.top, cell.left)))
+        cell = read_area(body.cell)
+        return asdict(desk.auto_sum(index, read_area(body.area), Spot(cell.top, cell.left)))
 
     @router.post("/api/workbook/sheets/{index}/clear")
     def clear(index: int, body: AreaRequest) -> dict:
-        return asdict(desk.clear(index, _area(body.area)))
+        return asdict(desk.clear(index, read_area(body.area)))
 
     @router.post("/api/workbook/sheets/{index}/format")
     def format_cells(index: int, body: FormatRequest) -> dict:
-        return asdict(desk.format(index, _area(body.area), body.change()))
+        return asdict(desk.format(index, read_area(body.area), body.change()))
 
     @router.post("/api/workbook/sheets/{index}/decimals")
     def change_decimals(index: int, body: DecimalsRequest) -> dict:
-        cell = _area(body.cell)
+        cell = read_area(body.cell)
         active = Spot(cell.top, cell.left)
-        return asdict(desk.change_decimals(index, _area(body.area), active, body.step))
+        return asdict(desk.change_decimals(index, read_area(body.area), active, body.step))
 
     @router.post("/api/workbook/sheets/{index}/merge")
     def merge_cells(index: int, body: MergeRequest) -> dict:
-        return asdict(desk.merge(index, _area(body.area), body.kind))
+        return asdict(desk.merge(index, read_area(body.area), body.kind))
 
     @router.post("/api/workbook/sheets/{index}/lines")
     def change_lines(index: int, body: LinesRequest) -> dict:
@@ -253,7 +253,7 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     return router
 
 
-def _area(text: str) -> Area:
+def read_area(text: str) -> Area:
     try:
         return Area.parse(text)
     except ValueError as exc:

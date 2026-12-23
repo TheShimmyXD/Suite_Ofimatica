@@ -55,8 +55,9 @@ class Edited:
     """
     Qué dejó un cambio: en qué hojas cambió algo y qué área tocó, para mostrarla. sheet y area
     son None si no cambió nada. styles es cuántos estilos tiene ya el libro; resized, si alguna
-    fila cambió de alto. book solo viene si entraron o salieron filas, columnas u hojas: nada de
-    lo que la ventana recordaba del libro sirve ya, y las hojas pueden tener otra posición.
+    fila cambió de alto; annotated, si lo que cambió son notas o enlaces de sheet. book solo viene
+    si entraron o salieron filas, columnas u hojas: nada de lo que la ventana recordaba del libro
+    sirve ya, y las hojas pueden tener otra posición.
     """
 
     sheets: list[int]
@@ -66,6 +67,7 @@ class Edited:
     resized: bool
     state: EditState
     book: BookView | None = None
+    annotated: bool = False
 
 
 @dataclass(frozen=True, slots=True)
