@@ -8,7 +8,7 @@ Al revés que translate, que copia la fórmula a otra celda, aquí se corre tamb
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area, column_letters, column_number
 from domain.sheets.shifting import Shift
@@ -182,6 +182,31 @@ def drop_table(text: str, table: str, columns: Collection[str] | None = None) ->
         return BROKEN if used & gone else match.group()
 
     return _RX_TABLE.sub(drop, text)
+
+
+def next_columns(text: str, step: int, tables: Mapping[str, Sequence[str]]) -> str:
+    """
+    La fórmula al rellenarla hacia un lado: cada columna de una tabla pasa a la que está step más
+    allá, y tras la última va la primera. Un rango de columnas no cambia. tables son las de cada
+    tabla.
+    """
+    columns = {name.casefold(): list(titles) for name, titles in tables.items()}
+
+    def move(match: re.Match[str]) -> str:
+        titles, part = columns.get((match["table"] or "").casefold()), match["part"] or ""
+        is_nested = part.startswith("[[")
+        found = _RX_COLUMN.findall(part[1:-1] if is_nested else part)
+        if not titles or len(found) != 1:
+            return match.group()
+        names = [title.casefold() for title in titles]
+        name = re.sub("'(.)", r"\1", found[0]).casefold()
+        if name not in names:
+            return match.group()
+        title = titles[(names.index(name) + step) % len(titles)]
+        new = re.sub(r"([\[\]#'])", r"'\1", title)
+        return match["table"] + part.replace(f"[{found[0]}]", f"[{new}]")
+
+    return _RX_TABLE.sub(move, text)
 
 
 def quoted(sheets: str) -> str:

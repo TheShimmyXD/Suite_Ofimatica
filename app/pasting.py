@@ -1,4 +1,4 @@
-"""Pega en una hoja lo copiado de otra parte del libro, como un cambio que se puede deshacer."""
+"""Pega y rellena en una hoja del libro abierto, como un cambio que se puede deshacer."""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ from app.book_content import BookContent, independent
 from domain.formulas.areas import areas_in
 from domain.sheets.cells import Cell, Sheet
 from domain.sheets.editing import EditError
+from domain.sheets.filling import FillKind, planned_fill, planned_repeat
 from domain.sheets.history import Change
-from domain.sheets.pasting import Copied, PasteKind, planned_paste
+from domain.sheets.pasting import Copied, PasteKind, PastePlan, planned_paste
 from domain.sheets.references import Area
 from domain.sheets.row_height import border_pixels
 from services.ooxml.workbook_reader import FILTER_NAME, read_defined_names
@@ -42,6 +43,32 @@ def paste_cells(content: BookContent, index: int, target: Area, paste: Paste) ->
         turns=paste.turns,
         is_filtered=bool(filtered_areas(content, index)),
     )
+    return _put(content, index, plan, kind)
+
+
+def fill_cells(
+    content: BookContent, index: int, source: Area, target: Area, kind: FillKind = FillKind.NORMAL
+) -> Change:
+    """Arrastra el controlador desde lo elegido (source) hasta target. EditError si no se puede."""
+    content.check_has_cells(index)
+    sheet, styles = content.sheet(index), content.info.styles
+    tables = {table.name: table.columns for _, table in content.tables()}
+    return _put(
+        content, index, planned_fill(sheet, source, target, styles, kind, tables), kind.pasted
+    )
+
+
+def repeat_first(content: BookContent, index: int, area: Area, *, is_down: bool) -> Change:
+    """Ctrl+D, o Ctrl+J sin is_down: copia la primera fila o columna en las demás."""
+    content.check_has_cells(index)
+    is_filtered = bool(filtered_areas(content, index))
+    plan = planned_repeat(content.sheet(index), area, is_down=is_down, is_filtered=is_filtered)
+    return _put(content, index, plan, PasteKind.ALL)
+
+
+def _put(content: BookContent, index: int, plan: PastePlan, kind: PasteKind) -> Change:
+    """Escribe lo planeado, todo o nada, y mide otra vez las filas que cambian de alto."""
+    sheet = content.sheet(index)
     old_merged, styles = tuple(sheet.merged), content.info.styles
     rows = {row + step for row, _ in plan.cells for step in (-1, 0, 1)} - {0}
     borders = {row: border_pixels(sheet, row, styles) for row in rows} if kind.has_formats else {}

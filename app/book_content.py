@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from domain.conditional.rules import LookChange, SheetRules
 from domain.formulas.inspection import linked_books_in
-from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, TextRun, Value
+from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Table, TextRun, Value
 from domain.sheets.display import default_row_pixels, height_pixels, pixels_height
 from domain.sheets.drawings import Drawing
 from domain.sheets.editing import (
@@ -100,6 +100,15 @@ class BookContent:
             return sheet
         except PackageError as exc:
             raise WorkbookFileError(f"No se pudo leer la hoja {info.name}: {exc}.") from exc
+
+    def tables(self) -> list[tuple[int, Table]]:
+        """Las tablas del libro, cada una con la posición de su hoja."""
+        return [
+            (index, table)
+            for index, info in enumerate(self.info.sheets)
+            if info.has_cells
+            for table in read_tables(self.package, info.part)
+        ]
 
     def drawings(self, index: int) -> tuple[Drawing, ...]:
         """Lo que va encima de las celdas de una hoja. Solo se ve: editar no lo cambia."""

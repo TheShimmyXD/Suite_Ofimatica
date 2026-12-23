@@ -3223,6 +3223,167 @@
 "Hoja1 combinadas": "G2:H3 K11:L11",
 "Hoja1 K11": "7 [fill.pattern=solid fill.foreground=rgb:FF92D050:0 border.style=thin border.color=rgb:FFFF0000:0]",
 "Hoja1 L11": " [fill.pattern=solid fill.foreground=rgb:FF92D050:0 border.style=thin border.color=rgb:FFFF0000:0]"
+},
+"A3:E3 abajo": {
+"elegido": "Hoja1!A1",
+"Hoja1 A3": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 C3": "=$A3+A$2+$A$2 []",
+"Hoja1 D3": "=Hoja2!B3+Hoja2!$B$2 []",
+"Hoja1 E3": "=INDIRECT(\"A2\") []"
+},
+"B2:B5 derecha": {
+"elegido": "Hoja1!A1",
+"Hoja1 regla expression A2": "B5: $B2>50",
+"Hoja1 validación whole B2": null,
+"Hoja1 B2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 B3": "20 []",
+"Hoja1 B4": "30 []",
+"Hoja1 B5": "40 []"
+},
+"G2:H3 abajo": {
+"elegido": "Hoja1!A1"
+},
+"G2:H3 derecha": {
+"elegido": "Hoja1!A1"
+},
+"G2:H8 abajo": {
+"elegido": "Hoja1!A1"
+},
+"F1:H4 abajo": {
+"elegido": "Hoja1!A1"
+},
+"F1:H1 rellena F1:H4": {
+"error": "Para ello, es necesario que todas las celdas combinadas tengan el mismo tamaño."
+},
+"J2 = 5 ;; J2:J3 rellena G2:J3": {
+"error": "Para ello, es necesario que todas las celdas combinadas tengan el mismo tamaño."
+},
+"F2 = 5 ;; F2 rellena F2:G2": {
+"error": "Para ello, es necesario que todas las celdas combinadas tengan el mismo tamaño."
+},
+"F2 = 5 ;; F2:F3 rellena F2:H3": {
+"elegido": "Hoja1!A1",
+"Hoja1 combinadas": "",
+"Hoja1 G2": "6 []",
+"Hoja1 H2": "7 []",
+"Hoja1 G3": null,
+"Hoja1 H3": null,
+"Hoja1 F2": "5 []"
+},
+"A1:A5 filtra >25 ;; B1:B5 derecha": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$A$5",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "A5"
+},
+"A1:A5 filtra >25 ;; A2:C5 derecha": {
+"elegido": "Hoja1!A1",
+"Hoja1 regla expression A2": "A5 B4:C5: $B2>50",
+"Hoja1 B4": "30 []",
+"Hoja1 C4": "30 []",
+"Hoja1 B5": "40 []",
+"Hoja1 C5": "40 []",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$A$5",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "A5"
+},
+"A1:A5 filtra >25 ;; B2:B5 abajo": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$A$5",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "A5"
+},
+"A1:A5 filtra >25 ;; B4 abajo": {
+"elegido": "Hoja1!A1",
+"Hoja1 validación whole B2": "B4: A2 ; 100",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$A$5",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "A5"
+},
+"J2:J5 = {A2:A5*2} ;; J1:J5 abajo": {
+"elegido": "Hoja1!A1"
+},
+"J2:J5 = {A2:A5*2} ;; J1:J3 abajo": {
+"error": "No puede cambiar una parte de una matriz."
+},
+"J2:J5 = {A2:A5*2} ;; J2:J7 abajo": {
+"error": "No puede cambiar una parte de una matriz."
+},
+"J2:J5 = {A2:A5*2} ;; J1 rellena J1:J5": {
+"elegido": "Hoja1!A1"
+},
+"2:2 rellena 2:4": {
+"error": "Para ello, es necesario que todas las celdas combinadas tengan el mismo tamaño."
+},
+"2:4 abajo": {
+"elegido": "Hoja1!A1"
+},
+"B:B rellena B:D": {
+"elegido": "Hoja1!A1",
+"Hoja1 enlace D11": null,
+"Hoja1 validación whole B2": "D3: A2 ; 100",
+"Hoja1 C1": "'Doble' [font.bold=True font.color=rgb:FFFFFFFF:0 fill.pattern=solid fill.foreground=rgb:FF1F4E79:0]",
+"Hoja1 D1": "'Doble' [font.bold=True font.color=rgb:FFFFFFFF:0 fill.pattern=solid fill.foreground=rgb:FF1F4E79:0]",
+"Hoja1 C2": "=B2*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 D2": "=C2*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 C3": "=B3*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 D3": "=C3*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 C4": "=B4*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 D4": "=C4*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 C5": "=B5*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 D5": "=C5*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 D10": "46054 [number_format_id=14 number_format=mm-dd-yy]",
+"Hoja1 D11": null,
+"Hoja1 C10": "46053 [number_format_id=14 number_format=mm-dd-yy]"
+},
+"A2:B5 rellena A2:B3": {
+"error": "Error en el método AutoFill de la clase Range."
+},
+"A2:B5 rellena A2:A5": {
+"error": "Error en el método AutoFill de la clase Range."
+},
+"A2:B3 rellena A2:B4": {
+"elegido": "Hoja1!A1",
+"Hoja1 validación whole B2": "B4: A2 ; 100",
+"Hoja1 A4": "30 [number_format_id=164 number_format=\"$\"#,##0.00]"
+},
+"A2:B5 rellena A1:B5": {
+"elegido": "Hoja1!A1",
+"Hoja1 regla expression A2": null,
+"Hoja1 validación whole B2": null,
+"Hoja1 A1": "0 []",
+"Hoja1 B1": "=A1*2 [border.style=thin border.color=rgb:FFFF0000:0]",
+"Hoja1 regla expression A1": "A5: $B1>50",
+"Hoja1 validación whole B1": "B3: A1 ; 100"
+},
+"A2 rellena A2:B2 copia": {
+"elegido": "Hoja1!A1",
+"Hoja1 regla expression A2": "A5 B2: $B2>50",
+"Hoja1 validación whole B2": null,
+"Hoja1 B2": "10 [number_format_id=164 number_format=\"$\"#,##0.00]",
+"Hoja1 validación whole B3": " A3 ; 100"
+},
+"A1:A5 filtra >25 ;; A2:A5 abajo": {
+"elegido": "Hoja1!A1",
+"Hoja1 A5": "30 []",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$A$5",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "A5"
+},
+"A1:A5 filtra >25 ;; B4:B5 derecha": {
+"elegido": "Hoja1!A1",
+"Hoja1 regla expression A2": "A5 B4:B5: $B2>50",
+"Hoja1 B4": "30 []",
+"Hoja1 B5": "40 []",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$A$5",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "A5"
 }
 },
 "table": {
@@ -3421,6 +3582,93 @@
 "Hoja2 pestaña": "visible elegida",
 "al frente": "Hoja2",
 "Hoja2 B1": "=SUM(Tabla1[Monto]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[[Item]:[Monto]]) ;; Hoja2!J1 rellena Hoja2!J1:L1": {
+"elegido": "Hoja1!A1",
+"Hoja2 J1": "=SUM(Tabla1[[Item]:[Monto]]) []",
+"Hoja2 K1": "=SUM(Tabla1[[Item]:[Monto]]) []",
+"Hoja2 L1": "=SUM(Tabla1[[Item]:[Monto]]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[[Monto]:[Monto]]) ;; Hoja2!J1 rellena Hoja2!J1:L1": {
+"elegido": "Hoja1!A1",
+"Hoja2 J1": "=SUM(Tabla1[[Monto]:[Monto]]) []",
+"Hoja2 K1": "=SUM(Tabla1[[Monto]:[Monto]]) []",
+"Hoja2 L1": "=SUM(Tabla1[[Monto]:[Monto]]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!J1 rellena Hoja2!J1:J3": {
+"elegido": "Hoja1!A1",
+"Hoja2 J1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 J2": "=SUM(Tabla1[Monto]) []",
+"Hoja2 J3": "=SUM(Tabla1[Monto]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!J1 rellena Hoja2!G1:J1": {
+"elegido": "Hoja1!A1",
+"Hoja2 G1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 H1": "=SUM(Tabla1[Doble]) []",
+"Hoja2 I1": "=SUM(Tabla1[Item]) []",
+"Hoja2 J1": "=SUM(Tabla1[Monto]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!J1 rellena Hoja2!J1:O1 copia": {
+"elegido": "Hoja1!A1",
+"Hoja2 J1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 K1": "=SUM(Tabla1[Doble]) []",
+"Hoja2 L1": "=SUM(Tabla1[Item]) []",
+"Hoja2 M1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 N1": "=SUM(Tabla1[Doble]) []",
+"Hoja2 O1": "=SUM(Tabla1[Item]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!J1:L1 derecha": {
+"elegido": "Hoja1!A1",
+"Hoja2 J1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 K1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 L1": "=SUM(Tabla1[Monto]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[[#All],[Monto]]) ;; Hoja2!J1 rellena Hoja2!J1:L1": {
+"elegido": "Hoja1!A1",
+"Hoja2 J1": "=SUM(Tabla1[[#All],[Monto]]) []",
+"Hoja2 K1": "=SUM(Tabla1[[#All],[Doble]]) []",
+"Hoja2 L1": "=SUM(Tabla1[[#All],[Item]]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[[#All],[Item]:[Monto]]) ;; Hoja2!J1 rellena Hoja2!J1:L1": {
+"elegido": "Hoja1!A1",
+"Hoja2 J1": "=SUM(Tabla1[[#All],[Item]:[Monto]]) []",
+"Hoja2 K1": "=SUM(Tabla1[[#All],[Item]:[Monto]]) []",
+"Hoja2 L1": "=SUM(Tabla1[[#All],[Item]:[Monto]]) []"
+},
+"D4 rellena D4:F4 copia": {
+"elegido": "Hoja1!A1",
+"Hoja1 F4": "=Tabla1[[#This Row],[Item]]*2 []",
+"Hoja1 E4": "=Tabla1[[#This Row],[Doble]]*2 []"
+},
+"D4:F4 derecha": {
+"elegido": "Hoja1!A1",
+"Hoja1 F4": "=Tabla1[[#This Row],[Monto]]*2 []",
+"Hoja1 E4": "=Tabla1[[#This Row],[Monto]]*2 []"
+},
+"C8 rellena C8:D8": {
+"elegido": "Hoja1!A1",
+"Hoja1 D8": "=SUBTOTAL(109,Tabla1[Doble]) []"
+},
+"D8 derecha": {
+"elegido": "Hoja1!A1",
+"Hoja1 tabla Tabla1": "B3:D8 filtro ['B3:D7'] totales 1: Item | Monto | Doble calc=Tabla1[[#This Row],[Monto]]*2 tota=SUBTOTAL(109,Tabla1[Monto])",
+"Hoja1 D8": "=SUBTOTAL(109,Tabla1[Monto]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!K1 = =SUM(Tabla1[Item]) ;; Hoja2!J1:K1 rellena Hoja2!J1:N1": {
+"elegido": "Hoja1!A1",
+"Hoja2 J1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 K1": "=SUM(Tabla1[Item]) []",
+"Hoja2 L1": "=SUM(Tabla1[Doble]) []",
+"Hoja2 M1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 N1": "=SUM(Tabla1[Item]) []"
+},
+"Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!K1 = =SUM(Tabla1[Item]) ;; Hoja2!J1:K1 rellena Hoja2!G1:K1": {
+"elegido": "Hoja1!A1",
+"Hoja2 G1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 H1": "=SUM(Tabla1[Item]) []",
+"Hoja2 I1": "=SUM(Tabla1[Doble]) []",
+"Hoja2 J1": "=SUM(Tabla1[Monto]) []",
+"Hoja2 K1": "=SUM(Tabla1[Item]) []"
 }
 },
 "structure": {
@@ -19664,6 +19912,486 @@ null,
 "General"
 ]
 ],
+"lun mar | abajo | normal": [
+[
+"mar.",
+"General"
+],
+[
+"abr",
+"General"
+],
+[
+"mié.",
+"General"
+],
+[
+"may",
+"General"
+],
+[
+"jue.",
+"General"
+],
+[
+"jun",
+"General"
+],
+[
+"vie.",
+"General"
+]
+],
+"lun mar | arriba | normal": [
+[
+"feb",
+"General"
+],
+[
+"dom.",
+"General"
+],
+[
+"ene",
+"General"
+],
+[
+"sáb.",
+"General"
+],
+[
+"dic",
+"General"
+],
+[
+"vie.",
+"General"
+],
+[
+"nov",
+"General"
+]
+],
+"lun mar mié | abajo | normal": [
+[
+"mar.",
+"General"
+],
+[
+"abr",
+"General"
+],
+[
+"jue.",
+"General"
+],
+[
+"mié.",
+"General"
+],
+[
+"may",
+"General"
+],
+[
+"vie.",
+"General"
+],
+[
+"jue.",
+"General"
+]
+],
+"lun mar mié | arriba | normal": [
+[
+"mar.",
+"General"
+],
+[
+"feb",
+"General"
+],
+[
+"dom.",
+"General"
+],
+[
+"lun.",
+"General"
+],
+[
+"ene",
+"General"
+],
+[
+"sáb.",
+"General"
+],
+[
+"dom.",
+"General"
+]
+],
+"enero. | abajo | normal": [
+[
+"febrero",
+"General"
+],
+[
+"marzo",
+"General"
+],
+[
+"abril",
+"General"
+],
+[
+"mayo",
+"General"
+],
+[
+"junio",
+"General"
+],
+[
+"julio",
+"General"
+],
+[
+"agosto",
+"General"
+]
+],
+"enero. | arriba | normal": [
+[
+"diciembre",
+"General"
+],
+[
+"noviembre",
+"General"
+],
+[
+"octubre",
+"General"
+],
+[
+"septiembre",
+"General"
+],
+[
+"agosto",
+"General"
+],
+[
+"julio",
+"General"
+],
+[
+"junio",
+"General"
+]
+],
+"lunes. | abajo | normal": [
+[
+"martes",
+"General"
+],
+[
+"miércoles",
+"General"
+],
+[
+"jueves",
+"General"
+],
+[
+"viernes",
+"General"
+],
+[
+"sábado",
+"General"
+],
+[
+"domingo",
+"General"
+],
+[
+"lunes",
+"General"
+]
+],
+"lunes. | arriba | normal": [
+[
+"domingo",
+"General"
+],
+[
+"sábado",
+"General"
+],
+[
+"viernes",
+"General"
+],
+[
+"jueves",
+"General"
+],
+[
+"miércoles",
+"General"
+],
+[
+"martes",
+"General"
+],
+[
+"lunes",
+"General"
+]
+],
+"Item 10 | abajo | normal": [
+[
+"Item 11",
+"General"
+],
+[
+"Item 12",
+"General"
+],
+[
+"Item 13",
+"General"
+],
+[
+"Item 14",
+"General"
+],
+[
+"Item 15",
+"General"
+],
+[
+"Item 16",
+"General"
+],
+[
+"Item 17",
+"General"
+]
+],
+"Item 10 | arriba | normal": [
+[
+"Item 9",
+"General"
+],
+[
+"Item 8",
+"General"
+],
+[
+"Item 7",
+"General"
+],
+[
+"Item 6",
+"General"
+],
+[
+"Item 5",
+"General"
+],
+[
+"Item 4",
+"General"
+],
+[
+"Item 3",
+"General"
+]
+],
+"1 x 5 | abajo | normal": [
+[
+"2 x 5",
+"General"
+],
+[
+"3 x 5",
+"General"
+],
+[
+"4 x 5",
+"General"
+],
+[
+"5 x 5",
+"General"
+],
+[
+"6 x 5",
+"General"
+],
+[
+"7 x 5",
+"General"
+],
+[
+"8 x 5",
+"General"
+]
+],
+"1 x 5 | arriba | normal": [
+[
+"0 x 5",
+"General"
+],
+[
+"1 x 5",
+"General"
+],
+[
+"2 x 5",
+"General"
+],
+[
+"3 x 5",
+"General"
+],
+[
+"4 x 5",
+"General"
+],
+[
+"5 x 5",
+"General"
+],
+[
+"6 x 5",
+"General"
+]
+],
+"T1 T1 | abajo | normal": [
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+]
+],
+"T1 T1 | arriba | normal": [
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+],
+[
+"T1",
+"General"
+]
+],
+"enero agosto | abajo | normal": [
+[
+"marzo",
+"General"
+],
+[
+"octubre",
+"General"
+],
+[
+"mayo",
+"General"
+],
+[
+"diciembre",
+"General"
+],
+[
+"julio",
+"General"
+],
+[
+"febrero",
+"General"
+],
+[
+"septiembre",
+"General"
+]
+],
+"enero agosto | arriba | normal": [
+[
+"junio",
+"General"
+],
+[
+"noviembre",
+"General"
+],
+[
+"abril",
+"General"
+],
+[
+"septiembre",
+"General"
+],
+[
+"febrero",
+"General"
+],
+[
+"julio",
+"General"
+],
+[
+"diciembre",
+"General"
+]
+],
 "30 ene | abajo | normal": [
 [
 46053.0,
@@ -21882,6 +22610,366 @@ null,
 [
 1000.0,
 "#,##0"
+]
+],
+"mes 30 | abajo | normal": [
+[
+46081.0,
+"mmm-yy"
+],
+[
+46111.0,
+"mmm-yy"
+],
+[
+46142.0,
+"mmm-yy"
+],
+[
+46172.0,
+"mmm-yy"
+],
+[
+46203.0,
+"mmm-yy"
+],
+[
+46233.0,
+"mmm-yy"
+],
+[
+46264.0,
+"mmm-yy"
+]
+],
+"mes 30 | arriba | normal": [
+[
+46021.0,
+"mmm-yy"
+],
+[
+45991.0,
+"mmm-yy"
+],
+[
+45960.0,
+"mmm-yy"
+],
+[
+45930.0,
+"mmm-yy"
+],
+[
+45899.0,
+"mmm-yy"
+],
+[
+45868.0,
+"mmm-yy"
+],
+[
+45838.0,
+"mmm-yy"
+]
+],
+"mes entero 1 | abajo | normal": [
+[
+46024.0,
+"mmmm yyyy"
+],
+[
+46025.0,
+"mmmm yyyy"
+],
+[
+46026.0,
+"mmmm yyyy"
+],
+[
+46027.0,
+"mmmm yyyy"
+],
+[
+46028.0,
+"mmmm yyyy"
+],
+[
+46029.0,
+"mmmm yyyy"
+],
+[
+46030.0,
+"mmmm yyyy"
+]
+],
+"mes entero 1 | arriba | normal": [
+[
+46022.0,
+"mmmm yyyy"
+],
+[
+46021.0,
+"mmmm yyyy"
+],
+[
+46020.0,
+"mmmm yyyy"
+],
+[
+46019.0,
+"mmmm yyyy"
+],
+[
+46018.0,
+"mmmm yyyy"
+],
+[
+46017.0,
+"mmmm yyyy"
+],
+[
+46016.0,
+"mmmm yyyy"
+]
+],
+"año 1 | abajo | normal": [
+[
+46024.0,
+"yyyy"
+],
+[
+46025.0,
+"yyyy"
+],
+[
+46026.0,
+"yyyy"
+],
+[
+46027.0,
+"yyyy"
+],
+[
+46028.0,
+"yyyy"
+],
+[
+46029.0,
+"yyyy"
+],
+[
+46030.0,
+"yyyy"
+]
+],
+"año 1 | arriba | normal": [
+[
+46022.0,
+"yyyy"
+],
+[
+46021.0,
+"yyyy"
+],
+[
+46020.0,
+"yyyy"
+],
+[
+46019.0,
+"yyyy"
+],
+[
+46018.0,
+"yyyy"
+],
+[
+46017.0,
+"yyyy"
+],
+[
+46016.0,
+"yyyy"
+]
+],
+"mes suelto 1 | abajo | normal": [
+[
+46024.0,
+"mmm"
+],
+[
+46025.0,
+"mmm"
+],
+[
+46026.0,
+"mmm"
+],
+[
+46027.0,
+"mmm"
+],
+[
+46028.0,
+"mmm"
+],
+[
+46029.0,
+"mmm"
+],
+[
+46030.0,
+"mmm"
+]
+],
+"mes suelto 1 | arriba | normal": [
+[
+46022.0,
+"mmm"
+],
+[
+46021.0,
+"mmm"
+],
+[
+46020.0,
+"mmm"
+],
+[
+46019.0,
+"mmm"
+],
+[
+46018.0,
+"mmm"
+],
+[
+46017.0,
+"mmm"
+],
+[
+46016.0,
+"mmm"
+]
+],
+"30 abr 30 jun | abajo | normal": [
+[
+46265.0,
+"dd/mm/yyyy"
+],
+[
+46326.0,
+"dd/mm/yyyy"
+],
+[
+46387.0,
+"dd/mm/yyyy"
+],
+[
+46446.0,
+"dd/mm/yyyy"
+],
+[
+46507.0,
+"dd/mm/yyyy"
+],
+[
+46568.0,
+"dd/mm/yyyy"
+],
+[
+46630.0,
+"dd/mm/yyyy"
+]
+],
+"30 abr 30 jun | arriba | normal": [
+[
+46081.0,
+"dd/mm/yyyy"
+],
+[
+46022.0,
+"dd/mm/yyyy"
+],
+[
+45961.0,
+"dd/mm/yyyy"
+],
+[
+45900.0,
+"dd/mm/yyyy"
+],
+[
+45838.0,
+"dd/mm/yyyy"
+],
+[
+45777.0,
+"dd/mm/yyyy"
+],
+[
+45716.0,
+"dd/mm/yyyy"
+]
+],
+"mes 15 | abajo | normal": [
+[
+46068.0,
+"mmm-yy"
+],
+[
+46096.0,
+"mmm-yy"
+],
+[
+46127.0,
+"mmm-yy"
+],
+[
+46157.0,
+"mmm-yy"
+],
+[
+46188.0,
+"mmm-yy"
+],
+[
+46218.0,
+"mmm-yy"
+],
+[
+46249.0,
+"mmm-yy"
+]
+],
+"mes 15 | arriba | normal": [
+[
+46006.0,
+"mmm-yy"
+],
+[
+45976.0,
+"mmm-yy"
+],
+[
+45945.0,
+"mmm-yy"
+],
+[
+45915.0,
+"mmm-yy"
+],
+[
+45884.0,
+"mmm-yy"
+],
+[
+45853.0,
+"mmm-yy"
+],
+[
+45823.0,
+"mmm-yy"
 ]
 ],
 "formato yyyy | abajo | normal": [
@@ -27912,846 +29000,6 @@ null,
 [
 6561.00000000002,
 "General"
-]
-],
-"lun mar | abajo | normal": [
-[
-"mar.",
-"General"
-],
-[
-"abr",
-"General"
-],
-[
-"mié.",
-"General"
-],
-[
-"may",
-"General"
-],
-[
-"jue.",
-"General"
-],
-[
-"jun",
-"General"
-],
-[
-"vie.",
-"General"
-]
-],
-"lun mar | arriba | normal": [
-[
-"feb",
-"General"
-],
-[
-"dom.",
-"General"
-],
-[
-"ene",
-"General"
-],
-[
-"sáb.",
-"General"
-],
-[
-"dic",
-"General"
-],
-[
-"vie.",
-"General"
-],
-[
-"nov",
-"General"
-]
-],
-"lun mar mié | abajo | normal": [
-[
-"mar.",
-"General"
-],
-[
-"abr",
-"General"
-],
-[
-"jue.",
-"General"
-],
-[
-"mié.",
-"General"
-],
-[
-"may",
-"General"
-],
-[
-"vie.",
-"General"
-],
-[
-"jue.",
-"General"
-]
-],
-"lun mar mié | arriba | normal": [
-[
-"mar.",
-"General"
-],
-[
-"feb",
-"General"
-],
-[
-"dom.",
-"General"
-],
-[
-"lun.",
-"General"
-],
-[
-"ene",
-"General"
-],
-[
-"sáb.",
-"General"
-],
-[
-"dom.",
-"General"
-]
-],
-"enero. | abajo | normal": [
-[
-"febrero",
-"General"
-],
-[
-"marzo",
-"General"
-],
-[
-"abril",
-"General"
-],
-[
-"mayo",
-"General"
-],
-[
-"junio",
-"General"
-],
-[
-"julio",
-"General"
-],
-[
-"agosto",
-"General"
-]
-],
-"enero. | arriba | normal": [
-[
-"diciembre",
-"General"
-],
-[
-"noviembre",
-"General"
-],
-[
-"octubre",
-"General"
-],
-[
-"septiembre",
-"General"
-],
-[
-"agosto",
-"General"
-],
-[
-"julio",
-"General"
-],
-[
-"junio",
-"General"
-]
-],
-"lunes. | abajo | normal": [
-[
-"martes",
-"General"
-],
-[
-"miércoles",
-"General"
-],
-[
-"jueves",
-"General"
-],
-[
-"viernes",
-"General"
-],
-[
-"sábado",
-"General"
-],
-[
-"domingo",
-"General"
-],
-[
-"lunes",
-"General"
-]
-],
-"lunes. | arriba | normal": [
-[
-"domingo",
-"General"
-],
-[
-"sábado",
-"General"
-],
-[
-"viernes",
-"General"
-],
-[
-"jueves",
-"General"
-],
-[
-"miércoles",
-"General"
-],
-[
-"martes",
-"General"
-],
-[
-"lunes",
-"General"
-]
-],
-"Item 10 | abajo | normal": [
-[
-"Item 11",
-"General"
-],
-[
-"Item 12",
-"General"
-],
-[
-"Item 13",
-"General"
-],
-[
-"Item 14",
-"General"
-],
-[
-"Item 15",
-"General"
-],
-[
-"Item 16",
-"General"
-],
-[
-"Item 17",
-"General"
-]
-],
-"Item 10 | arriba | normal": [
-[
-"Item 9",
-"General"
-],
-[
-"Item 8",
-"General"
-],
-[
-"Item 7",
-"General"
-],
-[
-"Item 6",
-"General"
-],
-[
-"Item 5",
-"General"
-],
-[
-"Item 4",
-"General"
-],
-[
-"Item 3",
-"General"
-]
-],
-"1 x 5 | abajo | normal": [
-[
-"2 x 5",
-"General"
-],
-[
-"3 x 5",
-"General"
-],
-[
-"4 x 5",
-"General"
-],
-[
-"5 x 5",
-"General"
-],
-[
-"6 x 5",
-"General"
-],
-[
-"7 x 5",
-"General"
-],
-[
-"8 x 5",
-"General"
-]
-],
-"1 x 5 | arriba | normal": [
-[
-"0 x 5",
-"General"
-],
-[
-"1 x 5",
-"General"
-],
-[
-"2 x 5",
-"General"
-],
-[
-"3 x 5",
-"General"
-],
-[
-"4 x 5",
-"General"
-],
-[
-"5 x 5",
-"General"
-],
-[
-"6 x 5",
-"General"
-]
-],
-"T1 T1 | abajo | normal": [
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-]
-],
-"T1 T1 | arriba | normal": [
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-],
-[
-"T1",
-"General"
-]
-],
-"enero agosto | abajo | normal": [
-[
-"marzo",
-"General"
-],
-[
-"octubre",
-"General"
-],
-[
-"mayo",
-"General"
-],
-[
-"diciembre",
-"General"
-],
-[
-"julio",
-"General"
-],
-[
-"febrero",
-"General"
-],
-[
-"septiembre",
-"General"
-]
-],
-"enero agosto | arriba | normal": [
-[
-"junio",
-"General"
-],
-[
-"noviembre",
-"General"
-],
-[
-"abril",
-"General"
-],
-[
-"septiembre",
-"General"
-],
-[
-"febrero",
-"General"
-],
-[
-"julio",
-"General"
-],
-[
-"diciembre",
-"General"
-]
-],
-"mes 30 | abajo | normal": [
-[
-46081.0,
-"mmm-yy"
-],
-[
-46111.0,
-"mmm-yy"
-],
-[
-46142.0,
-"mmm-yy"
-],
-[
-46172.0,
-"mmm-yy"
-],
-[
-46203.0,
-"mmm-yy"
-],
-[
-46233.0,
-"mmm-yy"
-],
-[
-46264.0,
-"mmm-yy"
-]
-],
-"mes 30 | arriba | normal": [
-[
-46021.0,
-"mmm-yy"
-],
-[
-45991.0,
-"mmm-yy"
-],
-[
-45960.0,
-"mmm-yy"
-],
-[
-45930.0,
-"mmm-yy"
-],
-[
-45899.0,
-"mmm-yy"
-],
-[
-45868.0,
-"mmm-yy"
-],
-[
-45838.0,
-"mmm-yy"
-]
-],
-"mes entero 1 | abajo | normal": [
-[
-46024.0,
-"mmmm yyyy"
-],
-[
-46025.0,
-"mmmm yyyy"
-],
-[
-46026.0,
-"mmmm yyyy"
-],
-[
-46027.0,
-"mmmm yyyy"
-],
-[
-46028.0,
-"mmmm yyyy"
-],
-[
-46029.0,
-"mmmm yyyy"
-],
-[
-46030.0,
-"mmmm yyyy"
-]
-],
-"mes entero 1 | arriba | normal": [
-[
-46022.0,
-"mmmm yyyy"
-],
-[
-46021.0,
-"mmmm yyyy"
-],
-[
-46020.0,
-"mmmm yyyy"
-],
-[
-46019.0,
-"mmmm yyyy"
-],
-[
-46018.0,
-"mmmm yyyy"
-],
-[
-46017.0,
-"mmmm yyyy"
-],
-[
-46016.0,
-"mmmm yyyy"
-]
-],
-"año 1 | abajo | normal": [
-[
-46024.0,
-"yyyy"
-],
-[
-46025.0,
-"yyyy"
-],
-[
-46026.0,
-"yyyy"
-],
-[
-46027.0,
-"yyyy"
-],
-[
-46028.0,
-"yyyy"
-],
-[
-46029.0,
-"yyyy"
-],
-[
-46030.0,
-"yyyy"
-]
-],
-"año 1 | arriba | normal": [
-[
-46022.0,
-"yyyy"
-],
-[
-46021.0,
-"yyyy"
-],
-[
-46020.0,
-"yyyy"
-],
-[
-46019.0,
-"yyyy"
-],
-[
-46018.0,
-"yyyy"
-],
-[
-46017.0,
-"yyyy"
-],
-[
-46016.0,
-"yyyy"
-]
-],
-"mes suelto 1 | abajo | normal": [
-[
-46024.0,
-"mmm"
-],
-[
-46025.0,
-"mmm"
-],
-[
-46026.0,
-"mmm"
-],
-[
-46027.0,
-"mmm"
-],
-[
-46028.0,
-"mmm"
-],
-[
-46029.0,
-"mmm"
-],
-[
-46030.0,
-"mmm"
-]
-],
-"mes suelto 1 | arriba | normal": [
-[
-46022.0,
-"mmm"
-],
-[
-46021.0,
-"mmm"
-],
-[
-46020.0,
-"mmm"
-],
-[
-46019.0,
-"mmm"
-],
-[
-46018.0,
-"mmm"
-],
-[
-46017.0,
-"mmm"
-],
-[
-46016.0,
-"mmm"
-]
-],
-"30 abr 30 jun | abajo | normal": [
-[
-46265.0,
-"dd/mm/yyyy"
-],
-[
-46326.0,
-"dd/mm/yyyy"
-],
-[
-46387.0,
-"dd/mm/yyyy"
-],
-[
-46446.0,
-"dd/mm/yyyy"
-],
-[
-46507.0,
-"dd/mm/yyyy"
-],
-[
-46568.0,
-"dd/mm/yyyy"
-],
-[
-46630.0,
-"dd/mm/yyyy"
-]
-],
-"30 abr 30 jun | arriba | normal": [
-[
-46081.0,
-"dd/mm/yyyy"
-],
-[
-46022.0,
-"dd/mm/yyyy"
-],
-[
-45961.0,
-"dd/mm/yyyy"
-],
-[
-45900.0,
-"dd/mm/yyyy"
-],
-[
-45838.0,
-"dd/mm/yyyy"
-],
-[
-45777.0,
-"dd/mm/yyyy"
-],
-[
-45716.0,
-"dd/mm/yyyy"
-]
-],
-"mes 15 | abajo | normal": [
-[
-46068.0,
-"mmm-yy"
-],
-[
-46096.0,
-"mmm-yy"
-],
-[
-46127.0,
-"mmm-yy"
-],
-[
-46157.0,
-"mmm-yy"
-],
-[
-46188.0,
-"mmm-yy"
-],
-[
-46218.0,
-"mmm-yy"
-],
-[
-46249.0,
-"mmm-yy"
-]
-],
-"mes 15 | arriba | normal": [
-[
-46006.0,
-"mmm-yy"
-],
-[
-45976.0,
-"mmm-yy"
-],
-[
-45945.0,
-"mmm-yy"
-],
-[
-45915.0,
-"mmm-yy"
-],
-[
-45884.0,
-"mmm-yy"
-],
-[
-45853.0,
-"mmm-yy"
-],
-[
-45823.0,
-"mmm-yy"
 ]
 ]
 },

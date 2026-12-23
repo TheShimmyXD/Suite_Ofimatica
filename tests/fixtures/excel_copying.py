@@ -100,6 +100,29 @@ _TABLE = [
     "D4 > H4", "D4 > H10", "D4:D7 > H4", "C4:D5 > H4", "D4 rellena D4:F4", "C10 rellena C10:D10", "C5 > C6", "J1:J2 > C5", "D4 > Hoja2!D4", "B3 > J3", "B3:D8 > J3",
     "C8 > J3", "C5 x J5", "J5 x C5", "D5 x J5", "C4:C7 x J4", "B3:D8 x J3", "B4:D4 x J4", "B3 x J3", "Hoja2!A1:A5 rellena Hoja2!A1:B5", "Hoja2!A1 > Hoja2!B1",
 ]  # fmt: skip
+# Combinadas, filtros y una sola fila elegida, medidos al programar el relleno.
+_LINES = [
+    "A3:E3 abajo", "B2:B5 derecha", "G2:H3 abajo", "G2:H3 derecha", "G2:H8 abajo", "F1:H4 abajo", "F1:H1 rellena F1:H4",
+    "J2 = 5 ;; J2:J3 rellena G2:J3", "F2 = 5 ;; F2 rellena F2:G2", "F2 = 5 ;; F2:F3 rellena F2:H3", "A1:A5 filtra >25 ;; B1:B5 derecha",
+    "A1:A5 filtra >25 ;; A2:C5 derecha", "A1:A5 filtra >25 ;; B2:B5 abajo", "A1:A5 filtra >25 ;; B4 abajo", "J2:J5 = {A2:A5*2} ;; J1:J5 abajo",
+    "J2:J5 = {A2:A5*2} ;; J1:J3 abajo", "J2:J5 = {A2:A5*2} ;; J2:J7 abajo", "J2:J5 = {A2:A5*2} ;; J1 rellena J1:J5", "2:2 rellena 2:4", "2:4 abajo",
+    "B:B rellena B:D", "A2:B5 rellena A2:B3", "A2:B5 rellena A2:A5", "A2:B3 rellena A2:B4", "A2:B5 rellena A1:B5", "A2 rellena A2:B2 copia",
+    "A1:A5 filtra >25 ;; A2:A5 abajo",
+]  # fmt: skip
+# Las columnas de una tabla al rellenar hacia un lado.
+_COLUMNS = [
+    "Hoja2!J1 = =SUM(Tabla1[[Item]:[Monto]]) ;; Hoja2!J1 rellena Hoja2!J1:L1",
+    "Hoja2!J1 = =SUM(Tabla1[[Monto]:[Monto]]) ;; Hoja2!J1 rellena Hoja2!J1:L1", "Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!J1 rellena Hoja2!J1:J3",
+    "Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!J1 rellena Hoja2!G1:J1", "Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!J1 rellena Hoja2!J1:O1 copia",
+    "Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!J1:L1 derecha", "Hoja2!J1 = =SUM(Tabla1[[#All],[Monto]]) ;; Hoja2!J1 rellena Hoja2!J1:L1",
+    "Hoja2!J1 = =SUM(Tabla1[[#All],[Item]:[Monto]]) ;; Hoja2!J1 rellena Hoja2!J1:L1", "D4 rellena D4:F4 copia", "D4:F4 derecha", "C8 rellena C8:D8",
+    "D8 derecha",
+]  # fmt: skip
+_COLUMNS += [
+    "Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!K1 = =SUM(Tabla1[Item]) ;; Hoja2!J1:K1 rellena Hoja2!J1:N1",
+    "Hoja2!J1 = =SUM(Tabla1[Monto]) ;; Hoja2!K1 = =SUM(Tabla1[Item]) ;; Hoja2!J1:K1 rellena Hoja2!G1:K1",
+]  # fmt: skip
+_LINES += ["A1:A5 filtra >25 ;; B4:B5 derecha"]
 _OTHERS = {
     "structure": [
         "B2 > J20",
@@ -110,8 +133,8 @@ _OTHERS = {
     ]
 }
 BOOKS: dict[str, list[str]] = {
-    "copying": [*_COPIES, *_SPECIAL, *_CUTS, *_ARRAYS, *_FILLS, *_DOUBTS, *_PLACES],
-    "table": _TABLE,
+    "copying": [*_COPIES, *_SPECIAL, *_CUTS, *_ARRAYS, *_FILLS, *_DOUBTS, *_PLACES, *_LINES],
+    "table": [*_TABLE, *_COLUMNS],
     **_OTHERS,
 }
 

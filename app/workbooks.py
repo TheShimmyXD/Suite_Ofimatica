@@ -11,11 +11,12 @@ from app.book_content import BookContent, has_same_content, has_same_value, row_
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
 from app.conditional import Met, RuleBook
-from app.pasting import Paste, filtered_areas, paste_cells
+from app.pasting import Paste, fill_cells, filtered_areas, paste_cells, repeat_first
 from domain.sheets.cells import Cell, Formula, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
 from domain.sheets.editing import EditError
+from domain.sheets.filling import FillKind
 from domain.sheets.formatting import FormatChange
 from domain.sheets.history import Cells, Change, Snapshot
 from domain.sheets.merging import Merge
@@ -39,7 +40,7 @@ from services.ooxml.recalculation import (
 )
 from services.ooxml.sheet_writer import patch_sheet
 from services.ooxml.styles_writer import add_cell_formats
-from services.ooxml.workbook_reader import read_defined_names, read_tables, styles_part
+from services.ooxml.workbook_reader import read_defined_names, styles_part
 
 __all__ = ["EditError", "OpenWorkbook", "WorkbookFileError", "copy_workbook", "open_workbook"]
 
@@ -108,13 +109,7 @@ class OpenWorkbook:
 
     def tables(self) -> list[tuple[int, Table]]:
         """Las tablas del libro, cada una con la posición de su hoja."""
-        package = self._content.package
-        return [
-            (index, table)
-            for index, info in enumerate(self.info.sheets)
-            if info.has_cells
-            for table in read_tables(package, info.part)
-        ]
+        return self._content.tables()
 
     def set_cell(self, index: int, row: int, column: int, content: Value | Formula) -> None:
         """Edita una celda en memoria; EditError si no se puede. None borra su contenido."""
@@ -140,6 +135,16 @@ class OpenWorkbook:
     def paste_cells(self, index: int, target: Area, paste: Paste) -> Change:
         """Pega en el área elegida lo copiado de una hoja del libro. EditError si no se puede."""
         return paste_cells(self._content, index, target, paste)
+
+    def fill_cells(
+        self, index: int, source: Area, target: Area, kind: FillKind = FillKind.NORMAL
+    ) -> Change:
+        """Rellena desde lo elegido (source) hasta target. EditError si no se puede."""
+        return fill_cells(self._content, index, source, target, kind)
+
+    def repeat_first(self, index: int, area: Area, *, is_down: bool) -> Change:
+        """Copia la primera fila (is_down) o columna de un rango en las demás."""
+        return repeat_first(self._content, index, area, is_down=is_down)
 
     def filtered_areas(self, index: int) -> list[Area]:
         """Los rangos de una hoja con un filtro que esconde alguna fila."""
