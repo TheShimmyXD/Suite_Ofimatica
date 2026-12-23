@@ -36,6 +36,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Guardar como (Ctrl+Mayús+S o F12), y libros recientes en la flecha de Abrir y en la pantalla de inicio.
 - Copia de recuperación: si la suite se cierra de golpe, al reabrir ofrece lo que no se guardó.
 - Volver al respaldo, como un cambio que se puede deshacer y que no toca el disco hasta guardar.
+- Ayuda al escribir una fórmula: lista de funciones, nombres, tablas y columnas, y los argumentos a la vista.
+- Alt+= propone la suma de lo que hay al lado o escribe las de un rango, y F4 cambia los `$`.
+- Señalar celdas con las flechas y en otra hoja mientras se escribe una fórmula, y Ctrl+AvPág y Ctrl+RePág
+  para cambiar de hoja.
+
+### Cambiado
+- Al escribir una fórmula, las flechas señalan o dejan lo escrito, como en Excel; para mover el cursor
+  dentro, F2 o un clic.
 
 ### Corregido
 - El icono del tema claro muestra todos sus rayos.
