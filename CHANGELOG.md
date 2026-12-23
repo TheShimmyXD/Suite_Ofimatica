@@ -29,4 +29,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Corregido
 - Guardar una hoja en la que solo cambió el alto de una fila ya no falla.
 - Excel ya no pierde los espacios de los extremos en el resultado de una fórmula.
+- `BUSCARV` y `BUSCARH` sin el último argumento encuentran el mismo valor que Excel cuando la tabla
+  mezcla números y textos.
+- Un rango donde va un solo valor, como `=LARGO(A1:A9)`, toma la celda de su fila en vez de derramarse.
 - Una fórmula que el archivo trae sin resultado se calcula al abrir, en vez de verse vacía.

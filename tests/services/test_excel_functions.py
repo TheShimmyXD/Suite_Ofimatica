@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.workbooks import open_workbook
-from domain.sheets.cells import Value
+from domain.sheets.cells import Formula, Value
 from domain.sheets.references import parse_cell
 from tests.fixtures.excel_functions import (
     FORMULA_COLUMN,
@@ -38,8 +38,15 @@ KNOWN = {
     'SUM(INDIRECT({"B1","B2"}))',
     '{SUM(SUM(INDIRECT({"B1","B2"})))}',
     '{SUM(SUMIF(INDIRECT({"B1:B2","B3:B4"}),">0"))}',
-    # Un rango donde va un valor, como en KNOWN_SAMPLES.
-    'SUM(INDIRECT("B1:B3")*2)',
+    # MATCH exacto en un valor que sale de una cuenta: Excel solo busca en celdas y en matrices.
+    "MATCH(12,U1228:U1357*1,0)",
+    'MATCH("t3 ",V1228:V1357&"",0)',
+    # Lo que hace el motor con estas tres; no son de las 36.
+    "SUMPRODUCT(ROW(1:3))",
+    "N(W1340:W1449)",
+    "MODE(W1340:W1449*1)",
+    # Varios valores buscados a la vez dentro de SUM: Excel suma solo el primero.
+    "{SUM(VLOOKUP(W1340:W1449,D1:F6,1))}",
 }
 KNOWN_SAMPLES = {
     'TEXT(2958465.99,"b")',
@@ -49,18 +56,10 @@ KNOWN_SAMPLES = {
     'TEXT(45299,"[$-416]mmmm")',
     'TEXT(45299,"[$-40C]mmmm")',
     'TEXT(45299,"[$-407]dddd")',
-    # Un rango donde va un valor: Excel toma el de su fila y el motor lo derrama.
-    'MATCH("m",Q1:Q5&"",1)',
-    "TRIM(Q1:Q2)",
-    "YEAR(N4:N5)",
-    "CONCATENATE(Q1:Q2)",
-    "CLEAN(Q1:Q2)",
-    'SUBSTITUTE(Q1:Q2,"a","")',
-    'TEXT(O1:O2,"0")',
-    'DATEDIF(N4:N5,N5,"d")',
+    # Una matriz donde va un valor: Excel toma el primero.
     "WORKDAY(N4,{1,2})",
-    # La búsqueda aproximada con números y textos mezclados: en MATCH ya está.
-    "VLOOKUP(30,S1:S6,1)",
+    # Varios valores buscados a la vez, como en KNOWN.
+    "{SUM(VLOOKUP({12,35},S1:S6,1))}",
 }
 # Una fecha junto a General, en la misma sección.
 DATE_WITH_GENERAL = '"dd General")'
@@ -93,3 +92,28 @@ def differences(source: Path, folder: Path) -> set[str]:
 def test_functions_match_excel_except_the_known_differences(source, known, tmp_path: Path):
     different = differences(source, tmp_path)
     assert {text for text in different if not text.endswith(DATE_WITH_GENERAL)} == known
+
+
+def test_a_written_formula_gives_the_same_as_one_from_the_file(tmp_path: Path):
+    """Al escribirla, el motor derramaría un rango que al cargar el libro no derrama."""
+    path = tmp_path / "casos.xlsx"
+    path.write_bytes(build_book())
+    book = open_workbook(path)
+    book.recalculate(read_date())
+    engine, (_, cases) = book.load_formulas().engine, read_cases()
+    _, column = parse_cell(f"{FORMULA_COLUMN}1")
+    written = {
+        row: (text, expected)
+        for row, (text, expected) in enumerate(cases, 1)
+        if ":" in text and not text.startswith("{") and text not in KNOWN
+    }
+    for row, (text, _) in written.items():
+        engine.edit("Hoja1", row, column, Formula(text))
+    engine.calculate(read_date())
+    different = {
+        text
+        for row, (text, expected) in written.items()
+        if not same(engine.value("Hoja1", row, column), expected)
+    }
+    assert len(written) > 300
+    assert different == set()

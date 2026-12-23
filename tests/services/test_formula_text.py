@@ -17,16 +17,16 @@ SHEET = (
 def test_changes_only_the_text():
     seen = []
 
-    def change(text: str) -> str:
-        seen.append(text)
+    def change(text: str, is_array: bool) -> str:
+        seen.append((text, is_array))
         return text.replace("B1", "F(B1)")
 
     result = rewrite_formulas(SHEET, change)
-    assert seen == ['B1&"<ñ"', "B1>2"]
+    assert seen == [('B1&"<ñ"', False), ("B1>2", True)]
     expected = SHEET.replace(b'>B1&amp;"', b'>F(B1)&amp;"')
     expected = expected.replace(b"<![CDATA[B1>2]]>", b"F(B1)&gt;2")
     assert result == expected
 
 
 def test_same_text_leaves_the_same_bytes():
-    assert rewrite_formulas(SHEET, lambda text: text) == SHEET
+    assert rewrite_formulas(SHEET, lambda text, _: text) == SHEET

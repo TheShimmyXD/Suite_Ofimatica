@@ -193,6 +193,10 @@ def _find_kept(sheets: dict[int, Sheet], check: SupportCheck) -> dict[int, Posit
     return {index: find_unsupported(sheet, check) for index, sheet in sheets.items()}
 
 
+def _to_engine(text: str, is_array: bool) -> str:
+    return to_engine(text, is_array=is_array)
+
+
 def _for_engine(
     package: Package,
     infos: tuple[SheetInfo, ...],
@@ -205,6 +209,6 @@ def _for_engine(
         name = infos[index].part
         part, rows = result.parts[name], sheets[index].rows
         cells = {(r, c): replace(rows[r][c], formula=None) for r, c in positions}
-        data = rewrite_formulas(patch_sheet(part.data, cells), to_engine)
+        data = rewrite_formulas(patch_sheet(part.data, cells), _to_engine)
         result.parts[name] = replace(part, data=data)
     return result.to_bytes()

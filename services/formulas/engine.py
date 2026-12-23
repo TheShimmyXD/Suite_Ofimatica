@@ -14,7 +14,7 @@ from domain.formulas.inspection import (
     shown_name,
     uses_other_workbook,
 )
-from domain.sheets.cells import CellError, Formula, Value
+from domain.sheets.cells import CellError, Formula, FormulaKind, Value
 from domain.sheets.references import Area
 from services.formulas.excel_rules import CALLBACKS, to_engine
 
@@ -68,7 +68,9 @@ class FormulaEngine:
         """Cambia una celda. Lo que depende de ella queda pendiente hasta calculate."""
         try:
             if isinstance(content, Formula):
-                self._book.set_formula(sheet, row, column, f"={to_engine(content.text)}")
+                is_array = content.kind is FormulaKind.ARRAY
+                text = to_engine(content.text, is_array=is_array)
+                self._book.set_formula(sheet, row, column, f"={text}")
             else:
                 self._book.set_value(sheet, row, column, _to_engine(content))
         except (RuntimeError, ValueError, fz.ExcelEvaluationError) as exc:

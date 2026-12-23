@@ -238,18 +238,49 @@ def _workday(start: Argument, days: Argument, holidays: Argument = None) -> Item
     return _NUM_ERROR if result is None else float(result)
 
 
-def _match(value: Argument, table: Argument, kind: Item) -> Argument:
-    """MATCH cuando no busca el valor exacto."""
+def _match(value: Argument, table: Argument, is_reference: bool, kind: Item) -> Argument:
+    """MATCH cuando no busca el valor exacto. En un valor que no es una celda no se busca."""
     if isinstance(value, list):
-        return [[_match(item, table, kind) for item in row] for row in value]
+        return [[_match(item, table, is_reference, kind) for item in row] for row in value]
     if error := next(filter(_is_error, (value, kind, table)), None):
         return error
+    if not isinstance(table, list) and not is_reference:
+        return _VALUE_ERROR if isinstance(table, str) else _NA_ERROR
     rows = table if isinstance(table, list) else [[table]]
-    if value is None or len(rows) > 1 and len(rows[0]) > 1:
+    if len(rows) > 1 and len(rows[0]) > 1:
         return _NA_ERROR
     items = [item for row in rows for item in row]
-    position = approximate_match(value, items, descending=kind < 0)
+    position = approximate_match(_zero_if_empty(value), items, descending=kind < 0)
     return _NA_ERROR if position is None else float(position)
+
+
+def _lookup(
+    value: Argument, table: Argument, index: Argument, by_column: bool, is_reference: bool
+) -> Argument:
+    """
+    VLOOKUP (by_column) o HLOOKUP cuando no buscan el valor exacto.
+
+    Una celda sola llega como un valor suelto. En uno escrito en la fórmula no se busca.
+    """
+    if isinstance(value, list):
+        return [[_lookup(i, table, index, by_column, is_reference) for i in row] for row in value]
+    if isinstance(index, list):
+        return [[_lookup(value, table, i, by_column, is_reference) for i in row] for row in index]
+    if error := next(filter(_is_error, (value, table, index)), None):
+        return error
+    if not isinstance(table, list) and not is_reference:
+        return _NA_ERROR
+    rows = table if isinstance(table, list) else [[table]]
+    lines = rows if by_column else list(zip(*rows, strict=True))
+    keys = [line[0] for line in lines]
+    position = approximate_match(_zero_if_empty(value), keys, descending=False)
+    # Que la columna no exista solo importa si se encontró el valor.
+    if position is None:
+        return _NA_ERROR
+    line, place = lines[position - 1], math.floor(_zero_if_empty(index))
+    if place < 1:
+        return _VALUE_ERROR
+    return _zero_if_empty(line[place - 1]) if place <= len(line) else _REF_ERROR
 
 
 # Funciones que hay que registrar en cada libro del motor.
@@ -268,6 +299,7 @@ CALLBACKS: dict[str, Callable[..., Argument]] = {
     "SUITE_INDEX": _each(_to_index),
     "SUITE_MATCH_TYPE": _each(_to_match_type),
     "SUITE_MATCH": _match,
+    "SUITE_LOOKUP": _lookup,
     "SUITE_TRIM": _own(trim, _to_text),
     "SUITE_CLEAN": _own(clean, _to_text),
     "SUITE_SUBSTITUTE": _own(_substitute, _to_text, _to_text, _to_text, _to_instance),

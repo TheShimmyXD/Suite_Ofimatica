@@ -35,7 +35,7 @@ def test_leaves_alone_what_the_engine_does_well(text):
         ("-(1+2)*A1", "((-(1+2))*SUITE_NUMBER(A1))"),
         ('MAX("x",A1)', 'MAX(SUITE_ARGUMENT("x"),A1)'),
         ('MAX(IF(A1>1,A2,"x"))', 'MAX(IF((A1>1),A2,SUITE_ARGUMENT("x")))'),
-        ("MINA(IF(B1:B8>30,B1:B8))", 'SUITE_MINA("v",IF((B1:B8>30),B1:B8))'),
+        ("MINA(IF(B1:B8>30,B1:B8))", 'SUITE_MINA("r",IF((@INDEX(B1:B8,0,0)>30),B1:B8))'),
         ("MINA(A1:A8,{5})", 'SUITE_MINA("ra",A1:A8,{5})'),
         ('AND("x",A1)', 'AND(SUITE_CONDITION("x"),A1)'),
         ("VLOOKUP(2,#REF!,2,0)", "SUITE_FIRST_ERROR(2,#REF!,VLOOKUP(2,#REF!,2,0))"),
@@ -46,9 +46,17 @@ def test_leaves_alone_what_the_engine_does_well(text):
         ('SUBSTITUTE(A1,"a",)', 'SUITE_SUBSTITUTE(A1,"a","")'),
         ("WORKDAY(A1,5,)", "SUITE_WORKDAY(A1,5,0)"),
         ("COUNT(A1,1/0)", "COUNT(A1,SUITE_COUNTED((1/0)))"),
-        ("MATCH(A1,B:B)", "SUITE_MATCH(A1,B:B,1)"),
+        ("MATCH(A1,B:B)", "SUITE_MATCH(A1,B:B,TRUE,1)"),
+        ("VLOOKUP(A1,B:C,2)", "SUITE_LOOKUP(A1,B:C,2,TRUE,TRUE)"),
+        ("HLOOKUP(A1,B:C,2,TRUE)", "SUITE_LOOKUP(A1,B:C,2,FALSE,TRUE)"),
+        ("LEN(A1:A9)", "LEN(SUITE_TEXT(@INDEX(A1:A9,0,0)))"),
+        ("SUM(A1:A9,B1:B9*2)", "SUM(A1:A9,(SUITE_NUMBER(@INDEX(B1:B9,0,0))*2))"),
+        ("SUMPRODUCT(A1:A9*2)", "SUMPRODUCT((SUITE_NUMBER(A1:A9)*2))"),
+        ("SUM(IF(A1:A9>1,B1:B9))", "SUM(IF((@INDEX(A1:A9,0,0)>1),B1:B9))"),
+        ("A1:A9", "@A1:A9"),
         ("INDEX(A1:B9,2)", "INDEX(A1:B9,2,16385)"),
-        ("INDEX(A1:A9,B1)", "INDEX(A1:A9,SUITE_INDEX(B1))"),
+        ("INDEX(A1:A9,B1)", "@INDEX(A1:A9,SUITE_INDEX(B1))"),
+        ("INDEX(A:A,MATCH(B1,B:B,0))*2", "(SUITE_NUMBER(INDEX(A:A,MATCH(B1,B:B,0)))*2)"),
     ],
 )
 def test_converts_where_excel_converts(text, expected):
@@ -57,3 +65,16 @@ def test_converts_where_excel_converts(text, expected):
         assert "'Hoja 1'!A1" in written and "Ventas[[#This Row],[Total]]" in written
     else:
         assert written == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("LEN(A1:A9)", "LEN(SUITE_TEXT(A1:A9))"),
+        ("SUM(A1:A9*2)", "SUM((SUITE_NUMBER(A1:A9)*2))"),
+        ("MINA(IF(B1:B8>30,B1:B8))", 'SUITE_MINA("v",IF((B1:B8>30),B1:B8))'),
+        ("A1:A9", "A1:A9"),
+    ],
+)
+def test_an_array_formula_works_with_the_whole_range(text, expected):
+    assert to_engine(text, is_array=True) == expected
