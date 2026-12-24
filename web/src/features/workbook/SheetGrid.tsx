@@ -17,6 +17,8 @@ import { LinkTip, NoteCard, NoteEditor } from "../annotations/NoteCard";
 import { linkAt, noteAt, notesIn, pinnedDrawings } from "../annotations/notes";
 import type { SheetNotes } from "../annotations/useAnnotations";
 import { useNoteLayer } from "../annotations/useNoteLayer";
+import { clipboardOptions } from "../clipboard/clipboardMenu";
+import type { Clipboard } from "../clipboard/useClipboard";
 import type { CellStore } from "./cellStore";
 import { HEAD_HEIGHT, HEAD_WIDTH, hitAt, scrollAfterZoom, scrollToShow, type Hit } from "./panes";
 import type { PictureStore } from "./pictureStore";
@@ -37,11 +39,17 @@ interface Props {
   theme: Theme;
   editing: CellEditing;
   notes: SheetNotes;
+  clipboard: Clipboard;
   onZoom: (zoom: number) => void;
   onLines: (lines: Lines, deletes: boolean) => void;
 }
 
-interface Menu extends MenuPlace {
+/** Dónde se abrió el menú: sobre unas filas o columnas, o sobre una celda. */
+interface MenuSpot extends MenuPlace {
+  on: Lines | Area;
+}
+
+interface Menu {
   name: string;
   options: { label: string; pick: () => void }[];
   /** Por qué falta algo en el menú. */
@@ -57,14 +65,14 @@ function lineLabel(verb: string, { count, by_columns }: Lines): string {
 /** La hoja: un área que se desplaza, un canvas que pinta lo que se ve y, encima, el editor. */
 export function SheetGrid(props: Props) {
   const { layout, ground, zoom, styles, store, pictures, theme, editing, notes } = props;
-  const { onZoom, onLines } = props;
+  const { clipboard, onZoom, onLines } = props;
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   // Hasta dónde va el arrastre; null si el botón no está oprimido.
   const drag = useRef<Hit | null>(null);
-  const [menu, setMenu] = useState<Menu | null>(null);
+  const [menu, setMenu] = useState<MenuSpot | null>(null);
   // Lo que se pinta va ya multiplicado por el zoom.
   const scale = zoom / 100;
   const rows = useMemo(() => ground.rows.scaled(scale), [ground.rows, scale]);
@@ -82,7 +90,10 @@ export function SheetGrid(props: Props) {
       ...{ rows, columns, layout: seen, styles: looks },
       ...{ store, pictures, noted: notes.notes, theme, scale },
     },
-    { range, referred, active: areaAt(layout.merged, active), text: written },
+    {
+      ...{ range, referred, copied: clipboard.marked },
+      ...{ active: areaAt(layout.merged, active), text: written },
+    },
   );
 
   // Lo elegido o lo señalado, siempre a la vista. Con filas o columnas enteras no se mueve.
@@ -233,33 +244,36 @@ export function SheetGrid(props: Props) {
     }
     layer.leave();
     layer.hide();
-    const place = { x: event.clientX, y: event.clientY };
-    if (lines) {
-      if (lines.count === 1) {
-        editing.point(hit, false);
-      }
-      setMenu({
-        ...place,
-        name: lines.by_columns ? "Columnas" : "Filas",
-        options: [
-          { label: lineLabel("Insertar", lines), pick: () => onLines(lines, false) },
-          { label: lineLabel("Eliminar", lines), pick: () => onLines(lines, true) },
-        ],
-      });
-    } else if (cell) {
-      const isChosen = overlaps(range, cell);
-      if (!isChosen) {
-        editing.point(hit, false);
-      }
-      setMenu({ ...place, name: "Celda", ...cellMenu(cell, isChosen ? range : cell) });
+    const isChosen = lines ? lines.count > 1 : cell && overlaps(range, cell);
+    if (!isChosen) {
+      editing.point(hit, false);
+    }
+    const on = lines ?? cell;
+    if (on) {
+      // Al elegir, el teclado vuelve aquí: el pegado le llega a quien lo tenga.
+      editor.current?.focus({ preventScroll: true });
+      setMenu({ x: event.clientX, y: event.clientY, on });
     }
   };
+
+  /** Se arma al pintarlo: abrirlo pudo cambiar lo elegido. */
+  const menuFor = (on: Lines | Area): Menu =>
+    "count" in on
+      ? {
+          name: on.by_columns ? "Columnas" : "Filas",
+          options: [
+            ...clipboardOptions(clipboard),
+            { label: lineLabel("Insertar", on), pick: () => onLines(on, false) },
+            { label: lineLabel("Eliminar", on), pick: () => onLines(on, true) },
+          ],
+        }
+      : { name: "Celda", ...cellMenu(on, overlaps(range, on) ? range : on) };
 
   /** Lo que se puede hacer con la celda del clic y, al borrar, con todo lo elegido. */
   const cellMenu = (cell: Area, chosen: Area): Pick<Menu, "options" | "hint"> => {
     const spot: Cell = { row: cell.top, column: cell.left };
     const link = linkAt(notes.links, spot);
-    const options: Menu["options"] = [];
+    const options: Menu["options"] = clipboardOptions(clipboard);
     if (notes.locked === null) {
       const verb = noteAt(notes.notes, cell) === null ? "Nueva" : "Editar";
       options.push({ label: `${verb} nota`, pick: () => layer.edit(cell) });
@@ -275,6 +289,8 @@ export function SheetGrid(props: Props) {
     return { options, hint: notes.locked };
   };
 
+  const opened = menu && menuFor(menu.on);
+
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Mientras se compone una letra con tilde, las teclas son del editor.
     if (event.nativeEvent.isComposing) {
@@ -285,6 +301,10 @@ export function SheetGrid(props: Props) {
       if (notes.locked === null) {
         layer.edit(areaAt(layout.merged, active));
       }
+      return;
+    }
+    if (draft === null && clipboard.press(event)) {
+      event.preventDefault();
       return;
     }
     const height = (box.current?.clientHeight ?? 0) - HEAD_HEIGHT;
@@ -335,8 +355,13 @@ export function SheetGrid(props: Props) {
         onPointerDown={editing.correct}
         onKeyDown={onKeyDown}
         onFocus={() => inBar && void editing.begin("cell")}
-        // Todavía no se pega en la hoja, solo dentro de lo que se escribe.
-        onPaste={(event) => draft === null && event.preventDefault()}
+        onPaste={(event) => {
+          if (draft === null) {
+            // En la hoja se pega en celdas, no dentro de lo que se escribe.
+            event.preventDefault();
+            clipboard.receive(event.clipboardData.getData("text/plain"));
+          }
+        }}
       />
       {shown?.note && !shown.note.always_shown && (
         <NoteCard note={shown.note} place={shown.notePlace} scale={scale} />
@@ -356,14 +381,14 @@ export function SheetGrid(props: Props) {
           }}
         />
       )}
-      {menu && (
+      {menu && opened && (
         <ContextMenu
-          name={menu.name}
+          name={opened.name}
           place={menu}
-          options={menu.options}
+          options={opened.options}
           onClose={() => setMenu(null)}
         >
-          {menu.hint && <p className="menu-hint">{menu.hint}</p>}
+          {opened.hint && <p className="menu-hint">{opened.hint}</p>}
         </ContextMenu>
       )}
     </div>

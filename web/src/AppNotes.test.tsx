@@ -57,7 +57,12 @@ const EDITED: Edited = {
 
 const grid = () => screen.getByTestId("grid");
 const item = (name: string) => screen.getByRole("menuitem", { name });
-const items = () => screen.getAllByRole("menuitem").map((option) => option.textContent);
+/** Las opciones de la celda, sin las del portapapeles. */
+const items = () =>
+  screen
+    .getAllByRole("menuitem")
+    .map((option) => option.textContent)
+    .filter((label) => !["Cortar", "Copiar", "Pegar"].includes(label));
 const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Nota" });
 const cellName = () =>
   screen.getByRole<HTMLInputElement>("textbox", { name: "Cuadro de nombres" }).value;
@@ -230,7 +235,7 @@ describe("escribir", () => {
     await openBook();
     await openMenu(2, 2);
     expect(screen.getByRole("menu")).toHaveTextContent("Las notas están dañadas.");
-    expect(screen.queryAllByRole("menuitem")).toEqual([]);
+    expect(items()).toEqual([]);
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Celda" }), {
       ...{ key: "F2", shiftKey: true },

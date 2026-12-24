@@ -51,6 +51,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Libro nuevo con Nuevo o Ctrl+U: una hoja en blanco sin cuadrícula, en Calibri 11, con estilos sobrios
   (título, encabezado de tabla, última fila, total y nota) en los Estilos de celda de Excel. No crea
   ningún archivo hasta guardarlo, y la primera vez pregunta dónde.
+- Copiar, cortar y pegar con Ctrl+C, Ctrl+X y Ctrl+V o con clic derecho: las fórmulas quedan como en
+  Excel, y se pueden pegar solo valores, fórmulas o formato, o traspuesto. Ctrl+D y Ctrl+J rellenan.
+- Pegar texto de otros programas, que se lee como si se escribiera, y copiar hacia ellos.
 
 ### Cambiado
 - Al escribir una fórmula, las flechas señalan o dejan lo escrito, como en Excel; para mover el cursor

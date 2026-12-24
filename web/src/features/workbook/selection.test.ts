@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { Axis } from "./axis";
 import {
   activeCell,
+  fullRange,
+  isWhole,
   linesAt,
   moved,
   pointed,
@@ -17,6 +19,26 @@ const GROUND: Ground = {
   merged: [{ top: 2, left: 2, bottom: 3, right: 3 }],
 };
 const cell = (row: number, column: number) => ({ row, column });
+
+it.each([
+  // GROUND ofrece 10 filas y 8 columnas.
+  ["columna", { top: 1, left: 2, bottom: 10, right: 3 }, true, { bottom: 1_048_576, right: 3 }],
+  ["fila", { top: 4, left: 1, bottom: 5, right: 8 }, true, { bottom: 5, right: 16_384 }],
+  ["celdas", { top: 1, left: 2, bottom: 10, right: 3 }, false, { bottom: 10, right: 3 }],
+  ["no desde el comienzo", { top: 2, left: 2, bottom: 10, right: 8 }, true, {}],
+])("hasta el final: %s", (_name, range, whole, grown) => {
+  const selection = { ...selectionAt(cell(1, 1)), whole };
+  expect(fullRange(GROUND, selection, range)).toEqual({ ...range, ...grown });
+});
+
+it.each([
+  [{ top: 1, left: 2, bottom: 1_048_576, right: 3 }, true],
+  [{ top: 4, left: 1, bottom: 5, right: 16_384 }, true],
+  [{ top: 2, left: 2, bottom: 1_048_576, right: 2 }, false],
+  [{ top: 1, left: 2, bottom: 5, right: 16_384 }, false],
+])("filas y columnas enteras: %o", (area, whole) => {
+  expect(isWhole(area)).toBe(whole);
+});
 
 describe("moved", () => {
   it("salta lo oculto y se queda en el borde", () => {

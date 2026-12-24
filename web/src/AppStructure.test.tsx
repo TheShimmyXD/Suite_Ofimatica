@@ -264,7 +264,7 @@ describe("el menú", () => {
     const editor = document.activeElement;
     fireEvent.contextMenu(grid(), rowHead(5));
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
-    expect(item("Insertar fila")).toHaveFocus();
+    expect(item("Cortar")).toHaveFocus();
     fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
     expect(item("Eliminar fila")).toHaveFocus();
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });

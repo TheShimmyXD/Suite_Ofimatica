@@ -15,6 +15,7 @@ import type {
   FormulaHelps,
   Lines,
   MergeKind,
+  PasteKind,
   Place,
   SheetAnnotations,
   SheetLayout,
@@ -82,6 +83,12 @@ export async function request<T>(
 
 const rangeName = (area: Area) =>
   `${cellName(area.top, area.left)}:${cellName(area.bottom, area.right)}`;
+
+/** De dónde sale lo que se pega. */
+interface Source {
+  sheet: number;
+  area: Area;
+}
 
 type SentCell = Omit<CellView, "look"> & { look: number | null };
 
@@ -152,6 +159,42 @@ export const workbookApi = {
   },
   merge: (session: ApiSession, sheet: number, area: Area, kind: MergeKind) =>
     request<Edited>(session, `/sheets/${sheet}/merge`, { area: rangeName(area), kind }),
+  /** El texto que se lleva a otros programas al copiar un área. */
+  copiedText: async (session: ApiSession, sheet: number, area: Area) =>
+    (await request<{ text: string }>(session, `/sheets/${sheet}/text?area=${rangeName(area)}`))
+      .text,
+  /** Pega en target lo copiado de una hoja del libro. turns es trasponer. */
+  paste: (
+    session: ApiSession,
+    sheet: number,
+    target: Area,
+    from: Source,
+    kind: PasteKind,
+    turns: boolean,
+  ) =>
+    request<Edited>(session, `/sheets/${sheet}/paste`, {
+      sheet: from.sheet,
+      source: rangeName(from.area),
+      area: rangeName(target),
+      kind,
+      turns,
+    }),
+  /** Lleva a esa hoja lo cortado de otra, o de la misma. */
+  cut: (session: ApiSession, sheet: number, target: Area, from: Source) =>
+    request<Edited>(session, `/sheets/${sheet}/cut`, {
+      sheet: from.sheet,
+      source: rangeName(from.area),
+      area: rangeName(target),
+    }),
+  /** Escribe un texto de otro programa. */
+  pasteText: (session: ApiSession, sheet: number, target: Area, text: string) =>
+    request<Edited>(session, `/sheets/${sheet}/paste-text`, { area: rangeName(target), text }),
+  /** Ctrl+D (isDown) o Ctrl+J. */
+  repeat: (session: ApiSession, sheet: number, area: Area, isDown: boolean) =>
+    request<Edited>(session, `/sheets/${sheet}/repeat`, {
+      area: rangeName(area),
+      is_down: isDown,
+    }),
   /** Inserta antes de esas filas o columnas tantas como son, o las borra. */
   changeLines: (session: ApiSession, sheet: number, lines: Lines, deletes: boolean) =>
     request<Edited>(session, `/sheets/${sheet}/lines`, { ...lines, deletes }),

@@ -54,6 +54,9 @@ export interface Area {
 }
 
 /** Lo que dejó un cambio: las hojas donde cambió algo y el área tocada; null si no cambió nada. */
+/** Qué se pega de lo copiado. */
+export type PasteKind = "all" | "values" | "formulas" | "formats";
+
 export interface Edited {
   sheets: number[];
   sheet: number | null;

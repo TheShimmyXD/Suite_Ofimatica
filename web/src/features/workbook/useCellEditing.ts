@@ -23,6 +23,7 @@ import type { Hit } from "./panes";
 import {
   activeCell,
   areaSelection,
+  isWhole,
   moved,
   movedBy,
   pointed,
@@ -404,11 +405,10 @@ export function useCellEditing(workbook: Workbook) {
       return edited !== null;
     }
     // Si el libro es otro, su hoja ya está a la vista.
-    const isRebuilt = edited.book !== null;
-    if (edited.sheet !== index && !isRebuilt) {
+    if (edited.sheet !== index && edited.book === null) {
       await workbook.choose(edited.sheet);
     }
-    select({ ...areaSelection(edited.area), whole: isRebuilt }, edited.sheet);
+    select({ ...areaSelection(edited.area), whole: isWhole(edited.area) }, edited.sheet);
     return true;
   };
 

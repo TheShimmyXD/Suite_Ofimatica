@@ -36,6 +36,8 @@ export interface Overlay {
   range: Area;
   /** Lo que señala la referencia que se acaba de meter en la fórmula. */
   referred: Area | null;
+  /** Lo copiado, si es de esta hoja. */
+  copied: Area | null;
   active: Area;
   /** Lo que se escribe; null si el editor está cerrado. */
   text: string | null;
@@ -88,7 +90,7 @@ function styleOf(
 export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: Overlay): void {
   const { box, paper, marks, editor } = surfaces;
   const { rows, columns, layout, styles, store, pictures, noted, theme, scale } = drawing;
-  const { text, referred } = overlay;
+  const { text, referred, copied } = overlay;
   const { top, left, bottom, right } = overlay.range;
   const { top: row, left: column, bottom: lastRow, right: lastColumn } = overlay.active;
   // Lo de encima cambia mucho más que la hoja: no la obliga a pintarse entera.
@@ -101,9 +103,10 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       active: { top: row, left: column, bottom: lastRow, right: lastColumn },
       text,
       referred,
+      copied,
     };
     askDraw.current();
-  }, [top, left, bottom, right, row, column, lastRow, lastColumn, text, referred]);
+  }, [top, left, bottom, right, row, column, lastRow, lastColumn, text, referred, copied]);
 
   useEffect(() => {
     const scroller = box.current;
@@ -133,9 +136,9 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       };
       panes = paintSheet(canvas, scene, painted);
       painted = scene;
-      const { range, active, text: written, referred: pointed } = above.current;
+      const { range, active, text: written, referred: pointed, copied: taken } = above.current;
       if (marks.current !== null) {
-        paintSelection(marks.current, scene, panes, range, active, pointed);
+        paintSelection(marks.current, scene, panes, range, active, [pointed, taken]);
       }
       if (editor.current !== null) {
         const style = styleOf({ layout, styles, store }, active);

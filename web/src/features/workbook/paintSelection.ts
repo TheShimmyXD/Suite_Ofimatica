@@ -2,20 +2,23 @@
 import type { Area } from "../../api/types";
 import { clipped, fitCanvas } from "./paintSheet";
 import { boxOf, HEAD_HEIGHT, HEAD_WIDTH, type Pane, type View } from "./panes";
+import { same } from "./selection";
 
 // Sobre la hoja, que es blanca en los dos temas.
 const EDGE = "#1e6b45";
 const TINT = "rgba(30, 107, 69, 0.12)";
+const PAPER = "#ffffff";
 const EDGE_WIDTH = 2;
 const DASHES = [5, 3];
 
+/** dashed son las áreas con el borde punteado: la que señala una fórmula y la copiada. */
 export function paintSelection(
   canvas: HTMLCanvasElement,
   view: View,
   panes: Pane[],
   range: Area,
   active: Area,
-  referred: Area | null,
+  dashed: (Area | null)[],
 ): void {
   const pen = canvas.getContext("2d");
   if (pen === null) {
@@ -40,10 +43,17 @@ export function paintSelection(
       pen.strokeStyle = EDGE;
       pen.lineWidth = EDGE_WIDTH;
       pen.strokeRect(box.left, box.top, box.width - 1, box.height - 1);
-      if (referred !== null) {
-        const { left, top, width, height } = boxOf(view, pane, referred);
-        pen.setLineDash(DASHES);
-        pen.strokeRect(left, top, width - 1, height - 1);
+      pen.setLineDash(DASHES);
+      for (const area of dashed) {
+        if (area !== null) {
+          const { left, top, width, height } = boxOf(view, pane, area);
+          if (same(area, range)) {
+            // Sobre el borde de lo elegido, los trazos no se verían.
+            pen.strokeStyle = PAPER;
+          }
+          pen.strokeRect(left, top, width - 1, height - 1);
+          pen.strokeStyle = EDGE;
+        }
       }
     });
   }

@@ -21,6 +21,8 @@ const GAP = 4;
 /** El menú del clic derecho. Se cierra al elegir, con un clic afuera, con la rueda o con Escape. */
 export function ContextMenu({ name, place, options, onClose, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  // Quien tenía el teclado al abrirlo.
+  const owner = useRef<HTMLElement | null>(null);
   const { x, y } = place;
 
   // Cerca de un borde se corre hasta caber entero.
@@ -58,7 +60,8 @@ export function ContextMenu({ name, place, options, onClose, children }: Props) 
   });
   useEffect(() => {
     // Al cerrar, el teclado vuelve a quien lo tenía.
-    const [owner, menu] = [document.activeElement, box.current];
+    const [before, menu] = [document.activeElement, box.current];
+    owner.current = before instanceof HTMLElement ? before : null;
     const outside = (event: Event) => onOutside(event);
     const key = (event: KeyboardEvent) => onKey(event);
     window.addEventListener("pointerdown", outside, true);
@@ -69,8 +72,8 @@ export function ContextMenu({ name, place, options, onClose, children }: Props) 
       window.removeEventListener("wheel", outside, true);
       window.removeEventListener("keydown", key, true);
       const now = document.activeElement;
-      if (owner instanceof HTMLElement && (now === document.body || menu?.contains(now))) {
-        owner.focus({ preventScroll: true });
+      if (before instanceof HTMLElement && (now === document.body || menu?.contains(now))) {
+        before.focus({ preventScroll: true });
       }
     };
   }, []);
@@ -90,6 +93,8 @@ export function ContextMenu({ name, place, options, onClose, children }: Props) 
           className="menu-item"
           role="menuitem"
           onClick={() => {
+            // Antes de la orden: un pegado le llega a quien tenga el teclado.
+            owner.current?.focus({ preventScroll: true });
             onClose();
             pick();
           }}

@@ -31,6 +31,20 @@ export const areaSelection = ({ top, left, bottom, right }: Area): Selection => 
   corner: { row: bottom, column: right },
 });
 
+/** Si son filas o columnas enteras. */
+export const isWhole = ({ top, left, bottom, right }: Area): boolean =>
+  (top === 1 && bottom === MOST_ROWS) || (left === 1 && right === MOST_COLUMNS);
+
+/** El rango elegido, con las filas o columnas enteras hasta el final: la vista no ofrece todas. */
+export function fullRange({ rows, columns }: Ground, { whole }: Selection, range: Area): Area {
+  const { top, left, bottom, right } = range;
+  return {
+    ...range,
+    bottom: whole && top === 1 && bottom === rows.count ? MOST_ROWS : bottom,
+    right: whole && left === 1 && right === columns.count ? MOST_COLUMNS : right,
+  };
+}
+
 /** La hoja con las filas y columnas que hagan falta para mostrar lo elegido. */
 export function reaching(ground: Ground, { anchor, corner, whole }: Selection): Ground {
   // Una columna entera llega hasta el final: no obliga a ofrecer todas las filas.

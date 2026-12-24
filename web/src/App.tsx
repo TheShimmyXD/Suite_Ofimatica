@@ -7,6 +7,7 @@ import { StartScreen } from "./features/files/StartScreen";
 import { useFiles } from "./features/files/useFiles";
 import { useSaving } from "./features/files/useSaving";
 import { useAnnotations } from "./features/annotations/useAnnotations";
+import { useClipboard } from "./features/clipboard/useClipboard";
 import { FormulaBar } from "./features/workbook/FormulaBar";
 import { FormulaHelper } from "./features/workbook/FormulaHelper";
 import { FormatRibbon } from "./features/workbook/FormatRibbon";
@@ -32,6 +33,7 @@ export default function App() {
   const editing = useCellEditing(workbook);
   const formatting = useFormatting(workbook, editing);
   const structure = useStructure(workbook, editing);
+  const clipboard = useClipboard(workbook, editing, structure.run);
   const summary = useSummary(workbook, editing);
   const notes = useAnnotations(workbook, editing);
   const [zoom, setZoom] = useZoom(workbook);
@@ -145,6 +147,7 @@ export default function App() {
           theme={theme}
           editing={editing}
           notes={notes}
+          clipboard={clipboard}
           onZoom={setZoom}
           onLines={structure.changeLines}
         />

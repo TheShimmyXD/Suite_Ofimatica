@@ -65,6 +65,8 @@ export function useStructure(workbook: Workbook, editing: CellEditing) {
 
   return {
     isBusy,
+    /** Una orden que puede tardar, con las teclas frenadas mientras tanto. */
+    run,
     orders,
     /** Inserta antes de esas filas o columnas tantas como son, o las borra. */
     changeLines: (lines: Lines, deletes: boolean) =>
