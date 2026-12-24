@@ -2,13 +2,27 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 
 from domain.conditional.rules import LookChange, SheetRules
 from domain.formulas.inspection import linked_books_in
-from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Table, TextRun, Value
-from domain.sheets.display import default_row_pixels, height_pixels, pixels_height
+from domain.sheets.cells import (
+    Cell,
+    ColumnFormat,
+    Formula,
+    RowFormat,
+    Sheet,
+    Table,
+    TextRun,
+    Value,
+)
+from domain.sheets.display import (
+    default_column_pixels,
+    default_row_pixels,
+    height_pixels,
+    pixels_height,
+)
 from domain.sheets.drawings import Drawing
 from domain.sheets.editing import (
     EditError,
@@ -22,6 +36,7 @@ from domain.sheets.editing import (
 from domain.sheets.fonts import measure
 from domain.sheets.formatting import Styles
 from domain.sheets.history import Cells, Change, Heights, Snapshot
+from domain.sheets.lines import LineDefaults, LineState, defaults_of, pixels_width
 from domain.sheets.references import Area
 from domain.sheets.row_height import border_pixels, fits_itself, fitted_height, refits_row
 from domain.sheets.styles import CellStyle
@@ -30,6 +45,7 @@ from services.files.workbook_files import WorkbookFileError
 from services.formulas.syntax import FormulaSyntaxError, check_syntax
 from services.ooxml.conditional_reader import read_looks, read_rules
 from services.ooxml.drawing_reader import read_drawings
+from services.ooxml.line_writer import NewLines
 from services.ooxml.package import Package, PackageError
 from services.ooxml.relations import parse_part
 from services.ooxml.sheet_reader import read_sheet
@@ -57,8 +73,10 @@ class BookContent:
         self._rule_looks: tuple[LookChange, ...] | None = None
         # Por hoja, las celdas que ya no están como en el paquete, con lo que él tiene.
         self.saved: dict[int, Cells] = {}
-        # Lo mismo con las filas que cambiaron de alto.
-        self.saved_heights: dict[int, dict[int, float | None]] = {}
+        # Lo mismo con las filas que cambiaron de alto, de estilo o de estar ocultas.
+        self.saved_rows: dict[int, dict[int, RowFormat]] = {}
+        # Con las columnas enteras, y con lo que la hoja dice de las que no nombra.
+        self.saved_lines: dict[int, tuple[tuple[ColumnFormat, ...], LineDefaults]] = {}
         # Y con las hojas que cambiaron de combinadas.
         self.saved_merged: dict[int, tuple[Area, ...]] = {}
         # Estilos agregados: su posición, por el que los originó y cómo se ven; y al revés.
@@ -71,13 +89,14 @@ class BookContent:
 
     @property
     def has_changes(self) -> bool:
-        return bool(self.saved or self.saved_heights or self.saved_merged)
+        return bool(self.saved or self.saved_rows or self.saved_merged or self.saved_lines)
 
     def mark_saved(self, package: Package) -> None:
         """El paquete ya trae las ediciones."""
         self.package = package
         self.saved.clear()
-        self.saved_heights.clear()
+        self.saved_rows.clear()
+        self.saved_lines.clear()
         self.saved_merged.clear()
         self.unsaved_styles.clear()
 
@@ -99,9 +118,15 @@ class BookContent:
                 self._strings = read_shared_strings(package)
             sheet = read_sheet(part.data, *self._strings)
             sheet.tables = read_tables(package, info.part)
+            self._measure_columns(sheet)
             return sheet
         except PackageError as exc:
             raise WorkbookFileError(f"No se pudo leer la hoja {info.name}: {exc}.") from exc
+
+    def _measure_columns(self, sheet: Sheet) -> None:
+        """Una columna con una letra más grande agranda todas las filas de la hoja."""
+        fonts = {self.info.styles[number].font for _, _, number in sheet.column_styles()}
+        sheet.column_line = max((measure(font).line for font in fonts), default=0)
 
     def tables(self) -> list[tuple[int, Table]]:
         """Las tablas del libro, cada una con la posición de su hoja."""
@@ -208,7 +233,7 @@ class BookContent:
         for (row, column), style in found.items():
             spot, old = (row, column), sheet.cell(row, column)
             before[spot] = independent(sheet, row, column)
-            position = self._add_style(sheet.style_at(row, column), style)
+            position = self.add_style(sheet.style_at(row, column), style)
             new = replace(old or Cell(), style=position)
             sheet.rows.setdefault(row, {})[column] = new
             after[spot] = replace(before[spot] or Cell(), style=position)
@@ -270,15 +295,53 @@ class BookContent:
         return sorted(row for row in rows if fits_itself(sheet.row_formats.get(row)))
 
     def _set_height(self, index: int, row: int, height: float | None) -> None:
-        sheet, saved = self.sheet(index), self.saved_heights.setdefault(index, {})
-        saved.setdefault(row, row_height(sheet, row))
-        new = replace(sheet.row_formats.pop(row, RowFormat()), height=height)
+        now = self.sheet(index).row_formats.get(row, RowFormat())
+        self._set_row(index, row, replace(now, height=height))
+
+    def _set_row(self, index: int, row: int, new: RowFormat) -> None:
+        sheet, saved = self.sheet(index), self.saved_rows.setdefault(index, {})
+        saved.setdefault(row, sheet.row_formats.pop(row, RowFormat()))
+        sheet.row_formats.pop(row, None)
         if new != RowFormat():
             sheet.row_formats[row] = new
-        if saved[row] == height:
+        if saved[row] == new:
             del saved[row]
         if not saved:
-            del self.saved_heights[index]
+            del self.saved_rows[index]
+
+    def line_state(self, index: int, rows: Iterable[int] = ()) -> LineState:
+        """Cómo están las columnas de la hoja y esas filas."""
+        sheet = self.sheet(index)
+        found = {row: sheet.row_formats.get(row, RowFormat()) for row in rows}
+        return LineState(tuple(sheet.column_formats), defaults_of(sheet), found)
+
+    def set_lines(self, index: int, state: LineState) -> None:
+        """Deja así las columnas de la hoja y las filas que trae state."""
+        sheet = self.sheet(index)
+        now = tuple(sheet.column_formats), defaults_of(sheet)
+        saved = self.saved_lines.setdefault(index, now)
+        sheet.column_formats, defaults = list(state.columns), state.defaults
+        sheet.default_row_height = defaults.row_height
+        sheet.default_column_width = defaults.column_width
+        sheet.rows_fit_font = defaults.rows_fit_font
+        sheet.rows_hidden_by_default = defaults.rows_hidden
+        self._measure_columns(sheet)
+        if saved == (state.columns, defaults):
+            del self.saved_lines[index]
+        for row, item in state.rows.items():
+            self._set_row(index, row, item)
+
+    def new_lines(self, index: int) -> NewLines | None:
+        """Lo que hay que escribir de las columnas de una hoja; None si están como en el archivo."""
+        if index not in self.saved_lines:
+            return None
+        sheet, (columns, defaults) = self.sheet(index), self.saved_lines[index]
+        font, now = measure(self.info.normal_font), defaults_of(sheet)
+        return NewLines(
+            None if columns == tuple(sheet.column_formats) else sheet.column_formats,
+            None if defaults == now else now,
+            pixels_width(default_column_pixels(sheet, font), font),
+        )
 
     def put_back(self, index: int, snapshot: Snapshot) -> None:
         """Deja esas celdas y esas filas tal cual, para deshacer o rehacer. None quita la celda."""
@@ -288,6 +351,8 @@ class BookContent:
             self.change_extras(index, put_extras(self.package, part, snapshot.extras))
         if snapshot.merged is not None:
             self.set_merged(index, snapshot.merged)
+        if snapshot.lines is not None:
+            self.set_lines(index, snapshot.lines)
         for row, height in snapshot.heights.items():
             self._set_height(index, row, height)
         olds: Cells = {}
@@ -336,14 +401,14 @@ class BookContent:
             number_format=own or BUILTIN_FORMATS.get(number_format, "General"),
             number_format_is_builtin=own is None,
         )
-        return self._add_style(style, new)
+        return self.add_style(style, new)
 
     def style_with_wrap(self, style: int) -> int:
         """Posición de un estilo igual a ese, con ajuste de texto."""
         old = self.info.styles[style]
-        return self._add_style(style, replace(old, alignment=replace(old.alignment, wrap=True)))
+        return self.add_style(style, replace(old, alignment=replace(old.alignment, wrap=True)))
 
-    def _add_style(self, base: int, style: CellStyle) -> int:
+    def add_style(self, base: int, style: CellStyle) -> int:
         """
         El que ya se ve así, o uno nuevo. Sin parte de estilos queda el que había. Se cuenta
         desde el que traía el libro: poner y quitar negrita vuelve a él.

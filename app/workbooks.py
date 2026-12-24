@@ -12,6 +12,7 @@ from app.book_content import BookContent, has_same_content, has_same_value, row_
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
 from app.conditional import Met, RuleBook
+from app.line_sizes import LineSize, resize_lines
 from app.pasting import (
     Paste,
     clear_beyond,
@@ -21,7 +22,7 @@ from app.pasting import (
     paste_cells,
     repeat_first,
 )
-from domain.sheets.cells import Cell, Formula, Sheet, Table, Value
+from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
 from domain.sheets.editing import EditError
@@ -137,6 +138,10 @@ class OpenWorkbook:
     def format_cells(self, index: int, area: Area, change: FormatChange) -> Change:
         """Cambia el formato de un rango. EditError si algo del cambio no es válido."""
         return format_cells(self._content, index, area, change)
+
+    def resize_lines(self, index: int, area: Area, size: LineSize) -> Change:
+        """Ancho, alto, autoajuste y ocultar o mostrar, de filas o columnas enteras."""
+        return resize_lines(self._content, index, area, size)
 
     def merge_cells(self, index: int, area: Area, kind: Merge) -> Change:
         """Combina o separa un rango. EditError si no se puede."""
@@ -313,7 +318,8 @@ class OpenWorkbook:
         moved = edited = False
         touched = {
             *self._content.saved,
-            *self._content.saved_heights,
+            *self._content.saved_rows,
+            *self._content.saved_lines,
             *self._content.saved_merged,
             *self._recalculated,
         }
@@ -327,13 +333,22 @@ class OpenWorkbook:
                 s: cells.pop(s) for s, old in saved.items() if has_same_content(old, cells[s])
             }
             # También las que siguen igual de altas: Excel puede medir el texto nuevo distinto.
-            rows = {
-                *self._content.fitting_rows(sheet, cells),
-                *self._content.saved_heights.get(index, {}),
+            olds = self._content.saved_rows.get(index, {})
+            now = {row: sheet.row_formats.get(row, RowFormat()) for row in olds}
+            fitted = {row for row in olds if olds[row].height != now[row].height}
+            fitted = {row for row in fitted if not now[row].is_fixed}
+            rows = sorted(fitted | {*self._content.fitting_rows(sheet, cells)})
+            heights = {row: row_height(sheet, row) for row in rows}
+            own = {
+                row: item
+                for row, item in now.items()
+                if item != replace(olds[row], height=item.height) or item.is_fixed
             }
-            heights = {row: row_height(sheet, row) for row in sorted(rows)}
             merged = sheet.merged if index in self._content.saved_merged else None
-            data = patch_sheet(part.data, cells, heights, self._results(index), restyled, merged)
+            data = patch_sheet(
+                part.data, cells, heights, self._results(index), restyled, merged,
+                own, self._content.new_lines(index),
+            )  # fmt: skip
             package.parts[name] = replace(part, data=data)
             edited |= any(not has_same_value(saved[spot], cells[spot]) for spot in cells)
             moved |= any(_has_formula(saved[spot]) != _has_formula(cells[spot]) for spot in cells)

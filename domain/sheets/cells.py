@@ -83,13 +83,17 @@ class RowFormat:
 
 @dataclass(frozen=True, slots=True)
 class ColumnFormat:
-    """Formato de las columnas first a last. width va en caracteres, como en el archivo."""
+    """
+    Formato de las columnas first a last. width va en caracteres, como en el archivo; fits es que
+    lo puso el autoajuste.
+    """
 
     first: int
     last: int
     width: float | None = None
     hidden: bool = False
     style: int | None = None
+    fits: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +139,8 @@ class Sheet:
     base_column_width: int | None = None
     # El alto por defecto es el de una línea de la fuente normal.
     rows_fit_font: bool = False
+    # Lo que pide por línea la letra más grande de las columnas con estilo, en píxeles.
+    column_line: int = 0
     # Las filas que no aparecen en el archivo están ocultas.
     rows_hidden_by_default: bool = False
     # Última fila y columna de los paneles fijos; 0 si no hay.

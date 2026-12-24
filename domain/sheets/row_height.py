@@ -59,7 +59,11 @@ def fitted_height(
     de skipped no cuentan.
     """
     fitted = default = default_row_pixels(sheet, normal)
-    now = sheet.row_formats.get(row, RowFormat()).height
+    row_format = sheet.row_formats.get(row, RowFormat())
+    now = row_format.height
+    if row_format.style is not None and sheet.rows_fit_font:
+        # Sus celdas vacías llevan la letra de la fila, no la de la hoja.
+        fitted = measure(styles[row_format.style].font).line
     cells = sheet.rows.get(row, {})
     merged = sheet.merged_in(Area(row, min(cells), row, max(cells))) if cells else []
     for column, cell in cells.items():
@@ -82,7 +86,7 @@ def fitted_height(
             lines = [max(line, normal.line) for line in lines]
         else:
             lines = [font.line] * (line_count(cell.value, room, font) if wraps else 1)
-        fitted = max(fitted, sum(lines) + (max(lines) < _SMALL_LINE))
+        fitted = max(fitted, sum(lines) + (len(lines) > 1 and max(lines) < _SMALL_LINE))
     fitted += border_pixels(sheet, row, styles)
     return None if fitted == default else pixels_height(min(fitted, _TALLEST))
 

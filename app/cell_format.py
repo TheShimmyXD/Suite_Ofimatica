@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from app.book_content import BookContent, independent
+from app.line_format import format_lines
 from app.moved_cells import check_moves
 from domain.sheets.editing import EditError, own_formula
 from domain.sheets.formatting import (
@@ -15,6 +16,7 @@ from domain.sheets.formatting import (
     reformatted_runs,
 )
 from domain.sheets.history import Change
+from domain.sheets.lines import has_whole_columns, has_whole_rows
 from domain.sheets.merging import Merge, planned_merge
 from domain.sheets.references import Area
 from domain.sheets.row_height import border_pixels
@@ -39,6 +41,8 @@ def format_cells(content: BookContent, index: int, area: Area, change: FormatCha
         if not number.is_builtin:
             formats = {**own, number.number: number.code}
             content.info = replace(content.info, number_formats=formats)
+    if has_whole_columns(area) or has_whole_rows(area):
+        return format_lines(content, index, area, change, number)
 
     def style_at(row: int, column: int) -> CellStyle:
         return old_styles[sheet.style_at(row, column)]

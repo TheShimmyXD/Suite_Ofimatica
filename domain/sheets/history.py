@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from domain.sheets.cells import Cell
+from domain.sheets.lines import LineState
 from domain.sheets.references import Area
 
 # Cuántos cambios se recuerdan.
@@ -36,13 +37,15 @@ class SheetExtras:
 class Snapshot:
     """
     Cómo estaban unas celdas, y las filas que cambiaron de alto con ellas. merged son todas las
-    combinadas de la hoja, y extras lo que va encima; None si el cambio no los toca.
+    combinadas de la hoja, extras lo que va encima, y lines las filas y columnas enteras; None si
+    el cambio no los toca.
     """
 
     cells: Cells
     heights: Heights = field(default_factory=dict)
     merged: tuple[Area, ...] | None = None
     extras: SheetExtras | None = None
+    lines: LineState | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,12 +63,19 @@ class Change:
     @property
     def is_empty(self) -> bool:
         before, after = self.before, self.after
-        return not before.cells and (before.merged, before.extras) == (after.merged, after.extras)
+        if before.cells or before.heights:
+            return False
+        return (before.merged, before.extras, before.lines) == (
+            after.merged,
+            after.extras,
+            after.lines,
+        )
 
     @property
     def resizes(self) -> bool:
-        """Si cambia dónde va cada celda: altos o combinadas."""
-        return bool(self.after.heights) or self.before.merged != self.after.merged
+        """Si cambia dónde va cada celda, o cómo se ve donde no hay: altos, combinadas, columnas."""
+        before, after = self.before, self.after
+        return bool(after.heights) or (before.merged, before.lines) != (after.merged, after.lines)
 
 
 @dataclass(slots=True)

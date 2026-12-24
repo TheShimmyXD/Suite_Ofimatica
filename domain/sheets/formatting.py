@@ -165,26 +165,46 @@ def reformatted(
     for row in range(area.top, area.bottom + 1):
         for column in range(area.left, area.right + 1):
             old = style_at(row, column)
-            new = replace(
-                old,
-                font=_font(old.font, change),
-                fill=_fill(old.fill, change.fill),
-                alignment=_alignment(old.alignment, change),
-            )
-            if number is not None:
-                new = replace(
-                    new,
-                    number_format_id=number.number,
-                    number_format=number.code,
-                    number_format_is_builtin=number.is_builtin,
-                )
-            if change.borders is not None:
-                new = replace(new, border=_border(old.border, change.borders, area, row, column))
+            new = new_style(old, change, number, area, row, column)
             if new != old:
                 found[row, column] = new
     if change.borders is not None:
         found |= _neighbors(area, style_at, change.borders.edges)
     return found
+
+
+def new_style(
+    old: CellStyle,
+    change: FormatChange,
+    number: NumberFormat | None,
+    area: Area,
+    row: int,
+    column: int,
+) -> CellStyle:
+    """El estilo de una posición del área con el cambio. De su sitio depende qué bordes lleva."""
+    new = replace(
+        old,
+        font=_font(old.font, change),
+        fill=_fill(old.fill, change.fill),
+        alignment=_alignment(old.alignment, change),
+    )
+    if number is not None:
+        new = replace(
+            new,
+            number_format_id=number.number,
+            number_format=number.code,
+            number_format_is_builtin=number.is_builtin,
+        )
+    if change.borders is not None:
+        new = replace(new, border=_border(old.border, change.borders, area, row, column))
+    return new
+
+
+def without_side(old: CellStyle, side: str) -> CellStyle:
+    """El mismo estilo sin el borde de ese lado (left, right, top o bottom)."""
+    if getattr(old.border, side).style is None:
+        return old
+    return replace(old, border=replace(old.border, **{side: Side()}))
 
 
 def reformatted_runs(runs: tuple[TextRun, ...], change: FormatChange) -> tuple[TextRun, ...]:
@@ -286,9 +306,8 @@ def _neighbors(
             if not (1 <= row <= MAX_ROW and 1 <= column <= MAX_COLUMN):
                 continue
             old = style_at(row, column)
-            if getattr(old.border, side).style is not None:
-                border = replace(old.border, **{side: Side()})
-                found[row, column] = replace(old, border=border)
+            if (new := without_side(old, side)) != old:
+                found[row, column] = new
     return found
 
 

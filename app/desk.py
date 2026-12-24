@@ -58,6 +58,7 @@ from domain.sheets.entry import entry_text, formula_text, read_entry
 from domain.sheets.fonts import measure
 from domain.sheets.formatting import FormatChange
 from domain.sheets.history import Change, History, Snapshot
+from domain.sheets.lines import has_whole_columns, has_whole_rows
 from domain.sheets.merging import Merge
 from domain.sheets.navigation import edge_of_data
 from domain.sheets.references import Area
@@ -460,12 +461,13 @@ class WorkbookDesk:
             return self._restructure(*restore(book, package, index))
 
     def _format(self, index: int, area: Area, change: FormatChange) -> Edited:
-        if _count(area) > MAX_FORMAT_CELLS:
+        is_whole = has_whole_columns(area) or has_whole_rows(area)
+        if _count(area) > MAX_FORMAT_CELLS and not is_whole:
             raise DeskError("Son demasiadas celdas: el formato se cambia hasta en 100 000.")
         book = self._open_book()
         self._sheet(index)
         made = book.format_cells(index, area, change)
-        if not made.before.cells:
+        if made.is_empty:
             return self._edited(book, [], None)
         self._history.add(made)
         return self._edited(book, [index], made)

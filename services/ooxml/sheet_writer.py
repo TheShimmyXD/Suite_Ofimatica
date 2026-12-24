@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from domain.sheets.cells import Cell, CellError, FormulaKind, Value
+from domain.sheets.cells import Cell, CellError, FormulaKind, RowFormat, Value
 from domain.sheets.references import Area, column_letters, column_number
+from services.ooxml.line_writer import NewLines, columns_xml, with_defaults, with_row_format
 from services.ooxml.package import PackageError
 from services.ooxml.text_runs import escaped, runs_xml
 from services.ooxml.xml_names import MAIN, is_true
@@ -24,6 +25,7 @@ _DIGITS = "0123456789"
 _FORMULA, _VALUE, _INLINE = f"{MAIN}f", f"{MAIN}v", f"{MAIN}is"
 _CELL_CHILDREN = frozenset((_FORMULA, _VALUE, _INLINE))
 
+_DEFAULTS, _COLUMNS, _COLUMN = f"{MAIN}sheetFormatPr", f"{MAIN}cols", f"{MAIN}col"
 _MERGED = f"{MAIN}mergeCells"
 # Lo que va antes de las combinadas en una hoja (ECMA-376, CT_Worksheet).
 _BEFORE_MERGED = frozenset(
@@ -44,6 +46,8 @@ def patch_sheet(
     results: Cells | None = None,
     restyled: Cells | None = None,
     merged: Sequence[Area] | None = None,
+    rows: Mapping[int, RowFormat] | None = None,
+    lines: NewLines | None = None,
 ) -> bytes:
     """
     La parte de la hoja con esas celdas cambiadas o agregadas en su sitio.
@@ -51,11 +55,13 @@ def patch_sheet(
     heights son las filas que se ajustan a su texto. Excel les vuelve a medir el alto al abrir.
     De results solo se escribe el valor, y solo si no es el que ya está: la fórmula, sus
     atributos y su grupo quedan como vienen. De restyled, solo el estilo: un texto con varios
-    formatos los conserva. merged son todas las combinadas que quedan; None no las toca.
+    formatos los conserva. merged son todas las combinadas que quedan; None no las toca. rows son
+    las filas que cambiaron de estilo, de alto fijo o de estar ocultas, y lines, las columnas.
     """
-    if not (cells or heights or results or restyled) and merged is None:
+    if not (cells or heights or results or restyled or rows or lines) and merged is None:
         return data
     patcher = _Patcher(data, cells, heights or {}, results or {}, restyled or {}, merged)
+    patcher.set_lines(rows or {}, lines)
     parse_utf8(data, patcher.start, patcher.end)
     return apply_splices(data, patcher.finish())
 
@@ -195,6 +201,17 @@ class _Patcher:
         self._child_start = 0
         self._data_start = 0
         self._has_data = False
+        self._rows: Mapping[int, RowFormat] = {}
+        self._lines: NewLines | None = None
+        self._old_columns: list[dict[str, str]] = []
+        self._columns_span: tuple[int, int] | None = None
+        self._has_defaults = False
+
+    def set_lines(self, rows: Mapping[int, RowFormat], lines: NewLines | None) -> None:
+        """Las filas enteras que cambian, que pueden no estar en el archivo, y las columnas."""
+        self._rows, self._lines = rows, lines
+        pending = {row: self._pending.get(row, {}) for row in sorted({*self._pending, *rows})}
+        self._pending = pending
 
     def start(self, index: int, name: str, attributes: dict[str, str]) -> None:
         self._open.append(index)
@@ -209,11 +226,20 @@ class _Patcher:
         elif name == f"{MAIN}sheetData":
             self._data_start, self._has_data = index, True
             self._prefix = prefix_of(tag_at(self._data, index)).decode()
+            self._put_lines(index)
+        elif name == _DEFAULTS and self._lines and self._lines.defaults:
+            tag, self._has_defaults = tag_at(self._data, index), True
+            new = with_defaults(tag, self._lines.defaults)
+            self._splices.append(Splice(index, index + len(tag), new))
+        elif name == _COLUMN:
+            self._old_columns.append(attributes)
         elif name == f"{MAIN}dimension":
             self._widen_dimension(index, attributes.get("ref", ""))
 
     def end(self, index: int, name: str) -> None:
         start = self._open.pop()
+        if name == _COLUMNS:
+            self._columns_span = start, self._after(start, index)
         if name in _BEFORE_MERGED and len(self._open) == 1:
             self._merge_place = self._after(start, index)
         elif name == _MERGED and self._merged is not None:
@@ -228,6 +254,22 @@ class _Patcher:
             self._end_row(index)
         elif name == f"{MAIN}sheetData":
             self._end_data(index)
+
+    def _put_lines(self, index: int) -> None:
+        """Lo de las columnas va antes de las filas. index es donde ellas empiezan."""
+        if self._lines is None:
+            return
+        first, last = self._columns_span or (index, index)
+        new = b""
+        if self._lines.defaults and not self._has_defaults:
+            tag = f'<{self._prefix}sheetFormatPr defaultRowHeight="15"/>'.encode()
+            new = with_defaults(tag, self._lines.defaults)
+        if self._lines.columns is not None:
+            new += columns_xml(self._prefix, self._old_columns, self._lines)
+        elif self._columns_span:
+            last = first
+        if new or first != last:
+            self._splices.append(Splice(first, last, new))
 
     def finish(self) -> list[Splice]:
         if not self._has_data or self._pending:
@@ -327,6 +369,8 @@ class _Patcher:
         new_tag = set_attribute(tag, "spans", None) if waiting or self._row_columns else tag
         if self._row in self._heights:
             new_tag = _with_height(new_tag, self._heights[self._row])
+        if self._row in self._rows:
+            new_tag = with_row_format(new_tag, self._rows[self._row])
         if is_empty_tag(tag) and waiting:
             inside = b"".join(
                 self._new_cell(self._row, column, cell) for column, cell in waiting.items()
@@ -349,7 +393,9 @@ class _Patcher:
             cells = self._pending.pop(row)
             inside = b"".join(self._new_cell(row, column, cell) for column, cell in cells.items())
             tag = f'<{self._prefix}row r="{row}">'.encode()
-            xml += (_with_height(tag, self._heights[row]) if row in self._heights else tag) + inside
+            tag = _with_height(tag, self._heights[row]) if row in self._heights else tag
+            tag = with_row_format(tag, self._rows[row]) if row in self._rows else tag
+            xml += tag + inside
             xml += f"</{self._prefix}row>".encode()
         return xml
 

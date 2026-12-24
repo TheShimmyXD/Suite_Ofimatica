@@ -151,6 +151,7 @@ class _SheetReader:
                 width=float(width) if width else None,
                 hidden=is_true(attributes.get("hidden")),
                 style=int(style) if style else None,
+                fits=is_true(attributes.get("bestFit")),
             )
         )
 

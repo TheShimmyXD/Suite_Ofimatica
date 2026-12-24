@@ -75,6 +75,6 @@ def default_column_pixels(sheet: Sheet, font: FontMeasure = CALIBRI_11) -> int:
 
 def default_row_pixels(sheet: Sheet, font: FontMeasure = CALIBRI_11) -> int:
     if sheet.rows_fit_font:
-        return font.line
+        return max(font.line, sheet.column_line)
     points = sheet.default_row_height
     return height_pixels(_DEFAULT_ROW_POINTS if points is None else points)
