@@ -32,7 +32,7 @@ from domain.sheets.lines import (
     typed_height,
     typed_width_pixels,
 )
-from domain.sheets.references import Area
+from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
 
 if TYPE_CHECKING:
     from app.workbooks import OpenWorkbook
@@ -49,7 +49,9 @@ class LineSize:
     """
     Una medida nueva: en píxeles, como al arrastrar, o escrita (typed), en caracteres o en puntos.
     fits es autoajustar, y hidden, ocultar o mostrar. Solo una. of_rows dice si es de las filas: con
-    toda la hoja elegida, el área no lo dice.
+    toda la hoja elegida, el área no lo dice. hides_next es cuántas de las que siguen quedan
+    ocultas: al arrastrar un borde más atrás de su comienzo, la línea donde cae se queda con esos
+    píxeles y las que se pasaron se ocultan.
     """
 
     pixels: int | None = None
@@ -57,6 +59,7 @@ class LineSize:
     fits: bool = False
     hidden: bool | None = None
     of_rows: bool = False
+    hides_next: int = 0
 
     def check(self) -> None:
         given = [
@@ -69,12 +72,16 @@ class LineSize:
             raise EditError("Falta decir una sola medida para las filas o las columnas.")
         if self.pixels is not None and self.pixels < 0:
             raise EditError("La medida no puede ser negativa.")
+        if self.hides_next and (self.pixels is None or not 0 < self.hides_next < MAX_ROWS_AT_ONCE):
+            raise EditError("Solo al arrastrar se ocultan las filas o columnas que siguen.")
 
 
 def resize_lines(content: BookContent, index: int, area: Area, size: LineSize) -> Change:
     """area son filas o columnas enteras. EditError si la medida no la admite Excel."""
     size.check()
     content.check_has_cells(index)
+    if size.hides_next:
+        return _dragged_back(content, index, area, size)
     if size.of_rows and has_whole_rows(area):
         return _resize_rows(content, index, area, size)
     if not size.of_rows and has_whole_columns(area):
@@ -115,6 +122,29 @@ def known_rows(content: BookContent, index: int) -> list[int]:
     """Las filas de las que la hoja dice algo."""
     sheet = content.sheet(index)
     return sorted({*sheet.rows, *sheet.row_formats})
+
+
+def _dragged_back(content: BookContent, index: int, area: Area, size: LineSize) -> Change:
+    """La medida de area y, ocultas, las hides_next que siguen: un solo cambio."""
+    next_ones = (
+        Area(area.bottom + 1, 1, area.bottom + size.hides_next, MAX_COLUMN)
+        if size.of_rows
+        else Area(1, area.right + 1, MAX_ROW, area.right + size.hides_next)
+    )
+    if next_ones.bottom > MAX_ROW or next_ones.right > MAX_COLUMN:
+        raise EditError("La hoja no tiene tantas filas o columnas.")
+    kept = resize_lines(content, index, area, replace(size, hides_next=0))
+    hidden = resize_lines(content, index, next_ones, LineSize(hidden=True, of_rows=size.of_rows))
+    before, after = kept.before.lines, hidden.after.lines
+    rows_before = {**kept.before.lines.rows, **hidden.before.lines.rows}
+    rows_after = {**kept.after.lines.rows, **hidden.after.lines.rows}
+    whole = Area(area.top, area.left, next_ones.bottom, next_ones.right)
+    return Change(
+        index,
+        Snapshot({}, lines=replace(before, rows=rows_before)),
+        Snapshot({}, lines=replace(after, rows=rows_after)),
+        whole,
+    )
 
 
 def _resize_columns(content: BookContent, index: int, area: Area, size: LineSize) -> Change:

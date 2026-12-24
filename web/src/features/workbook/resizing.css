@@ -1,0 +1,59 @@
+.grid.over-column {
+  cursor: col-resize;
+}
+
+.grid.over-row {
+  cursor: row-resize;
+}
+
+.resize-line {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--color-accent);
+  pointer-events: none;
+}
+
+.resize-line.of-rows {
+  right: 0;
+  bottom: auto;
+  left: 0;
+  width: auto;
+  height: 0;
+  border-top: 1px solid var(--color-accent);
+  border-left: 0;
+}
+
+.resize-line span {
+  position: absolute;
+  top: 26px;
+  left: 6px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.resize-line.of-rows span {
+  top: 6px;
+  left: 54px;
+}
+
+.size-editor {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  gap: 4px;
+  width: 200px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 14px #0003;
+  font-size: 12px;
+}

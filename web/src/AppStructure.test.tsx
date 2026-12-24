@@ -266,7 +266,7 @@ describe("el menú", () => {
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
     expect(item("Cortar")).toHaveFocus();
     fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
-    expect(item("Eliminar fila")).toHaveFocus();
+    expect(item("Mostrar")).toHaveFocus();
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     expect(editor).toHaveFocus();

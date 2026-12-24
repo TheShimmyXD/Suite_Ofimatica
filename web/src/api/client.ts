@@ -14,6 +14,7 @@ import type {
   FormatChange,
   FormatChoices,
   FormulaHelps,
+  LineResize,
   Lines,
   MergeKind,
   PasteKind,
@@ -223,6 +224,14 @@ export const workbookApi = {
   /** Inserta antes de esas filas o columnas tantas como son, o las borra. */
   changeLines: (session: ApiSession, sheet: number, lines: Lines, deletes: boolean) =>
     request<Edited>(session, `/sheets/${sheet}/lines`, { ...lines, deletes }),
+  /** El ancho, el alto o la visibilidad de unas filas o columnas enteras. */
+  resizeLines: (session: ApiSession, sheet: number, change: LineResize) =>
+    request<Edited>(session, `/sheets/${sheet}/sizes`, change),
+  /** Lo que mide una columna en caracteres o una fila en puntos, como en el cuadro de Excel. */
+  lineSize: async (session: ApiSession, sheet: number, line: number, of_rows: boolean) => {
+    const path = `/sheets/${sheet}/sizes?line=${line}&of_rows=${of_rows}`;
+    return (await request<{ size: number }>(session, path)).size;
+  },
   /** Pone una hoja vacía antes de esa. */
   addSheet: (session: ApiSession, sheet: number) =>
     request<Edited>(session, `/sheets/${sheet}/add`, {}),

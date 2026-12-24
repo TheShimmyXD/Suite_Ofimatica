@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { workbookApi } from "../../api/client";
 import { filesApi } from "../../api/files";
-import type { ApiSession, Edited, Lines } from "../../api/types";
+import type { ApiSession, Edited, LineResize, Lines } from "../../api/types";
 import type { CellEditing } from "./useCellEditing";
 import type { Workbook } from "./useWorkbook";
 
@@ -39,19 +39,22 @@ export function useStructure(workbook: Workbook, editing: CellEditing) {
     return () => window.removeEventListener("keydown", stop, true);
   }, [isBusy]);
 
-  const run = async (order: (api: ApiSession) => Promise<Edited>): Promise<boolean> => {
+  /** Solo va uno a la vez, con las teclas frenadas mientras tanto. */
+  const alone = async (task: () => Promise<boolean>): Promise<boolean> => {
     if (running.current) {
       return false;
     }
     running.current = true;
     setBusy(true);
     try {
-      return await editing.restructure(order);
+      return await task();
     } finally {
       running.current = false;
       setBusy(false);
     }
   };
+  const run = (order: (api: ApiSession) => Promise<Edited>) =>
+    alone(() => editing.restructure(order));
 
   const orders: SheetOrders = {
     add: (sheet) => run((api) => workbookApi.addSheet(api, sheet)),
@@ -71,6 +74,16 @@ export function useStructure(workbook: Workbook, editing: CellEditing) {
     /** Inserta antes de esas filas o columnas tantas como son, o las borra. */
     changeLines: (lines: Lines, deletes: boolean) =>
       void run((api) => workbookApi.changeLines(api, index, lines, deletes)),
+    /** Ancho, alto, autoajuste, ocultar o mostrar. Como en Excel, lo elegido no cambia. */
+    resizeLines: (change: LineResize) =>
+      void alone(
+        async () =>
+          (await editing.finish()) &&
+          (await workbook.change((api) => workbookApi.resizeLines(api, index, change))) !== null,
+      ),
+    /** El ancho en caracteres o el alto en puntos; null si no se pudo leer. */
+    readLineSize: (line: number, of_rows: boolean) =>
+      workbook.command((api) => workbookApi.lineSize(api, index, line, of_rows)),
     restoreBackup: () => void run((api) => filesApi.restoreBackup(api, index)),
   };
 }

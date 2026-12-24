@@ -22,6 +22,7 @@ class SizeRequest(BaseModel):
     typed: float | None = None
     fits: bool = False
     hidden: bool | None = None
+    hides_next: int = 0
 
 
 def lines_area(first: int, last: int, of_rows: bool) -> Area:
@@ -34,7 +35,9 @@ def line_sizes_router(desk: WorkbookDesk) -> APIRouter:
 
     @router.post("/api/workbook/sheets/{index}/sizes")
     def resize(index: int, body: SizeRequest) -> dict:
-        size = LineSize(body.pixels, body.typed, body.fits, body.hidden, body.of_rows)
+        size = LineSize(
+            body.pixels, body.typed, body.fits, body.hidden, body.of_rows, body.hides_next
+        )
         area = lines_area(body.first, body.last, body.of_rows)
         return asdict(desk.change(index, lambda book: book.resize_lines(index, area, size)))
 

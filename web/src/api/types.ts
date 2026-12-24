@@ -111,6 +111,21 @@ export interface Lines {
   by_columns: boolean;
 }
 
+/** Una medida nueva para las filas (of_rows) o columnas de first a last. Lleva solo una. */
+export interface LineResize {
+  first: number;
+  last: number;
+  of_rows: boolean;
+  pixels?: number;
+  /** Escrita: el ancho en caracteres o el alto en puntos. */
+  typed?: number;
+  /** Autoajustar. */
+  fits?: boolean;
+  hidden?: boolean;
+  /** Con pixels, cuántas de las que siguen se ocultan. */
+  hides_next?: number;
+}
+
 /** Lo que muestran la barra de fórmulas y los botones. */
 export interface CellEntry {
   text: string;

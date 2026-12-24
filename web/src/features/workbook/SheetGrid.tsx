@@ -33,12 +33,17 @@ import {
   type Hit,
 } from "./panes";
 import type { PictureStore } from "./pictureStore";
+import "./resizing.css";
+
 import { areaAt, linesAt, overlaps, same, type Cell, type Ground } from "./selection";
+import { ResizeLine, SizeEditor } from "./SizeEditor";
 import type { CellEditing } from "./useCellEditing";
+import { useResizing } from "./useResizing";
 import { useSheetPainter } from "./useSheetPainter";
+import { useSizeMenu, type SizeOrders } from "./useSizeMenu";
 import { scaledDrawings, scaledStyles, steppedZoom } from "./zoom";
 
-interface Props {
+interface Props extends SizeOrders {
   layout: SheetLayout;
   /** Sus filas y columnas, con las medidas al 100 %. */
   ground: Ground;
@@ -91,7 +96,7 @@ const classOf = (states: Record<string, unknown>): string =>
 /** La hoja: un área que se desplaza, un canvas que pinta lo que se ve y, encima, el editor. */
 export function SheetGrid(props: Props) {
   const { layout, ground, zoom, styles, store, pictures, theme, editing, notes } = props;
-  const { clipboard, onZoom, onLines } = props;
+  const { clipboard, onZoom, onLines, onResize } = props;
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
@@ -113,6 +118,7 @@ export function SheetGrid(props: Props) {
   }, [layout, notes.notes, scale]);
   const looks = useMemo(() => scaledStyles(styles, scale), [styles, scale]);
   const { draft, written, aimed, range, referred, active, selection } = editing;
+  const sizes = useSizeMenu(ground, selection, props);
 
   const { filled } = clipboard;
   // Con filas o columnas enteras, o mientras se escribe, no hay controlador.
@@ -199,6 +205,10 @@ export function SheetGrid(props: Props) {
     const { clientWidth: width, clientHeight: height, scrollTop, scrollLeft } = scroller;
     return { rows, columns, layout, scrollTop, scrollLeft, width, height };
   };
+  const resizing = useResizing({
+    ...{ ground, selection, scale, viewNow, onResize },
+    isTyping: draft !== null,
+  });
   const layer = useNoteLayer(notes, viewNow, scale);
   const { shown, written: noting } = layer;
 
@@ -229,6 +239,11 @@ export function SheetGrid(props: Props) {
   };
 
   const press = (event: PointerEvent<HTMLDivElement>) => {
+    if (resizing.press(event)) {
+      layer.leave();
+      layer.hide();
+      return;
+    }
     if (event.button === 0 && isHandle(event)) {
       layer.leave();
       layer.hide();
@@ -256,6 +271,11 @@ export function SheetGrid(props: Props) {
   };
 
   const dragTo = (event: PointerEvent<HTMLDivElement>) => {
+    // Lo que ya se arrastra sigue siendo lo que era aunque pase por un borde.
+    const isBusy = pull.current !== null || drag.current !== null;
+    if (!isBusy && resizing.move(event)) {
+      return;
+    }
     if (pull.current !== null) {
       const { source } = pull.current;
       const view = viewNow();
@@ -290,6 +310,9 @@ export function SheetGrid(props: Props) {
   };
 
   const release = (event: PointerEvent<HTMLDivElement>) => {
+    if (resizing.release(event)) {
+      return;
+    }
     if (drag.current !== null) {
       clipboard.applyBrush();
     }
@@ -302,6 +325,9 @@ export function SheetGrid(props: Props) {
     letGo();
   };
   const doublePress = (event: MouseEvent<HTMLDivElement>) => {
+    if (resizing.fit(event)) {
+      return;
+    }
     if (isHandle(event)) {
       clipboard.fillBelow();
     } else if (draft === null) {
@@ -312,6 +338,7 @@ export function SheetGrid(props: Props) {
     drag.current = null;
     pull.current = null;
     setPulled(null);
+    resizing.cancel();
   };
 
   /** Clic derecho: qué hacer con las filas o columnas de un encabezado, o con una celda. */
@@ -342,7 +369,7 @@ export function SheetGrid(props: Props) {
   };
 
   /** Se arma al pintarlo: abrirlo pudo cambiar lo elegido. */
-  const menuFor = (on: Lines | Area): Menu =>
+  const menuFor = ({ on, x, y }: MenuSpot): Menu =>
     "count" in on
       ? {
           name: on.by_columns ? "Columnas" : "Filas",
@@ -350,6 +377,7 @@ export function SheetGrid(props: Props) {
             ...clipboardOptions(clipboard),
             { label: lineLabel("Insertar", on), pick: () => onLines(on, false) },
             { label: lineLabel("Eliminar", on), pick: () => onLines(on, true) },
+            ...sizes.options(on, { x, y }),
           ],
         }
       : { name: "Celda", ...cellMenu(on, overlaps(range, on) ? range : on) };
@@ -374,7 +402,7 @@ export function SheetGrid(props: Props) {
     return { options, hint: notes.locked };
   };
 
-  const opened = menu && menuFor(menu.on);
+  const opened = menu && menuFor(menu);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Mientras se compone una letra con tilde, las teclas son del editor.
@@ -406,6 +434,8 @@ export function SheetGrid(props: Props) {
           "over-link": shown?.link,
           brushing: clipboard.brush,
           "over-handle": isOverHandle || pulled,
+          "over-column": resizing.side === "column",
+          "over-row": resizing.side === "row",
         })}
         ref={box}
         data-testid="grid"
@@ -476,6 +506,18 @@ export function SheetGrid(props: Props) {
           onDone={(text) => {
             layer.close();
             notes.write({ row: noting.cell.top, column: noting.cell.left }, text);
+            editing.focusSheet();
+          }}
+        />
+      )}
+      {resizing.guide && <ResizeLine guide={resizing.guide} />}
+      {sizes.sizing && (
+        <SizeEditor
+          of_rows={sizes.sizing.lines.of_rows}
+          size={sizes.sizing.size}
+          place={sizes.sizing}
+          onDone={(typed) => {
+            sizes.finish(typed);
             editing.focusSheet();
           }}
         />

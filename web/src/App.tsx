@@ -150,6 +150,8 @@ export default function App() {
           clipboard={clipboard}
           onZoom={setZoom}
           onLines={structure.changeLines}
+          onResize={structure.resizeLines}
+          onReadSize={structure.readLineSize}
         />
       ) : (
         <StartScreen
