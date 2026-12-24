@@ -22,6 +22,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   aviso al salir sin guardar.
 - Formatos de número, letras, rellenos, bordes, combinadas y paneles fijos en la ventana.
 - Salto de línea dentro de la celda con Alt+Enter, y la fila crece con su texto.
+- Ancho de columna y alto de fila con el ratón, autoajuste con doble clic en el borde, y con clic
+  derecho escribir la medida, ocultar y mostrar. Los botones de formato sirven en filas y columnas
+  enteras.
 - Los resultados recalculados y la fecha del libro quedan escritos al guardar, sin tocar las fórmulas.
 - Ventana que abre un libro y muestra sus hojas, en tema claro u oscuro: `main.py ventana`.
 - Imágenes, grupos, formas y cuadros de texto en su sitio, como en Excel (solo se ven).

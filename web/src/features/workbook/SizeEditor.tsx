@@ -43,10 +43,10 @@ export function SizeEditor({ of_rows, size, place, onDone }: Props) {
         onKeyDown={(event) => {
           // Lo que se teclea es del cuadro: nada llega a la hoja.
           event.stopPropagation();
-          if (event.key === "Enter") {
-            finish(lineSizeFrom(event.currentTarget.value));
-          } else if (event.key === "Escape") {
-            finish(null);
+          if (event.key === "Enter" || event.key === "Escape") {
+            // El teclado vuelve a la hoja en esta misma tecla: sin esto, el Enter se escribiría allá.
+            event.preventDefault();
+            finish(event.key === "Enter" ? lineSizeFrom(event.currentTarget.value) : null);
           }
         }}
       />

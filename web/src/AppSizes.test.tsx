@@ -151,7 +151,8 @@ describe("el menú de un encabezado", () => {
     expect(field).toHaveValue("8,43");
     expect(field).toHaveFocus();
     fireEvent.change(field, { target: { value: "12,5" } });
-    fireEvent.keyDown(field, { key: "Enter" });
+    // false es que se frenó: si no, el Enter llegaría a la celda activa.
+    expect(fireEvent.keyDown(field, { key: "Enter" })).toBe(false);
     await settle();
     expect(sent()).toEqual([{ first: 2, last: 2, of_rows: false, typed: 12.5 }]);
     expect(screen.getByRole("textbox", { name: "Celda" })).toHaveFocus();
