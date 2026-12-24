@@ -281,9 +281,7 @@ class WorkbookDesk:
 
     def change_lines(self, index: int, shift: Shift) -> Edited:
         """Inserta o borra filas o columnas. EditError si Excel no lo dejaría."""
-        with self._lock:
-            self._sheet(index)
-            return self._restructure(*change_lines(self._open_book(), index, shift))
+        return self.restructure(index, lambda book: change_lines(book, index, shift))
 
     def add_sheet(self, index: int) -> Edited:
         """Pone una hoja vacía antes de la que está en index, o al final."""
@@ -294,14 +292,10 @@ class WorkbookDesk:
             return self._restructure(*add_sheet(book, index))
 
     def remove_sheet(self, index: int) -> Edited:
-        with self._lock:
-            self._sheet(index)
-            return self._restructure(*remove_sheet(self._open_book(), index))
+        return self.restructure(index, lambda book: remove_sheet(book, index))
 
     def rename_sheet(self, index: int, name: str) -> Edited:
-        with self._lock:
-            self._sheet(index)
-            return self._restructure(*rename_sheet(self._open_book(), index, name))
+        return self.restructure(index, lambda book: rename_sheet(book, index, name))
 
     def move_sheet(self, index: int, before: int) -> Edited:
         """Pone la hoja antes de la que está en before, o al final."""
@@ -313,20 +307,14 @@ class WorkbookDesk:
             return self._restructure(*move_sheet(book, index, before))
 
     def copy_sheet(self, index: int) -> Edited:
-        with self._lock:
-            self._sheet(index)
-            return self._restructure(*copy_sheet(self._open_book(), index))
+        return self.restructure(index, lambda book: copy_sheet(book, index))
 
     def show_sheet(self, index: int, visible: bool) -> Edited:
-        with self._lock:
-            self._sheet(index)
-            return self._restructure(*show_sheet(self._open_book(), index, visible))
+        return self.restructure(index, lambda book: show_sheet(book, index, visible))
 
     def paint_tab(self, index: int, color: str | None) -> Edited:
         """color va en RRGGBB; None lo quita."""
-        with self._lock:
-            self._sheet(index)
-            return self._restructure(*paint_tab(self._open_book(), index, color))
+        return self.restructure(index, lambda book: paint_tab(book, index, color))
 
     def annotations(self, index: int) -> AnnotationsView:
         """Las notas y los enlaces de una hoja."""
@@ -356,6 +344,34 @@ class WorkbookDesk:
         if not open_address(address):
             raise DeskError("El sistema no tiene con qué abrir esa dirección.")
 
+    def check_sheet(self, index: int) -> None:
+        """DeskError si el libro abierto no tiene esa hoja."""
+        with self._lock:
+            self._sheet(index)
+
+    def read[T](self, index: int, order: Callable[[OpenWorkbook], T]) -> T:
+        """Lo que order lee del libro, sin que nada lo cambie mientras tanto."""
+        with self._lock:
+            self._sheet(index)
+            return order(self._open_book())
+
+    def change(self, index: int, order: Callable[[OpenWorkbook], Change]) -> Edited:
+        """Hace en esa hoja el cambio de order, que se puede deshacer."""
+        with self._lock:
+            self._sheet(index)
+            book = self._open_book()
+            return self._record(book, order(book))
+
+    def restructure(
+        self,
+        index: int,
+        order: Callable[[OpenWorkbook], tuple[OpenWorkbook, StructureChange | None]],
+    ) -> Edited:
+        """Cambia el libro por el que da order. Se puede deshacer."""
+        with self._lock:
+            self._sheet(index)
+            return self._restructure(*order(self._open_book()))
+
     def undo(self) -> Edited:
         with self._lock:
             book, history = self._open_book(), self._history
@@ -365,7 +381,8 @@ class WorkbookDesk:
             if isinstance(change, StructureChange):
                 self._book = step_back(book, change)
                 history.undone.append(history.done.pop())
-                return self._restructured(change.sheet_before, change.area)
+                area = change.area_before or change.area
+                return self._restructured(change.sheet_before, area)
             if isinstance(change, NoteChange):
                 book.annotations.undo(change)
                 history.undone.append(history.done.pop())
@@ -509,7 +526,11 @@ class WorkbookDesk:
         if area is None:
             rows, columns = zip(*change.before.cells, strict=True)
             area = Area(min(rows), min(columns), max(rows), max(columns))
-        return Edited(sheets, change.sheet, area, styles, change.resizes, state)
+        # Con lo pegado van notas y enlaces.
+        annotated = change.before.extras != change.after.extras
+        return Edited(
+            sheets, change.sheet, area, styles, change.resizes, state, annotated=annotated
+        )
 
     def _state(self, book: OpenWorkbook) -> EditState:
         history = self._history
