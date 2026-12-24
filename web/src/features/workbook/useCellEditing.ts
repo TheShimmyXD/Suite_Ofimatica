@@ -95,12 +95,14 @@ export function useCellEditing(workbook: Workbook) {
   };
 
   /** Deja lo escrito en su celda. false si no se admitió: vuelve a quedar en el editor. */
+  const [writes, setWrites] = useState(0);
   const finish = async (): Promise<boolean> => {
     if (draft === null) {
       return true;
     }
     const { sheet: on, cell, text } = draft;
     setDraft(null);
+    setWrites((count) => count + 1);
     comeBack();
     const edited = await change((api) => workbookApi.edit(api, on, cell.row, cell.column, text));
     if (edited === null) {
@@ -372,6 +374,7 @@ export function useCellEditing(workbook: Workbook) {
         type("", "cell", { start: 0, end: 0 });
         break;
       case "erase":
+        setWrites((count) => count + 1);
         void change((api) => workbookApi.clear(api, index, rangeOf(merged, selection)));
         break;
       case "sum":
@@ -439,6 +442,8 @@ export function useCellEditing(workbook: Workbook) {
     draft,
     /** Lo que se escribe en una celda de esta hoja; null si es de otra o no se escribe. */
     written: draft?.sheet === index ? draft.text : null,
+    /** Cuántas veces se escribió o se borró: como en Excel, eso suelta lo copiado. */
+    writes,
     helps,
     insert: (picked: number) => insert(typing(), picked),
     pick: (picked: number) => draft && setDraft({ ...draft, picked }),

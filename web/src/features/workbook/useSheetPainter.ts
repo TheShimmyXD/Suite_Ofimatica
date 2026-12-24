@@ -41,6 +41,8 @@ export interface Overlay {
   copied: Area | null;
   /** Hasta dónde se arrastra el controlador de relleno. */
   pulled: Area | null;
+  /** Lo que borraría soltarlo ahí. */
+  cleared: Area | null;
   hasHandle: boolean;
   active: Area;
   /** Lo que se escribe; null si el editor está cerrado. */
@@ -94,7 +96,7 @@ function styleOf(
 export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: Overlay): void {
   const { box, paper, marks, editor } = surfaces;
   const { rows, columns, layout, styles, store, pictures, noted, theme, scale } = drawing;
-  const { text, referred, copied, pulled, hasHandle } = overlay;
+  const { text, referred, copied, pulled, cleared, hasHandle } = overlay;
   const { top, left, bottom, right } = overlay.range;
   const { top: row, left: column, bottom: lastRow, right: lastColumn } = overlay.active;
   // Lo de encima cambia mucho más que la hoja: no la obliga a pintarse entera.
@@ -109,6 +111,7 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       referred,
       copied,
       pulled,
+      cleared,
       hasHandle,
     };
     askDraw.current();
@@ -125,6 +128,7 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
     referred,
     copied,
     pulled,
+    cleared,
     hasHandle,
   ]);
 
@@ -160,7 +164,13 @@ export function useSheetPainter(surfaces: Surfaces, drawing: Drawing, overlay: O
       if (marks.current !== null) {
         const dashed = [rest.referred, rest.copied, rest.pulled];
         const handle = rest.hasHandle ? handleAt(scene, range, panes) : null;
-        paintSelection(marks.current, scene, panes, { range, active, dashed, handle });
+        paintSelection(marks.current, scene, panes, {
+          range,
+          active,
+          dashed,
+          cleared: rest.cleared,
+          handle,
+        });
       }
       if (editor.current !== null) {
         const style = styleOf({ layout, styles, store }, active);

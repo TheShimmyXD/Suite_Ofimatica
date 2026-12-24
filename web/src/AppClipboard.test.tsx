@@ -2,7 +2,8 @@ import { act, createEvent, fireEvent, render, screen } from "@testing-library/re
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { workbookApi } from "./api/client";
-import type { Area, BookView, Edited, SheetLayout, StyleView } from "./api/types";
+import type { Area } from "./api/types";
+import { bookOf, cell, edited, LAYOUT, STYLE } from "./test/sampleBook";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), message: vi.fn() }));
 vi.mock("@tauri-apps/api/window", () => ({
@@ -12,71 +13,6 @@ vi.mock("./api/session", () => ({
   waitForSession: () => Promise.resolve({ port: 1, token: "t", error: null }),
   runsInDesktop: () => true,
 }));
-
-const STATE = { unsaved: true, can_undo: true, can_redo: false };
-const bookOf = (...names: string[]): BookView => ({
-  name: "obra.xlsx",
-  path: "/tmp/obra.xlsx",
-  is_new: false,
-  tabs: names.map((name, index) => ({ index, name, has_cells: true, color: null })),
-  hidden: [],
-  state: STATE,
-});
-const LAYOUT: SheetLayout = {
-  rows: 10,
-  columns: 6,
-  row_size: 20,
-  column_size: 64,
-  row_bands: [],
-  column_bands: [],
-  merged: [],
-  row_styles: [],
-  column_styles: [],
-  frozen_rows: 0,
-  frozen_columns: 0,
-  zoom: 100,
-  shows_grid: true,
-  drawings: [],
-  rules_note: null,
-};
-const STYLE: StyleView = {
-  family: "Calibri",
-  size: 14.67,
-  line: 20,
-  bold: false,
-  italic: false,
-  strike: false,
-  underline: null,
-  color: null,
-  fill: null,
-  gradient: null,
-  left: null,
-  right: null,
-  top: null,
-  bottom: null,
-  horizontal: null,
-  vertical: null,
-  wrap: false,
-  shrink: false,
-  indent: 0,
-  points: 11,
-  number_format: "General",
-};
-const cell = (row: number, column: number): Area => ({
-  top: row,
-  left: column,
-  bottom: row,
-  right: column,
-});
-const edited = (area: Area, book: BookView | null = null, sheet = 0): Edited => ({
-  sheets: [sheet],
-  sheet,
-  area,
-  styles: 1,
-  resized: false,
-  state: STATE,
-  book,
-});
 
 /** Lo que tiene el portapapeles del sistema. */
 let system = "";
@@ -126,8 +62,17 @@ const pick = async (name: string) => {
   await settle();
 };
 /** Con qué se llamó, sin la sesión. */
-const sent = (name: "paste" | "cut" | "pasteText" | "repeat" | "copiedText" | "fill") =>
-  vi.mocked(workbookApi[name]).mock.calls.map((call) => call.slice(1));
+type Order =
+  | "paste"
+  | "cut"
+  | "pasteText"
+  | "repeat"
+  | "copiedText"
+  | "fill"
+  | "fillBelow"
+  | "shrink"
+  | "brush";
+const sent = (name: Order) => vi.mocked(workbookApi[name]).mock.calls.map((call) => call.slice(1));
 const copiedFrom = (area: Area) => expect.objectContaining({ sheet: 0, area }) as unknown;
 
 async function openBook() {
@@ -157,6 +102,11 @@ beforeEach(() => {
   vi.spyOn(workbookApi, "copiedText").mockResolvedValue("5\r\n");
   vi.spyOn(workbookApi, "paste").mockResolvedValue(edited({ ...cell(4, 3), bottom: 5 }));
   vi.spyOn(workbookApi, "pasteText").mockResolvedValue(edited(cell(4, 3)));
+  vi.spyOn(workbookApi, "brush").mockResolvedValue(edited(cell(4, 3)));
+  vi.spyOn(workbookApi, "edit").mockResolvedValue(edited(cell(4, 3)));
+  vi.spyOn(workbookApi, "clear").mockResolvedValue(edited(cell(4, 3)));
+  vi.spyOn(workbookApi, "shrink").mockResolvedValue(edited(cell(2, 2)));
+  vi.spyOn(workbookApi, "fillBelow").mockResolvedValue(edited({ ...cell(2, 2), bottom: 5 }));
   vi.spyOn(workbookApi, "repeat").mockResolvedValue(edited(cell(2, 2)));
   vi.spyOn(workbookApi, "fill").mockResolvedValue(edited({ ...cell(2, 2), bottom: 5 }));
   vi.spyOn(workbookApi, "undo").mockResolvedValue(edited({ ...cell(2, 2), bottom: 5 }));
@@ -331,13 +281,64 @@ describe("lo copiado y los cambios del libro", () => {
     expect([sent("paste"), sent("pasteText").length]).toEqual([[], 1]);
   });
 
-  it("un cambio en una celda no lo quita", async () => {
+  it("deshacer un cambio no lo quita", async () => {
     await openBook();
     await press("c");
     vi.spyOn(workbookApi, "undo").mockResolvedValue(edited(cell(1, 1)));
     await press("z");
     await paste();
     expect(sent("paste")).toHaveLength(1);
+  });
+
+  it.each([
+    ["escribir", () => fireEvent.change(editor(), { target: { value: "7" } }), "Tab"],
+    ["borrar", () => {}, "Delete"],
+  ])("%s en otra celda lo suelta: después se pega su texto", async (_name, type, key) => {
+    await openBook();
+    await press("c");
+    click(4, 3);
+    type();
+    await press(key, false);
+    await paste("5");
+    expect([sent("paste"), sent("pasteText").length]).toEqual([[], 1]);
+  });
+
+  it("Enter lo pega y lo suelta; el siguiente Enter ya baja", async () => {
+    await openBook();
+    click(2, 2);
+    await press("c");
+    click(4, 3);
+    await press("Enter", false);
+    expect(sent("paste")).toEqual([[0, cell(4, 3), copiedFrom(cell(2, 2)), "all", false]]);
+    click(4, 3);
+    await press("Enter", false);
+    expect([sent("paste").length, cellName()]).toEqual([1, "C5"]);
+  });
+
+  it("Shift+Enter solo sube", async () => {
+    await openBook();
+    click(2, 2);
+    await press("c");
+    fireEvent.keyDown(editor(), { key: "Enter", shiftKey: true });
+    await settle();
+    expect([sent("paste"), cellName()]).toEqual([[], "B1"]);
+  });
+
+  it("si Enter no pudo pegar, lo copiado sigue ahí", async () => {
+    await openBook();
+    await press("c");
+    vi.mocked(workbookApi.paste).mockRejectedValueOnce(new Error("no cabe"));
+    await press("Enter", false);
+    await press("Enter", false);
+    expect(sent("paste")).toHaveLength(2);
+  });
+
+  it("Enter también termina lo cortado", async () => {
+    await openBook();
+    await press("x");
+    click(4, 3);
+    await press("Enter", false);
+    expect([sent("cut").length, sent("paste")]).toEqual([1, []]);
   });
 });
 
@@ -385,7 +386,7 @@ describe("copiar formato", () => {
     expect(brush()).toHaveAttribute("aria-pressed", "false");
     click(5, 3);
     await settle();
-    expect(sent("paste")).toEqual([[0, cell(4, 3), copiedFrom(cell(2, 2)), "formats", false]]);
+    expect(sent("brush")).toEqual([[0, cell(4, 3), copiedFrom(cell(2, 2))]]);
   });
 
   it("con doble clic, hasta Escape", async () => {
@@ -400,7 +401,7 @@ describe("copiar formato", () => {
     await press("Escape", false);
     click(6, 3);
     await settle();
-    expect(sent("paste")).toHaveLength(2);
+    expect(sent("brush")).toHaveLength(2);
   });
 
   it("oprimirlo otra vez lo suelta", async () => {
@@ -409,7 +410,7 @@ describe("copiar formato", () => {
     fireEvent.click(brush());
     click(4, 3);
     await settle();
-    expect(sent("paste")).toEqual([]);
+    expect(sent("brush")).toEqual([]);
   });
 
   it("va a todo lo que se arrastra", async () => {
@@ -420,7 +421,7 @@ describe("copiar formato", () => {
     fireEvent.pointerUp(grid());
     await settle();
     const area = { top: 4, left: 3, bottom: 6, right: 4 };
-    expect(sent("paste")).toEqual([[0, area, copiedFrom(cell(1, 1)), "formats", false]]);
+    expect(sent("brush")).toEqual([[0, area, copiedFrom(cell(1, 1))]]);
   });
 });
 
@@ -448,13 +449,59 @@ describe("el controlador de relleno", () => {
     expect(sent("fill")).toEqual([[0, cell(2, 2), { ...cell(2, 2), bottom: 5 }, "normal"]]);
   });
 
-  it("soltarlo en su sitio no hace nada, ni abrir el editor con doble clic", async () => {
+  it("con Ctrl al soltar hace lo contrario", async () => {
+    await openBook();
+    click(2, 2);
+    fireEvent.pointerDown(grid(), { button: 0, ...corner });
+    fireEvent.pointerMove(grid(), at(5, 2));
+    fireEvent.pointerUp(grid(), { ctrlKey: true });
+    await settle();
+    expect(sent("fill")).toEqual([[0, cell(2, 2), { ...cell(2, 2), bottom: 5 }, "opposite"]]);
+  });
+
+  it("hacia adentro borra lo que queda fuera", async () => {
+    await openBook();
+    click(2, 2);
+    fireEvent.pointerDown(grid(), { button: 0, shiftKey: true, ...at(5, 2) });
+    fireEvent.pointerUp(grid());
+    const chosen = { ...cell(2, 2), bottom: 5 };
+    fireEvent.pointerDown(grid(), { button: 0, ...corner, clientY: 22 + 5 * 20 - 1 });
+    fireEvent.pointerMove(grid(), { ...at(3, 2), clientY: 22 + 2.7 * 20 });
+    fireEvent.pointerUp(grid());
+    await settle();
+    expect(sent("shrink")).toEqual([[0, chosen, { ...chosen, bottom: 3 }]]);
+    expect(sent("fill")).toEqual([]);
+  });
+
+  it("un doble clic rellena hasta donde diga el Python, con sus opciones", async () => {
+    await openBook();
+    click(2, 2);
+    fireEvent.doubleClick(grid(), corner);
+    await settle();
+    expect(sent("fillBelow")).toEqual([[0, cell(2, 2)]]);
+    expect(options()).not.toBeNull();
+    expect(editor().value).toBe("");
+  });
+
+  it("un doble clic sin nada al lado no deja opciones", async () => {
+    await openBook();
+    vi.mocked(workbookApi.fillBelow).mockResolvedValue({
+      ...edited(cell(2, 2)),
+      sheets: [],
+      sheet: null,
+      area: null,
+    });
+    click(2, 2);
+    fireEvent.doubleClick(grid(), corner);
+    await settle();
+    expect([options(), cellName()]).toEqual([null, "B2"]);
+  });
+
+  it("soltarlo en su sitio no hace nada", async () => {
     await openBook();
     vi.mocked(workbookApi.entry).mockResolvedValue({ text: "abc", style: 0, note: null });
     click(2, 2);
     await pull(2, 2);
-    fireEvent.doubleClick(grid(), corner);
-    await settle();
     expect([sent("fill"), editor().value]).toEqual([[], ""]);
     fireEvent.doubleClick(grid(), at(2, 2));
     await settle();

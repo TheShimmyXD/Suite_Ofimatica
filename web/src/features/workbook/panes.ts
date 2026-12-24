@@ -97,8 +97,22 @@ export function hitAt(view: View, x: number, y: number): Hit {
 
 /** Fuera de la vista sigue contando: al arrastrar más allá del borde, la hoja se desplaza. */
 export function indexAt(axis: Axis, frozen: number, scroll: number, pixel: number): number {
+  return axis.at(pixelAt(axis, frozen, scroll, pixel));
+}
+
+/** Qué píxel del eje está en ese de la vista. */
+function pixelAt(axis: Axis, frozen: number, scroll: number, pixel: number): number {
   const isFixed = frozen > 0 && pixel < edgeOf(axis, frozen);
-  return axis.at(isFixed ? pixel : pixel + scroll);
+  return isFixed ? pixel : pixel + scroll;
+}
+
+/** Ese punto de la pantalla en píxeles de la hoja, desde la esquina de A1. */
+export function sheetPoint(view: View, x: number, y: number): { x: number; y: number } {
+  const { rows, columns, layout, scrollTop, scrollLeft } = view;
+  return {
+    x: pixelAt(columns, layout.frozen_columns, scrollLeft, x - HEAD_WIDTH),
+    y: pixelAt(rows, layout.frozen_rows, scrollTop, y - HEAD_HEIGHT),
+  };
 }
 
 /** El desplazamiento más cercano al actual con el que se ve esa fila o columna. */

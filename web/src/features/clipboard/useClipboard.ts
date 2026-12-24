@@ -16,6 +16,8 @@ export interface Copied {
   text: string | null;
   /** De qué libro es: si entran o salen filas u hojas, el sitio ya no vale. */
   book: BookView | null;
+  /** Cuántas veces se había escrito: escribir o borrar lo suelta, como en Excel. */
+  writes: number;
 }
 
 /** De dónde sale el formato que se está copiando. stays: hasta oprimir Escape. */
@@ -45,11 +47,11 @@ export function useClipboard(
   slowly: (order: (api: ApiSession) => Promise<Edited>) => Promise<boolean>,
 ) {
   const { book, sheet, command } = workbook;
-  const { ground, selection, restructure } = editing;
+  const { ground, selection, restructure, writes } = editing;
   const range = ground ? fullRange(ground, selection, editing.range) : editing.range;
   const index = sheet?.index ?? -1;
   const [last, setLast] = useState<Copied | null>(null);
-  const copied = last !== null && last.book === book ? last : null;
+  const copied = last?.book === book && last.writes === writes ? last : null;
   const [lastBrush, setBrush] = useState<Brush | null>(null);
   const brush = lastBrush !== null && lastBrush.book === book ? lastBrush : null;
   const [lastFill, setFilled] = useState<Filled | null>(null);
@@ -59,7 +61,7 @@ export function useClipboard(
   const fail = (reason: string) => command(() => Promise.reject(new Error(reason)));
 
   const copy = async (isCut: boolean) => {
-    const mine: Copied = { sheet: index, area: range, isCut, text: null, book };
+    const mine: Copied = { sheet: index, area: range, isCut, text: null, book, writes };
     setLast(mine);
     const asked = command((api) => workbookApi.copiedText(api, index, range));
     // El sistema acepta un texto que aún no llega, pero hay que ofrecérselo en la misma tecla.
@@ -73,11 +75,21 @@ export function useClipboard(
     setLast((now) => (now !== mine ? now : isDone && text !== null ? { ...mine, text } : null));
   };
 
-  /** Pega lo de este libro. */
+  /** Pega lo de este libro. false si no se pudo. */
   const pasteCells = async (from: Copied, kind: PasteKind = "all", turns = false) => {
     if (!from.isCut) {
-      await restructure((api) => workbookApi.paste(api, index, range, from, kind, turns));
-    } else if (await slowly((api) => workbookApi.cut(api, index, range, from))) {
+      return restructure((api) => workbookApi.paste(api, index, range, from, kind, turns));
+    }
+    const isDone = await slowly((api) => workbookApi.cut(api, index, range, from));
+    if (isDone) {
+      setLast(null);
+    }
+    return isDone;
+  };
+
+  /** Enter pega y suelta lo copiado. */
+  const pasteOnce = async (from: Copied) => {
+    if (await pasteCells(from)) {
       setLast(null);
     }
   };
@@ -115,13 +127,26 @@ export function useClipboard(
     if (!brush.stays) {
       setBrush(null);
     }
-    void restructure((api) => workbookApi.paste(api, index, range, brush, "formats", false));
+    void restructure((api) => workbookApi.brush(api, index, range, brush));
   };
 
   const fill = async (source: Area, target: Area, kind: FillKind, revision: number) => {
     const order = (api: ApiSession) => workbookApi.fill(api, index, source, target, kind);
     if (await restructure(order)) {
       setFilled({ sheet: index, source, target, kind, revision });
+    }
+  };
+
+  /** Doble clic en el controlador. Sin nada al lado, no hace nada. */
+  const fillBelow = async () => {
+    let target: Area | null = null;
+    const isDone = await restructure(async (api) => {
+      const edited = await workbookApi.fillBelow(api, index, range);
+      target = edited.area;
+      return edited;
+    });
+    if (isDone && target !== null) {
+      setFilled({ sheet: index, source: range, target, kind: "normal", revision: revision + 1 });
     }
   };
 
@@ -140,6 +165,10 @@ export function useClipboard(
     if (key === "Escape" && (copied !== null || brush !== null)) {
       setLast(null);
       setBrush(null);
+      return true;
+    }
+    if (key === "Enter" && copied !== null && !(ctrlKey || shiftKey || altKey || metaKey)) {
+      void pasteOnce(copied);
       return true;
     }
     if (!ctrlKey || shiftKey || altKey || metaKey) {
@@ -167,7 +196,13 @@ export function useClipboard(
     startBrush,
     applyBrush,
     filled,
-    fill: (source: Area, target: Area) => void fill(source, target, "normal", revision + 1),
+    /** isOpposite: con Ctrl. */
+    fill: (source: Area, target: Area, isOpposite: boolean) =>
+      void fill(source, target, isOpposite ? "opposite" : "normal", revision + 1),
+    fillBelow: () => void fillBelow(),
+    /** Arrastrar el controlador hacia adentro: borra lo que no está en kept. */
+    shrink: (source: Area, kept: Area) =>
+      void restructure((api) => workbookApi.shrink(api, index, source, kept)),
     refill: (kind: FillKind) => filled !== null && void refill(filled, kind),
     copy: () => void copy(false),
     cut: () => void copy(true),

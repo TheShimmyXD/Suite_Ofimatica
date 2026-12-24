@@ -8,6 +8,7 @@ import { same } from "./selection";
 // Sobre la hoja, que es blanca en los dos temas.
 const EDGE = "#1e6b45";
 const TINT = "rgba(30, 107, 69, 0.12)";
+const CLEARED = "rgba(0, 0, 0, 0.25)";
 const PAPER = "#ffffff";
 const EDGE_WIDTH = 2;
 const DASHES = [5, 3];
@@ -17,6 +18,8 @@ interface Marks {
   active: Area;
   /** Las áreas con el borde punteado: la que señala una fórmula, la copiada y la que se rellena. */
   dashed: (Area | null)[];
+  /** Lo que se va a borrar: se ve gris, como en Excel. */
+  cleared: Area | null;
   /** El centro del controlador de relleno. */
   handle: Point | null;
 }
@@ -25,7 +28,7 @@ export function paintSelection(
   canvas: HTMLCanvasElement,
   view: View,
   panes: Pane[],
-  { range, active, dashed, handle }: Marks,
+  { range, active, dashed, cleared, handle }: Marks,
 ): void {
   const pen = canvas.getContext("2d");
   if (pen === null) {
@@ -47,6 +50,11 @@ export function paintSelection(
         pen.rect(hole.left, hole.top, hole.width - 1, hole.height - 1);
         pen.fill("evenodd");
       });
+      if (cleared !== null) {
+        const { left, top, width, height } = boxOf(view, pane, cleared);
+        pen.fillStyle = CLEARED;
+        pen.fillRect(left, top, width - 1, height - 1);
+      }
       pen.strokeStyle = EDGE;
       pen.lineWidth = EDGE_WIDTH;
       pen.strokeRect(box.left, box.top, box.width - 1, box.height - 1);

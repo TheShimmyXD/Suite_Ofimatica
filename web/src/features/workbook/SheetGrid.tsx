@@ -20,10 +20,18 @@ import { useNoteLayer } from "../annotations/useNoteLayer";
 import "../clipboard/clipboard.css";
 import { clipboardOptions } from "../clipboard/clipboardMenu";
 import { FillOptions } from "../clipboard/FillOptions";
-import { handleAt, isOver, stretchedTo } from "../clipboard/filling";
+import { handleAt, isOver, pulledTo, type Pull } from "../clipboard/filling";
 import type { Clipboard } from "../clipboard/useClipboard";
 import type { CellStore } from "./cellStore";
-import { HEAD_HEIGHT, HEAD_WIDTH, hitAt, scrollAfterZoom, scrollToShow, type Hit } from "./panes";
+import {
+  HEAD_HEIGHT,
+  HEAD_WIDTH,
+  hitAt,
+  sheetPoint,
+  scrollAfterZoom,
+  scrollToShow,
+  type Hit,
+} from "./panes";
 import type { PictureStore } from "./pictureStore";
 import { areaAt, linesAt, overlaps, same, type Cell, type Ground } from "./selection";
 import type { CellEditing } from "./useCellEditing";
@@ -68,10 +76,14 @@ function lineLabel(verb: string, { count, by_columns }: Lines): string {
 const endOf = (axis: Ground["rows"], index: number) => axis.start(index) + axis.size(index);
 
 /** La esquina de lo que se rellena que más se aleja de lo elegido: es la que hay que ver. */
-const farthest = (area: Area, from: Area): Cell => ({
-  row: area.top < from.top ? area.top : area.bottom,
-  column: area.left < from.left ? area.left : area.right,
-});
+const farthest = ({ area, cleared }: Pull, from: Area): Cell => {
+  // Si se borra todo, el puntero está al comienzo.
+  const isAll = cleared !== null && same(area, from);
+  return {
+    row: isAll || area.top < from.top ? area.top : area.bottom,
+    column: isAll || area.left < from.left ? area.left : area.right,
+  };
+};
 
 const classOf = (states: Record<string, unknown>): string =>
   ["grid", ...Object.keys(states).filter((name) => states[name])].join(" ");
@@ -87,9 +99,9 @@ export function SheetGrid(props: Props) {
   // Hasta dónde va el arrastre; null si el botón no está oprimido.
   const drag = useRef<Hit | null>(null);
   const [menu, setMenu] = useState<MenuSpot | null>(null);
-  // Lo que se rellena al arrastrar el controlador; area es null si aún no sale de lo elegido.
-  const pull = useRef<{ source: Area; area: Area | null } | null>(null);
-  const [pulled, setPulled] = useState<Area | null>(null);
+  // Lo que se arrastra desde el controlador; to es null si aún no cambia nada.
+  const pull = useRef<{ source: Area; to: Pull | null } | null>(null);
+  const [pulled, setPulled] = useState<Pull | null>(null);
   const [isOverHandle, setOverHandle] = useState(false);
   // Lo que se pinta va ya multiplicado por el zoom.
   const scale = zoom / 100;
@@ -113,7 +125,8 @@ export function SheetGrid(props: Props) {
       ...{ store, pictures, noted: notes.notes, theme, scale },
     },
     {
-      ...{ range, referred, copied: clipboard.marked, pulled, hasHandle },
+      ...{ range, referred, copied: clipboard.marked, hasHandle },
+      ...{ pulled: pulled?.area ?? null, cleared: pulled?.cleared ?? null },
       ...{ active: areaAt(layout.merged, active), text: written },
     },
   );
@@ -219,7 +232,7 @@ export function SheetGrid(props: Props) {
     if (event.button === 0 && isHandle(event)) {
       layer.leave();
       layer.hide();
-      pull.current = { source: range, area: null };
+      pull.current = { source: range, to: null };
       event.currentTarget.setPointerCapture?.(event.pointerId);
       return;
     }
@@ -245,10 +258,14 @@ export function SheetGrid(props: Props) {
   const dragTo = (event: PointerEvent<HTMLDivElement>) => {
     if (pull.current !== null) {
       const { source } = pull.current;
-      const hit = hitOf(event, false);
-      const area = hit && stretchedTo(source, { row: hit.row ?? 1, column: hit.column ?? 1 });
-      pull.current = { source, area };
-      setPulled((now) => (now && area && same(now, area) ? now : area));
+      const view = viewNow();
+      const from = event.currentTarget.getBoundingClientRect();
+      const [x, y] = [event.clientX - from.left, event.clientY - from.top];
+      const to = view && pulledTo(source, sheetPoint(view, x, y), rows, columns);
+      pull.current = { source, to };
+      const isSame = (now: Pull | null) =>
+        now && to && !now.cleared === !to.cleared && same(now.area, to.area);
+      setPulled((now) => (isSame(now) ? now : to));
       return;
     }
     const start = drag.current;
@@ -272,14 +289,24 @@ export function SheetGrid(props: Props) {
     }
   };
 
-  const release = () => {
+  const release = (event: PointerEvent<HTMLDivElement>) => {
     if (drag.current !== null) {
       clipboard.applyBrush();
     }
-    if (pull.current?.area) {
-      clipboard.fill(pull.current.source, pull.current.area);
+    const { source, to } = pull.current ?? {};
+    if (source && to?.cleared) {
+      clipboard.shrink(source, to.area);
+    } else if (source && to) {
+      clipboard.fill(source, to.area, event.ctrlKey);
     }
     letGo();
+  };
+  const doublePress = (event: MouseEvent<HTMLDivElement>) => {
+    if (isHandle(event)) {
+      clipboard.fillBelow();
+    } else if (draft === null) {
+      void editing.begin("cell");
+    }
   };
   const letGo = () => {
     drag.current = null;
@@ -394,7 +421,7 @@ export function SheetGrid(props: Props) {
         onPointerCancel={letGo}
         onPointerLeave={layer.hide}
         onContextMenu={openMenu}
-        onDoubleClick={(event) => draft === null && !isHandle(event) && void editing.begin("cell")}
+        onDoubleClick={doublePress}
         // El editor no pierde el teclado al hacer clic en la hoja.
         onMouseDown={(event) => event.preventDefault()}
       >

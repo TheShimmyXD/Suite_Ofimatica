@@ -56,6 +56,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Botones de pegar, cortar, copiar y copiar formato en la cinta. Copiar formato sirve una vez con un
   clic y varias con doble clic.
 - Arrastrar la esquina de lo elegido rellena celdas y series, y un botón deja cambiar cómo se rellenó.
+  Como en Excel: con doble clic rellena hasta donde llega lo de al lado, con Ctrl copia en vez de
+  seguir la serie, y hacia adentro borra.
+- Enter pega lo copiado, y escribir en otra celda lo suelta.
 - Pegar texto de otros programas, que se lee como si se escribiera, y copiar hacia ellos.
 
 ### Cambiado

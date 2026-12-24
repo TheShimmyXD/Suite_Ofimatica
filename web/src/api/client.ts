@@ -197,6 +197,23 @@ export const workbookApi = {
       area: rangeName(target),
       kind,
     }),
+  /** Doble clic en el controlador: hasta donde termina lo de alrededor. */
+  fillBelow: (session: ApiSession, sheet: number, source: Area) =>
+    request<Edited>(session, `/sheets/${sheet}/fill-below`, { source: rangeName(source) }),
+  /** Borra de source lo que queda fuera de kept; todo, si es lo mismo. */
+  shrink: (session: ApiSession, sheet: number, source: Area, kept: Area) =>
+    request<Edited>(session, `/sheets/${sheet}/shrink`, {
+      source: rangeName(source),
+      area: rangeName(kept),
+    }),
+  /** Copiar formato: el de from, en todo lo elegido. */
+  brush: (session: ApiSession, sheet: number, target: Area, from: Source) =>
+    request<Edited>(session, `/sheets/${sheet}/paste`, {
+      sheet: from.sheet,
+      source: rangeName(from.area),
+      area: rangeName(target),
+      is_brush: true,
+    }),
   /** Ctrl+D (isDown) o Ctrl+J. */
   repeat: (session: ApiSession, sheet: number, area: Area, isDown: boolean) =>
     request<Edited>(session, `/sheets/${sheet}/repeat`, {

@@ -57,8 +57,8 @@ export interface Area {
 /** Qué se pega de lo copiado. */
 export type PasteKind = "all" | "values" | "formulas" | "formats";
 
-/** Cómo se rellena al arrastrar. */
-export type FillKind = "normal" | "copy" | "series" | "formats" | "no_formats";
+/** Cómo se rellena al arrastrar. opposite: con Ctrl. */
+export type FillKind = "normal" | "copy" | "series" | "formats" | "no_formats" | "opposite";
 
 export interface Edited {
   sheets: number[];
