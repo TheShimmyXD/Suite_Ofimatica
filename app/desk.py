@@ -12,7 +12,7 @@ from pathlib import Path
 from app.annotation_views import AnnotationsView, address_to_open, annotations_view
 from app.annotations import NoteChange
 from app.cell_look import StyleView, style_views
-from app.cell_views import cell_views
+from app.cell_views import cell_views, typed_text
 from app.desk_views import (
     AutoSummed,
     BackupView,
@@ -53,8 +53,8 @@ from domain.formulas.auto_sum import adds_the_same
 from domain.sheets.cell_text import format_code
 from domain.sheets.cells import Formula, Sheet
 from domain.sheets.destination import DestinationError, find_destination
-from domain.sheets.editing import own_formula
-from domain.sheets.entry import entry_text, formula_text, read_entry
+from domain.sheets.editing import EditError, own_formula
+from domain.sheets.entry import read_entry
 from domain.sheets.fonts import measure
 from domain.sheets.formatting import FormatChange
 from domain.sheets.history import Change, History, Snapshot
@@ -70,6 +70,9 @@ from services.files.workbook_files import backup_path, read_workbook
 from services.ooxml.images import image_type
 
 logger = logging.getLogger(__name__)
+
+# Mira el libro ya calculado; EditError si lo escrito no puede quedar.
+Check = Callable[[OpenWorkbook], None]
 
 # Más de lo que cabe en una pantalla grande: la ventana pide lo que se ve, no la hoja entera.
 MAX_AREA_CELLS = 20_000
@@ -163,7 +166,7 @@ class WorkbookDesk:
         """Lo que muestra la barra de una celda, listo para editarlo."""
         with self._lock:
             book, sheet = self._open_book(), self._sheet(index)
-            text = _entry_text(book, sheet, row, column)
+            text = typed_text(book, sheet, row, column)
             note = book.why_not_calculated(index, row, column)
             return CellEntry(text, sheet.style_at(row, column), note)
 
@@ -219,12 +222,19 @@ class WorkbookDesk:
             }
             return AutoSummed(found.selection, edited=self._change(book, index, contents))
 
-    def edit(self, index: int, row: int, column: int, text: str) -> Edited:
-        """Escribe en una celda y recalcula. EditError si Excel no admitiría lo escrito."""
+    def edit(
+        self, index: int, row: int, column: int, text: str, check: Check | None = None
+    ) -> Edited:
+        """
+        Escribe en una celda y recalcula. EditError si Excel no admitiría lo escrito, o si lo da
+        check al ver el resultado: entonces no queda nada escrito.
+        """
         with self._lock:
             book, sheet = self._open_book(), self._sheet(index)
-            if text == _entry_text(book, sheet, row, column):
+            if text == typed_text(book, sheet, row, column):
                 # Volver a guardar una fórmula igual podría cambiar cómo está escrita.
+                if check is not None:
+                    check(book)
                 return self._edited(book, [], None)
             style = sheet.style_at(row, column)
             uses_1904 = book.info.uses_1904_dates
@@ -233,7 +243,8 @@ class WorkbookDesk:
                 style = book.style_with_format(style, found.number_format)
             if isinstance(found.content, str) and "\n" in found.content:
                 style = book.style_with_wrap(style)
-            return self._change(book, index, {(row, column): (found.content, style)})
+            change = book.change_cells(index, {(row, column): (found.content, style)})
+            return self._record(book, change, check)
 
     def clear(self, index: int, area: Area) -> Edited:
         """Borra el contenido del área; los estilos quedan."""
@@ -475,8 +486,8 @@ class WorkbookDesk:
     def _change(self, book: OpenWorkbook, index: int, contents: dict) -> Edited:
         return self._record(book, book.change_cells(index, contents))
 
-    def _record(self, book: OpenWorkbook, change: Change) -> Edited:
-        """Recalcula lo que depende de un cambio y lo anota para deshacer."""
+    def _record(self, book: OpenWorkbook, change: Change, check: Check | None = None) -> Edited:
+        """Recalcula lo que depende de un cambio, lo comprueba y lo anota para deshacer."""
         if change.is_empty:
             return self._edited(book, [], None)
         try:
@@ -484,6 +495,12 @@ class WorkbookDesk:
         except WorkbookFileError:
             # Si no se pudo calcular, el cambio no queda a medias.
             book.put_back(change.sheet, change.before)
+            raise
+        try:
+            if check is not None:
+                check(book)
+        except EditError:
+            self._put(book, change, change.before)
             raise
         self._history.add(change)
         return self._edited(book, sheets, change)
@@ -574,12 +591,3 @@ def _changed_sheets(book: OpenWorkbook, index: int) -> list[int]:
     """
     changed = {i for i, positions in book.recalculate().items() if positions}
     return sorted({index} | changed | book.sheets_with_rules())
-
-
-def _entry_text(book: OpenWorkbook, sheet: Sheet, row: int, column: int) -> str:
-    formula = own_formula(sheet, row, column)
-    if formula is not None and formula.text:
-        return formula_text(formula.text)
-    cell = sheet.cell(row, column)
-    style = book.info.styles[sheet.style_at(row, column)]
-    return entry_text(cell.value if cell else None, style, book.info.uses_1904_dates)

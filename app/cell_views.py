@@ -12,6 +12,8 @@ from domain.conditional.rules import LookChange, changed_style
 from domain.sheets.cell_text import cell_text
 from domain.sheets.cells import Cell, CellError, Sheet, Value
 from domain.sheets.display import column_pixels
+from domain.sheets.editing import own_formula
+from domain.sheets.entry import entry_text, formula_text
 from domain.sheets.fonts import measure
 from domain.sheets.references import Area
 from domain.sheets.styles import CellStyle
@@ -74,6 +76,16 @@ def cell_views(
         cell = sheet.cell(row, column) or Cell(style=sheet.style_at(row, column))
         found.setdefault((row, column), cell)
     return [view(row, column, cell) for (row, column), cell in found.items()]
+
+
+def typed_text(book: OpenWorkbook, sheet: Sheet, row: int, column: int) -> str:
+    """Lo que habría que teclear para dejar la celda como está."""
+    formula = own_formula(sheet, row, column)
+    if formula is not None and formula.text:
+        return formula_text(formula.text)
+    cell = sheet.cell(row, column)
+    style = book.info.styles[sheet.style_at(row, column)]
+    return entry_text(cell.value if cell else None, style, book.info.uses_1904_dates)
 
 
 def _kind(value: Value) -> str:
