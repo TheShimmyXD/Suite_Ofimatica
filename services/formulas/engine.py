@@ -65,6 +65,12 @@ class FormulaEngine:
         """Nombres definidos que el motor dejó fuera, y los que dependen de ellos."""
         return frozenset(item["name"].upper() for item in self._book.name_import_diagnostics)
 
+    def sheet_at(self, number: int) -> str | None:
+        """La hoja con ese número de SHEET(), desde 1; None si es una de las que calculan aparte."""
+        names = self._book.sheet_names
+        name = names[number - 1] if 0 < number <= len(names) else _APART
+        return None if name.startswith(_APART[0]) else name
+
     def has_formula(self, sheet: str, row: int, column: int) -> bool:
         return bool(self._book.get_formula(sheet, row, column))
 

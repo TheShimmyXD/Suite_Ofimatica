@@ -26,6 +26,7 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `rules.xlsx` | Formato condicional: comparaciones, fórmulas, repetidos, aspecto y barras; su banco es `excel_rules.json` (2026-12-23) |
 | `sizes.xlsx` | Anchos y altos propios, filas y columnas ocultas, con estilo y agrupadas; su banco es `excel_sizes.json` (2026-12-24) |
 | `notes.xlsx` | Cuatro notas (con formatos, larga, en una combinada y siempre a la vista), enlaces de ocho clases y una hoja sin notas |
+| `validated.xlsx` | Validación de datos: 130 reglas de todos los tipos contra 30 valores, avisos, mensajes y listas desplegables; su banco es `excel_validation.json` (2026-12-24) |
 
 Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
 imagen, el gráfico, las 2 reglas, la nota y el control.

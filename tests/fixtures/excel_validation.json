@@ -1,0 +1,4282 @@
+{
+"valores": {
+"A": "101000000000000000010001000000",
+"B": "000000000000000000010000000000",
+"C": "010110000000000110011000000001",
+"D": "100000000000000000010001000000",
+"E": "011110000000000110011000000001",
+"F": "010000000000000110011000000001",
+"G": "001110000000000000010000000000",
+"H": "110000000000000110011001000001",
+"I": "101110000000000000010001000000",
+"J": "010000000000000110011000000001",
+"K": "111110000000000110011001000001",
+"L": "000000000000000110010000000000",
+"M": "000000000000000000010000000000",
+"N": "000000000000000000010000000000",
+"O": "110000000000000000010001000000",
+"P": "111110000000000110011001000001",
+"Q": "101000000000000000000001000000",
+"R": "111000000000000100001001000001",
+"S": "000000000000000010000000000000",
+"T": "000000000000000110000000000000",
+"U": "101101000000000000010011010000",
+"V": "000000000000000000010010000000",
+"W": "010001000000000110011100000001",
+"X": "000000000000000100010000000000",
+"Y": "011111000000000110011110000001",
+"Z": "000000000000000110011100000001",
+"AA": "111001000000000000011001010000",
+"AB": "111111000000000000010011010000",
+"AC": "000100000000000000010010000000",
+"AD": "111001000000000110011111010001",
+"AE": "000110000000000000010010000000",
+"AF": "000001011100100000010010100100",
+"AG": "111111111111100000010011110110",
+"AH": "111111111100111000010011110110",
+"AI": "111111111111111111111111111111",
+"AJ": "000000000000011000010000000000",
+"AK": "111111000000000000011111010001",
+"AL": "110001111111111110011101111111",
+"AM": "000000000000000000010000000000",
+"AN": "000000000000000000010000000000",
+"AO": "111111111111111111111111111111",
+"AP": "000000000000000000010000000000",
+"AQ": "111111111111111111111111111111",
+"AR": "000000000000000000000000000000",
+"AS": "000001011100100000000010100100",
+"AT": "111111111111111111111111111111",
+"AU": "000000000000000000010000000000",
+"AV": "000000001111100000010000100110",
+"AW": "000000001111100000010000100110",
+"AX": "100001111100000000010001110000",
+"AY": "111111111111111111111111111111",
+"AZ": "100000101011000000010001110000",
+"BA": "000000001111000000010000100000",
+"BB": "000000000000000000010000000010",
+"BC": "000000000000000100010000001010",
+"BD": "000000001011000000010000100010",
+"BE": "100000101011000000000001110000",
+"BF": "000000001011000000010000100000",
+"BG": "100000100000000000010001010000",
+"BH": "100001001100100100010001100000",
+"BI": "100001001100000000000001100000",
+"BJ": "100000001100000000010001100000",
+"BK": "100000001100000000000001100000",
+"BL": "110000001100000000010001100000",
+"BM": "000000001100000000010000100000",
+"BN": "000000000000000000010000000000",
+"BO": "100001001100100100010001100000",
+"BP": "100001001100000000010001100000",
+"BQ": "111111111111111111111111111111",
+"BR": "100000001100000000000001100000",
+"BS": "110000001100000000010001100000",
+"BT": "111111111111111111111111111111",
+"BU": "000000000000000000000000000000",
+"BV": "111111111111111111111111111111",
+"BW": "100001001100000000010001100000",
+"BX": "000000000000000000010000000000",
+"BY": "100001001100000000010001100000",
+"BZ": "111111111111111111111111111111",
+"CA": "000000000000000000000000000000",
+"CB": "100000001100000000010001100000",
+"CC": "100000001100000000010001100000",
+"CD": "100001001100000000010001100000",
+"CE": "000000000000000000011010000000",
+"CF": "000000000000000000010000000000",
+"CG": "000000000000011000010000000000",
+"CH": "000000000000000000010000000000",
+"CI": "100001001100000000010001100000",
+"CJ": "111111111111111111111111111111",
+"CK": "111111111111111111111111111111",
+"CL": "100000101100011000010001110000",
+"CM": "000000000000000000010000000000",
+"CN": "000000000000000000010000000000",
+"CO": "111111111111111111111111111111",
+"CP": "000000000000000000000000000000",
+"CQ": "111111111111111111111111111111",
+"CR": "000000001100000000010000100000",
+"CS": "111110000000000110011001000001",
+"CT": "000000000000000110010000000000",
+"CU": "001110000000000000010000000000",
+"CV": "000001000000100100010000000000",
+"CW": "111111111111111111111111111111",
+"CX": "111111111111111111111111111111",
+"CY": "100001001100000000010001100000",
+"CZ": "111111111111111111111111111111",
+"DA": "111111111111111111111111111111",
+"DB": "000000000000000000010000000000",
+"DC": "000000000000000010011000000000",
+"DD": "101100100000000000010001010010",
+"DE": "111111111111111111111111111111",
+"DF": "100100100000000010010001010000",
+"DG": "111111111111111111111111111111",
+"DH": "111111111111111111111111111111",
+"DI": "111111111111111111111111111111",
+"DJ": "111111111111111111111111111111",
+"DK": "000000000000000000010000000000",
+"DL": "111111111111111111111111111111",
+"DM": "111111111111111111111111111111",
+"DN": "000000000000000000010000000000",
+"DO": "000000000000000000010000000000",
+"DP": "000000000000000000010000000000",
+"DQ": "111111111111111111111111111111",
+"DR": "111111111111111111111111111111",
+"DS": "000000000000000000010000000000",
+"DT": "111111111111111111111111111111",
+"DU": "111111111111111111111111111111",
+"DV": "111111111111111111111111111111",
+"DW": "000000000000000000010000000000",
+"DX": "111111111111111111111111111111",
+"DY": "111111111111111111111111111111",
+"DZ": "111111111111111111111111111111"
+},
+"teclas": [
+[
+"Teclas",
+"B2",
+[
+"9~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B4",
+[
+"9~"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"&Sí"
+],
+[
+"Button",
+"&No"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7.\r\r¿Desea continuar?"
+]
+],
+"focus": "&No"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B5",
+[
+"9~"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B6",
+[
+"9~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Sí"
+],
+[
+"Button",
+"&No"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda.\r\r¿Desea continuar?"
+]
+],
+"focus": "&No"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B7",
+[
+"9~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B8",
+[
+"9~"
+],
+[
+null
+],
+{
+"cell": "9",
+"text": "9",
+"format": "General",
+"selection": "B9"
+}
+],
+[
+"Teclas",
+"B17",
+[
+"9~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Solo el texto."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B18",
+[
+"9~"
+],
+[
+{
+"title": "Solo el título",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B16",
+[
+"9~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"9~",
+"{ENTER}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+},
+null
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"9~",
+"{ENTER}",
+"4~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+},
+null,
+null
+],
+{
+"cell": "4",
+"text": "4",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"9~",
+"{ENTER}",
+"{ESC}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+},
+null,
+null
+],
+{
+"cell": "3",
+"text": "3",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"9~",
+"{ESC}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+},
+null
+],
+{
+"cell": "3",
+"text": "3",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"9~",
+"{TAB}{ENTER}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+},
+null
+],
+{
+"cell": "3",
+"text": "3",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"9~",
+"r"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+},
+null
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B4",
+[
+"9~",
+"{ENTER}"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"&Sí"
+],
+[
+"Button",
+"&No"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7.\r\r¿Desea continuar?"
+]
+],
+"focus": "&No"
+},
+null
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B4",
+[
+"9~",
+"s"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"&Sí"
+],
+[
+"Button",
+"&No"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7.\r\r¿Desea continuar?"
+]
+],
+"focus": "&No"
+},
+null
+],
+{
+"cell": "9",
+"text": "9",
+"format": "General",
+"selection": "B5"
+}
+],
+[
+"Teclas",
+"B4",
+[
+"9~",
+"n"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"&Sí"
+],
+[
+"Button",
+"&No"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7.\r\r¿Desea continuar?"
+]
+],
+"focus": "&No"
+},
+null
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B4",
+[
+"9~",
+"{ESC}"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"&Sí"
+],
+[
+"Button",
+"&No"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7.\r\r¿Desea continuar?"
+]
+],
+"focus": "&No"
+},
+null
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B4"
+}
+],
+[
+"Teclas",
+"B4",
+[
+"9~",
+"n",
+"4~"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"&Sí"
+],
+[
+"Button",
+"&No"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7.\r\r¿Desea continuar?"
+]
+],
+"focus": "&No"
+},
+null,
+null
+],
+{
+"cell": "4",
+"text": "4",
+"format": "General",
+"selection": "B5"
+}
+],
+[
+"Teclas",
+"B5",
+[
+"9~",
+"{ENTER}"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7."
+]
+],
+"focus": "Aceptar"
+},
+null
+],
+{
+"cell": "9",
+"text": "9",
+"format": "General",
+"selection": "B6"
+}
+],
+[
+"Teclas",
+"B5",
+[
+"9~",
+"{ESC}"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7."
+]
+],
+"focus": "Aceptar"
+},
+null
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B5"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"{DEL}"
+],
+[
+null
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"{F2}{BS}~"
+],
+[
+null
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Teclas",
+"B10",
+[
+"3~",
+"{UP}{F2}{BS}~"
+],
+[
+null,
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B10",
+[
+"3~",
+"{UP}{DEL}"
+],
+[
+null,
+null
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B10"
+}
+],
+[
+"Teclas",
+"B10",
+[
+"{F2}~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B3",
+[
+"{F2}~"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B3",
+[
+"9~"
+],
+[
+{
+"title": "Ojo",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Va de 1 a 7."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"'5~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"texto~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"=2{+}3~"
+],
+[
+null
+],
+{
+"cell": "=2+3",
+"text": "5",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"=A2~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"=1/0~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"=B2~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Hay una o varias referencias circulares en las que una fórmula hace referencia a sí misma de forma directa o indirecta. Esto puede provocar cálculos incorrectos. \n\nPruebe a quitar o cambiar estas referencias, o a mover las fórmulas a otras celdas."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"7,5~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"500{%}~"
+],
+[
+null
+],
+{
+"cell": "5",
+"text": "500%",
+"format": "0%",
+"selection": "B3"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"9{TAB}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"9{DOWN}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"9{TAB}",
+"{ESC}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+},
+null
+],
+{
+"cell": "3",
+"text": "3",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Teclas",
+"B2:B3",
+[
+"9^{ENTER}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"A2:B2",
+[
+"9^{ENTER}"
+],
+[
+null
+],
+{
+"cell": "9",
+"text": "9",
+"format": "General",
+"selection": "A2:B2"
+}
+],
+[
+"Teclas",
+"A2:B2",
+[
+"9^{ENTER}",
+"{ESC}"
+],
+[
+null,
+null
+],
+{
+"cell": "9",
+"text": "9",
+"format": "General",
+"selection": "A2:B2"
+}
+],
+[
+"Teclas",
+"B11",
+[
+"cuatro~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B11",
+[
+"UNO~"
+],
+[
+null
+],
+{
+"cell": "uno",
+"text": "uno",
+"format": "General",
+"selection": "B12"
+}
+],
+[
+"Teclas",
+"B11",
+[
+"uno ~"
+],
+[
+null
+],
+{
+"cell": "uno ",
+"text": "uno ",
+"format": "General",
+"selection": "B12"
+}
+],
+[
+"Teclas",
+"B11",
+[
+"dos~"
+],
+[
+null
+],
+{
+"cell": "dos",
+"text": "dos",
+"format": "General",
+"selection": "B12"
+}
+],
+[
+"Teclas",
+"B12",
+[
+"5~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B12",
+[
+"121~"
+],
+[
+null
+],
+{
+"cell": "121",
+"text": "121",
+"format": "General",
+"selection": "B13"
+}
+],
+[
+"Teclas",
+"B13",
+[
+"125~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B13",
+[
+"131~"
+],
+[
+null
+],
+{
+"cell": "131",
+"text": "131",
+"format": "General",
+"selection": "B14"
+}
+],
+[
+"Teclas",
+"D2",
+[
+"9~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B15",
+[
+"9~"
+],
+[
+null
+],
+{
+"cell": "9",
+"text": "9",
+"format": "General",
+"selection": "B16"
+}
+],
+[
+"Teclas",
+"B2",
+[
+"%="
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B2",
+[
+"%=",
+"~"
+],
+[
+null,
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B19",
+[
+"9~"
+],
+[
+null
+],
+{
+"cell": "9",
+"text": "9",
+"format": "General",
+"selection": "B20"
+}
+],
+[
+"Teclas",
+"B20",
+[
+"zzz~"
+],
+[
+null
+],
+{
+"cell": "zzz",
+"text": "zzz",
+"format": "General",
+"selection": "B21"
+}
+],
+[
+"Teclas",
+"B21",
+[
+"5~"
+],
+[
+null
+],
+{
+"cell": "5",
+"text": "5",
+"format": "General",
+"selection": "B22"
+}
+],
+[
+"Teclas",
+"B21",
+[
+"Abc~"
+],
+[
+null
+],
+{
+"cell": "abc",
+"text": "abc",
+"format": "General",
+"selection": "B22"
+}
+],
+[
+"Teclas",
+"B22",
+[
+"20~"
+],
+[
+null
+],
+{
+"cell": "20",
+"text": "20",
+"format": "General",
+"selection": "B23"
+}
+],
+[
+"Teclas",
+"B22",
+[
+"21~"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"&Reintentar"
+],
+[
+"Button",
+"Cancelar"
+],
+[
+"Button",
+"Ay&uda"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"Este valor no coincide con las restricciones de validación de datos definidas para esta celda."
+]
+],
+"focus": "&Reintentar"
+}
+],
+"escribiendo"
+],
+[
+"Teclas",
+"B20",
+[
+"ABC~"
+],
+[
+null
+],
+{
+"cell": "abc",
+"text": "abc",
+"format": "General",
+"selection": "B21"
+}
+]
+],
+"listas": [
+[
+"Listas",
+"B2",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 1
+}
+],
+{
+"cell": "dos",
+"text": "dos",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Listas",
+"B3",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Listas",
+"B4",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"abc",
+"",
+"5"
+],
+"chosen": 1
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B4"
+}
+],
+[
+"Listas",
+"B5",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"10"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B5"
+}
+],
+[
+"Listas",
+"B6",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"opción 1",
+"opción 2",
+"opción 3",
+"opción 4",
+"opción 5",
+"opción 6",
+"opción 7",
+"opción 8",
+"opción 9",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19",
+"opción 20",
+"opción 21",
+"opción 22",
+"opción 23",
+"opción 24",
+"opción 25",
+"opción 26",
+"opción 27",
+"opción 28",
+"opción 29",
+"opción 30"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B6"
+}
+],
+[
+"Listas",
+"B7",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B7"
+}
+],
+[
+"Listas",
+"B8",
+[
+"%{DOWN}"
+],
+[
+null
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B8"
+}
+],
+[
+"Listas",
+"B9",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B9"
+}
+],
+[
+"Listas",
+"B10",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B10"
+}
+],
+[
+"Listas",
+"B11",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B11"
+}
+],
+[
+"Listas",
+"B12",
+[
+"%{DOWN}"
+],
+[
+null
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B12"
+}
+],
+[
+"Listas",
+"B13",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+""
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B13"
+}
+],
+[
+"Listas",
+"B14",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"a",
+"b"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B14"
+}
+],
+[
+"Listas",
+"B15",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"b",
+"c"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B15"
+}
+],
+[
+"Listas",
+"B16",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"uno",
+"un texto largo que no cabe en el ancho de su columna"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B16"
+}
+],
+[
+"Listas",
+"B17",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B17"
+}
+],
+[
+"Listas",
+"B18",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B18"
+}
+],
+[
+"Listas",
+"D2",
+[
+"%{DOWN}"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "D2:E3"
+}
+],
+[
+"Listas",
+"B2",
+[
+"%{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 1
+},
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 2
+},
+null
+],
+{
+"cell": "tres",
+"text": "tres",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Listas",
+"B2",
+[
+"%{DOWN}",
+"{ESC}"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 1
+},
+null
+],
+{
+"cell": "dos",
+"text": "dos",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Listas",
+"B2",
+[
+"%{DOWN}",
+"{DOWN}",
+"{TAB}"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 1
+},
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 2
+},
+null
+],
+{
+"cell": "tres",
+"text": "tres",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Listas",
+"B2",
+[
+"%{DOWN}",
+"{UP}",
+"{UP}",
+"~"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 1
+},
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 0
+},
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 0
+},
+null
+],
+{
+"cell": "uno",
+"text": "uno",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Listas",
+"B2",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 1
+},
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 2
+},
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 2
+},
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 2
+}
+],
+{
+"cell": "dos",
+"text": "dos",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Listas",
+"B2",
+[
+"%{DOWN}",
+"%{UP}"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 1
+},
+null
+],
+{
+"cell": "dos",
+"text": "dos",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Listas",
+"B2",
+[
+"%{DOWN}",
+"%{DOWN}"
+],
+[
+{
+"list": [
+"uno",
+"dos",
+"tres"
+],
+"chosen": 1
+},
+null
+],
+{
+"cell": "dos",
+"text": "dos",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Listas",
+"B3",
+[
+"%{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 0
+},
+null
+],
+{
+"cell": "abc",
+"text": "abc",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Listas",
+"B3",
+[
+"%{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 1
+},
+null
+],
+{
+"cell": "5",
+"text": "5",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Listas",
+"B3",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 1
+},
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 2
+},
+null
+],
+{
+"cell": "7.5",
+"text": "7,5",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Listas",
+"B6",
+[
+"%{DOWN}",
+"{PGDN}",
+"{END}",
+"{HOME}"
+],
+[
+{
+"list": [
+"opción 1",
+"opción 2",
+"opción 3",
+"opción 4",
+"opción 5",
+"opción 6",
+"opción 7",
+"opción 8",
+"opción 9",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19",
+"opción 20",
+"opción 21",
+"opción 22",
+"opción 23",
+"opción 24",
+"opción 25",
+"opción 26",
+"opción 27",
+"opción 28",
+"opción 29",
+"opción 30"
+],
+"chosen": 0
+},
+{
+"list": [
+"opción 1",
+"opción 2",
+"opción 3",
+"opción 4",
+"opción 5",
+"opción 6",
+"opción 7",
+"opción 8",
+"opción 9",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19",
+"opción 20",
+"opción 21",
+"opción 22",
+"opción 23",
+"opción 24",
+"opción 25",
+"opción 26",
+"opción 27",
+"opción 28",
+"opción 29",
+"opción 30"
+],
+"chosen": 11
+},
+{
+"list": [
+"opción 1",
+"opción 2",
+"opción 3",
+"opción 4",
+"opción 5",
+"opción 6",
+"opción 7",
+"opción 8",
+"opción 9",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19",
+"opción 20",
+"opción 21",
+"opción 22",
+"opción 23",
+"opción 24",
+"opción 25",
+"opción 26",
+"opción 27",
+"opción 28",
+"opción 29",
+"opción 30"
+],
+"chosen": 29
+},
+{
+"list": [
+"opción 1",
+"opción 2",
+"opción 3",
+"opción 4",
+"opción 5",
+"opción 6",
+"opción 7",
+"opción 8",
+"opción 9",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19",
+"opción 20",
+"opción 21",
+"opción 22",
+"opción 23",
+"opción 24",
+"opción 25",
+"opción 26",
+"opción 27",
+"opción 28",
+"opción 29",
+"opción 30"
+],
+"chosen": 0
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B6"
+}
+],
+[
+"Listas",
+"B6",
+[
+"%{DOWN}",
+"o"
+],
+[
+{
+"list": [
+"opción 1",
+"opción 2",
+"opción 3",
+"opción 4",
+"opción 5",
+"opción 6",
+"opción 7",
+"opción 8",
+"opción 9",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19",
+"opción 20",
+"opción 21",
+"opción 22",
+"opción 23",
+"opción 24",
+"opción 25",
+"opción 26",
+"opción 27",
+"opción 28",
+"opción 29",
+"opción 30"
+],
+"chosen": 0
+},
+{
+"list": [
+"opción 1",
+"opción 2",
+"opción 3",
+"opción 4",
+"opción 5",
+"opción 6",
+"opción 7",
+"opción 8",
+"opción 9",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19",
+"opción 20",
+"opción 21",
+"opción 22",
+"opción 23",
+"opción 24",
+"opción 25",
+"opción 26",
+"opción 27",
+"opción 28",
+"opción 29",
+"opción 30"
+],
+"chosen": 0
+}
+],
+"escribiendo"
+],
+[
+"Listas",
+"B10",
+[
+"%{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 0
+},
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 1
+},
+null
+],
+{
+"cell": "0.5",
+"text": "0,5",
+"format": "General",
+"selection": "B10"
+}
+],
+[
+"Listas",
+"B10",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 0
+},
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 1
+},
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 2
+},
+null
+],
+{
+"cell": "1234.5",
+"text": "1234,5",
+"format": "General",
+"selection": "B10"
+}
+],
+[
+"Listas",
+"B10",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 0
+},
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 1
+},
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 2
+},
+{
+"list": [
+"15/03/2023",
+"0,5",
+"1234,5"
+],
+"chosen": 2
+},
+null
+],
+{
+"cell": "1234.5",
+"text": "1234,5",
+"format": "General",
+"selection": "B10"
+}
+],
+[
+"Listas",
+"B11",
+[
+"%{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 1
+},
+null
+],
+{
+"cell": "5",
+"text": "5",
+"format": "General",
+"selection": "B11"
+}
+],
+[
+"Listas",
+"B11",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 1
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 2
+},
+null
+],
+{
+"cell": "7.5",
+"text": "7.5",
+"format": "General",
+"selection": "B11"
+}
+],
+[
+"Listas",
+"B11",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 1
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 2
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 3
+},
+null
+],
+{
+"cell": "TRUE",
+"text": "TRUE",
+"format": "General",
+"selection": "B11"
+}
+],
+[
+"Listas",
+"B11",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 1
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 2
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 3
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 4
+},
+null
+],
+{
+"cell": "46054",
+"text": "1/02/2026",
+"format": "d/mm/yyyy",
+"selection": "B11"
+}
+],
+[
+"Listas",
+"B11",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 1
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 2
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 3
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 4
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 4
+},
+null
+],
+{
+"cell": "46054",
+"text": "1/02/2026",
+"format": "d/mm/yyyy",
+"selection": "B11"
+}
+],
+[
+"Listas",
+"B11",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 1
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 2
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 3
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 4
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 4
+},
+{
+"list": [
+"abc",
+"5 ",
+"7.5",
+"TRUE",
+"01/02/2026"
+],
+"chosen": 4
+},
+null
+],
+{
+"cell": "46054",
+"text": "1/02/2026",
+"format": "d/mm/yyyy",
+"selection": "B11"
+}
+],
+[
+"Listas",
+"B17",
+[
+"%{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 0
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 1
+},
+null
+],
+{
+"cell": "0.1",
+"text": "10%",
+"format": "0%",
+"selection": "B17"
+}
+],
+[
+"Listas",
+"B17",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 0
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 1
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 2
+},
+null
+],
+{
+"cell": "=A1",
+"text": "0",
+"format": "General",
+"selection": "B17"
+}
+],
+[
+"Listas",
+"B17",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 0
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 1
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 2
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 3
+},
+null
+],
+{
+"cell": "7",
+"text": "7",
+"format": "General",
+"selection": "B17"
+}
+],
+[
+"Listas",
+"B17",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 0
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 1
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 2
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 3
+},
+{
+"list": [
+"5",
+"10%",
+"=A1",
+"'7"
+],
+"chosen": 3
+},
+null
+],
+{
+"cell": "7",
+"text": "7",
+"format": "General",
+"selection": "B17"
+}
+],
+[
+"Listas",
+"B9",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 1
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 2
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 3
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 4
+},
+null
+],
+{
+"cell": "ábc",
+"text": "ábc",
+"format": "General",
+"selection": "B9"
+}
+],
+[
+"Listas",
+"B9",
+[
+"%{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 1
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 2
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 3
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 4
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 5
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 5
+},
+{
+"list": [
+"abc",
+"5",
+"7,5",
+"VERDADERO",
+"ábc",
+"#N/D"
+],
+"chosen": 5
+},
+null
+],
+{
+"cell": "#N/A",
+"text": "#N/D",
+"format": "General",
+"selection": "B9"
+}
+],
+[
+"Listas",
+"B2",
+[
+"t"
+],
+[
+{
+"list": [
+"tres"
+],
+"chosen": 0
+}
+],
+"escribiendo"
+],
+[
+"Listas",
+"B2",
+[
+"t",
+"~"
+],
+[
+{
+"list": [
+"tres"
+],
+"chosen": 0
+},
+null
+],
+{
+"cell": "tres",
+"text": "tres",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Listas",
+"B2",
+[
+"t",
+"{DOWN}",
+"~"
+],
+[
+{
+"list": [
+"tres"
+],
+"chosen": 0
+},
+{
+"list": [
+"tres"
+],
+"chosen": 0
+},
+null
+],
+{
+"cell": "tres",
+"text": "tres",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Listas",
+"B2",
+[
+"o"
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Listas",
+"B2",
+[
+"{F2}"
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Listas",
+"B6",
+[
+"1"
+],
+[
+{
+"list": [
+"opción 1",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19"
+],
+"chosen": 0
+}
+],
+"escribiendo"
+],
+[
+"Listas",
+"B6",
+[
+"OPC"
+],
+[
+{
+"list": [
+"opción 1",
+"opción 2",
+"opción 3",
+"opción 4",
+"opción 5",
+"opción 6",
+"opción 7",
+"opción 8",
+"opción 9",
+"opción 10",
+"opción 11",
+"opción 12",
+"opción 13",
+"opción 14",
+"opción 15",
+"opción 16",
+"opción 17",
+"opción 18",
+"opción 19",
+"opción 20",
+"opción 21",
+"opción 22",
+"opción 23",
+"opción 24",
+"opción 25",
+"opción 26",
+"opción 27",
+"opción 28",
+"opción 29",
+"opción 30"
+],
+"chosen": 0
+}
+],
+"escribiendo"
+],
+[
+"Listas",
+"B3",
+[
+"A"
+],
+[
+{
+"list": [
+"abc"
+],
+"chosen": 0
+}
+],
+"escribiendo"
+],
+[
+"Listas",
+"B12",
+[
+"u"
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Listas",
+"B2",
+[
+"x"
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Listas",
+"B2",
+[
+"t",
+"{ESC}"
+],
+[
+{
+"list": [
+"tres"
+],
+"chosen": 0
+},
+null
+],
+"escribiendo"
+],
+[
+"Listas",
+"B2",
+[
+"t",
+"{TAB}"
+],
+[
+{
+"list": [
+"tres"
+],
+"chosen": 0
+},
+null
+],
+{
+"cell": "tres",
+"text": "tres",
+"format": "General",
+"selection": "C2"
+}
+],
+[
+"Listas",
+"B2",
+[
+"{F2}",
+"%{DOWN}"
+],
+[
+null,
+null
+],
+"escribiendo"
+],
+[
+"Listas",
+"A2",
+[
+"%{DOWN}"
+],
+[
+null
+],
+{
+"cell": "fila 2",
+"text": "fila 2",
+"format": "General",
+"selection": "A2"
+}
+],
+[
+"Listas",
+"B3",
+[
+"%{DOWN}",
+"{RIGHT}"
+],
+[
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 0
+},
+{
+"list": [
+"abc",
+"5",
+"7,5"
+],
+"chosen": 1
+}
+],
+{
+"cell": "",
+"text": "",
+"format": "General",
+"selection": "B3"
+}
+]
+]
+}

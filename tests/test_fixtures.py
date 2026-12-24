@@ -29,6 +29,7 @@ FEATURES = {
     "formats": ("xl/styles.xml", b'<protection locked="0"/>'),
     "drawings": ("xl/drawings/drawing1.xml", b"<xdr:grpSp>"),
     "sizes": ("xl/worksheets/sheet1.xml", b'customFormat="1"'),
+    "validated": ("xl/worksheets/sheet2.xml", b'errorStyle="information"'),
     "structure": ("xl/worksheets/sheet3.xml", b'<tableParts count="3">'),
     "table": ("xl/tables/table1.xml", b"<calculatedColumnFormula>"),
     "reading": ("xl/sharedStrings.xml", b"<r><rPr><b/>"),
@@ -46,7 +47,7 @@ def read_parts(name: str) -> dict[str, bytes]:
 
 
 # Los que no llaman Hoja1 a su primera hoja.
-NAMED = {"rules": "Comparar"}
+NAMED = {"validated": "Valores", "rules": "Comparar"}
 
 
 @pytest.mark.parametrize("name", BOOKS)

@@ -23,6 +23,7 @@ from tests.fixtures.sheets_book import sheets
 from tests.fixtures.sized_book import sized
 from tests.fixtures.structured_book import structured, tabled
 from tests.fixtures.styled_book import styled
+from tests.fixtures.validated_book import validated
 from tests.fixtures.xlsx_package import (
     DOC_REL,
     DRAW,
@@ -421,6 +422,7 @@ BOOKS = {
     "rules": ruled,
     "notes": annotated,
     "sizes": sized,
+    "validated": validated,
 }
 
 

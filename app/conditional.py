@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import logging
-import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from app.calculation import Calculation
+from app.rule_formulas import Check, Spot, blocked, constant, results, text_at
 from domain.conditional.bars import BarSpan, DataBar, bar_span, limit_value
 from domain.conditional.rules import (
     LookChange,
@@ -18,24 +17,10 @@ from domain.conditional.rules import (
     find_repeated,
     is_met,
 )
-from domain.formulas.inspection import Unsupported, functions_in
-from domain.formulas.moving import on_sheet
 from domain.formulas.moving_rules import first_cell
 from domain.formulas.spanish import text_to_number
-from domain.formulas.translate import copy_formula
 from domain.sheets.cells import Sheet, Value
 from domain.sheets.references import Area
-from services.formulas.engine import FormulaEngineError
-
-logger = logging.getLogger(__name__)
-
-Spot = tuple[int, int]
-Check = Callable[[str], Unsupported | None]
-
-_RX_NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?")
-_RX_TEXT = re.compile(r'"((?:[^"]|"")*)"')
-# Su dirección se cuenta desde la hoja de la regla, y el motor la calcula en otra.
-_APART = frozenset({"INDIRECT"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +59,7 @@ class RuleBook:
         kinds = set(found.unsupported)
         for rule in found.rules:
             texts = rule.formulas or _limit_formulas(rule)
-            if any(_constant(text) is None and _blocked(text, check) for text in texts):
+            if any(constant(text) is None and blocked(text, check) for text in texts):
                 kinds.add(rule.kind.value)
         return sorted(kinds)
 
@@ -133,23 +118,15 @@ class RuleBook:
         calculation: Calculation,
     ) -> list[Value] | None:
         """Lo que da una fórmula de la regla en cada celda; None si la suite no la calcula."""
-        constant = _constant(text)
-        if constant is not None:
-            return [constant] * len(spots)
-        if _blocked(text, calculation.check):
+        value = constant(text)
+        if value is not None:
+            return [value] * len(spots)
+        if blocked(text, calculation.check):
             return None
-        top, left = first_cell(rule.areas)
-        formulas = []
-        for row, column in spots:
-            # Medido: lo que se sale de la hoja vuelve a entrar por el otro lado.
-            moved = copy_formula(text, row - top, column - left, wraps=True)
-            formulas.append((row, column, on_sheet(moved, self._names[index])))
-        try:
-            return calculation.engine.evaluate_apart(slot, formulas)
-        except FormulaEngineError as exc:
-            # Por una regla no se deja de ver la hoja.
-            logger.warning("Una regla de formato no se pudo calcular: %s", type(exc).__name__)
-            return None
+        first, sheet = first_cell(rule.areas), self._names[index]
+        return results(
+            calculation, slot, [(*spot, text_at(text, first, spot, sheet)) for spot in spots]
+        )
 
     def _values(self, index: int, rule: Rule) -> Iterable[tuple[Spot, Value]]:
         """Lo que hay en las zonas de una regla, cada celda una vez."""
@@ -212,20 +189,7 @@ def _value(sheet: Sheet, spot: Spot) -> Value:
     return cell.value if cell else None
 
 
-def _constant(text: str) -> Value:
-    """El valor de una fórmula que es solo un número, un texto o un lógico; None si no lo es."""
-    if _RX_NUMBER.fullmatch(text):
-        return float(text)
-    if match := _RX_TEXT.fullmatch(text):
-        return match[1].replace('""', '"')
-    return {"TRUE": True, "FALSE": False}.get(text)
-
-
 def _limit_formulas(rule: Rule) -> tuple[str, ...]:
     if rule.bar is None:
         return ()
     return tuple(limit.formula for limit in (rule.bar.low, rule.bar.high) if limit.formula)
-
-
-def _blocked(text: str, check: Check) -> bool:
-    return bool(_APART & functions_in(text)) or check(text) is not None

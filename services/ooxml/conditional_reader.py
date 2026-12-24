@@ -2,23 +2,18 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterator, Sequence
-from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
 
 from domain.conditional.bars import DataBar, Limit, LimitKind
 from domain.conditional.rules import OPERATORS, FontChange, LookChange, Rule, RuleKind, SheetRules
 from domain.sheets.references import Area
 from domain.sheets.styles import Color, ColorKind, Fill
-from services.ooxml.package import Package, PackageError
+from services.ooxml.package import Package
+from services.ooxml.sheet_rules import X14, XM, parse_without_cells, read_areas
 from services.ooxml.styles_reader import read_color, read_fill, read_side
 from services.ooxml.xml_names import MAIN, is_true
 
-X14 = "{http://schemas.microsoft.com/office/spreadsheetml/2009/9/main}"
-XM = "{http://schemas.microsoft.com/office/excel/2006/main}"
-# Las celdas ocupan casi toda la hoja y aquí no hacen falta.
-_RX_CELLS = re.compile(rb"<((?:\w+:)?sheetData)(?:\s[^>]*)?>.*</\1>", re.DOTALL)
 _BLUE = Color(ColorKind.RGB, "FF638EC6")
 _AUTO = {LimitKind.MIN: LimitKind.AUTO_MIN, LimitKind.MAX: LimitKind.AUTO_MAX}
 
@@ -33,10 +28,7 @@ def read_rules(package: Package, sheet_part: str, looks: Sequence[LookChange]) -
     part = package.parts.get(sheet_part)
     if part is None or b"onditionalFormatting" not in part.data:
         return SheetRules()
-    try:
-        root = ElementTree.fromstring(_RX_CELLS.sub(b"", part.data, count=1))
-    except ElementTree.ParseError as exc:
-        raise PackageError(f"{sheet_part} no es un XML válido") from exc
+    root = parse_without_cells(part.data, sheet_part)
     # Lo que la regla de una barra no dice lo completa su pareja de la extensión.
     extended = {
         item.get("id", ""): bar
@@ -56,17 +48,13 @@ def read_rules(package: Package, sheet_part: str, looks: Sequence[LookChange]) -
 
 def _rules(root: Element) -> Iterator[tuple[tuple[Area, ...], Element]]:
     for block in root.iter(f"{MAIN}conditionalFormatting"):
-        areas = _areas(block.get("sqref", ""))
+        areas = read_areas(block.get("sqref", ""))
         for item in block.iterfind(f"{MAIN}cfRule"):
             yield areas, item
     for block in root.iter(f"{X14}conditionalFormatting"):
-        areas = _areas(block.findtext(f"{XM}sqref", ""))
+        areas = read_areas(block.findtext(f"{XM}sqref", ""))
         for item in block.iterfind(f"{X14}cfRule"):
             yield areas, item
-
-
-def _areas(text: str) -> tuple[Area, ...]:
-    return tuple(Area.parse(one) for one in text.split())
 
 
 def _rule(
