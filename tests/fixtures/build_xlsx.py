@@ -20,6 +20,7 @@ from tests.fixtures.helping_book import helping
 from tests.fixtures.reading_book import reading
 from tests.fixtures.ruled_book import ruled
 from tests.fixtures.sheets_book import sheets
+from tests.fixtures.sized_book import sized
 from tests.fixtures.structured_book import structured, tabled
 from tests.fixtures.styled_book import styled
 from tests.fixtures.xlsx_package import (
@@ -419,6 +420,7 @@ BOOKS = {
     "copying": copying,
     "rules": ruled,
     "notes": annotated,
+    "sizes": sized,
 }
 
 

@@ -28,6 +28,7 @@ FEATURES = {
     "styles": ("xl/styles.xml", b"<gradientFill "),
     "formats": ("xl/styles.xml", b'<protection locked="0"/>'),
     "drawings": ("xl/drawings/drawing1.xml", b"<xdr:grpSp>"),
+    "sizes": ("xl/worksheets/sheet1.xml", b'customFormat="1"'),
     "structure": ("xl/worksheets/sheet3.xml", b'<tableParts count="3">'),
     "table": ("xl/tables/table1.xml", b"<calculatedColumnFormula>"),
     "reading": ("xl/sharedStrings.xml", b"<r><rPr><b/>"),

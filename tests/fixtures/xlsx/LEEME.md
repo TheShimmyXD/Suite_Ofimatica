@@ -24,6 +24,7 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `helping.xlsx` | Una tabla, nombres (uno oculto y uno de hoja), una hoja con espacio en el nombre, zonas que sumar y un filtro |
 | `sheets.xlsx` | Cinco hojas, una con color, y fórmulas y nombres que suman de una hoja a otra (`Hoja1:Hoja3!B2`) |
 | `rules.xlsx` | Formato condicional: comparaciones, fórmulas, repetidos, aspecto y barras; su banco es `excel_rules.json` (2026-12-23) |
+| `sizes.xlsx` | Anchos y altos propios, filas y columnas ocultas, con estilo y agrupadas; su banco es `excel_sizes.json` (2026-12-24) |
 | `notes.xlsx` | Cuatro notas (con formatos, larga, en una combinada y siempre a la vista), enlaces de ocho clases y una hoja sin notas |
 
 Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
