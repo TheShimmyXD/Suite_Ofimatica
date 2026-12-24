@@ -52,6 +52,14 @@ class ClipboardDesk:
         """Lo que deja arrastrar el controlador de source hasta target."""
         return self._desk.change(index, lambda book: book.fill_cells(index, source, target, kind))
 
+    def fill_below(self, index: int, source: Area) -> Edited:
+        """Doble clic en el controlador. Sin cambio si no hay hasta dónde rellenar."""
+        return self._desk.change(index, lambda book: book.fill_below(index, source))
+
+    def shrink(self, index: int, source: Area, kept: Area) -> Edited:
+        """Lo que borra arrastrar el controlador hacia adentro, de source hasta dejar kept."""
+        return self._desk.change(index, lambda book: book.clear_beyond(index, source, kept))
+
     def repeat(self, index: int, area: Area, *, is_down: bool) -> Edited:
         """Ctrl+D, o Ctrl+J sin is_down."""
         return self._desk.change(
@@ -65,7 +73,7 @@ class ClipboardDesk:
 
 def copied_text(book: OpenWorkbook, index: int, area: Area) -> str:
     """
-    Lo que se ve en el área, sin las filas ocultas. De lo que queda después de la última celda
+    Lo que se ve en el área, sin las filas ni las columnas ocultas. De lo que queda después de la última celda
     con algo no va nada, como en Excel.
     """
     sheet = book.sheet(index)
@@ -82,7 +90,11 @@ def copied_text(book: OpenWorkbook, index: int, area: Area) -> str:
         ).text
         for row, column, cell in sheet.cells_in(area)
     }
-    columns = range(area.left, area.right + 1)
+    columns = [
+        column
+        for column in range(area.left, area.right + 1)
+        if not ((found := sheet.column_format(column)) and found.hidden)
+    ]
     return joined_text(
         [shown.get((row, column), "") for column in columns]
         for row in range(area.top, area.bottom + 1)

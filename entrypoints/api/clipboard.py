@@ -16,13 +16,14 @@ from entrypoints.api.workbook import read_area
 
 
 class PasteRequest(BaseModel):
-    """Lo copiado (source, en la hoja sheet) y dónde se pega (area). turns es trasponer."""
+    """Lo copiado (source, en la hoja sheet) y dónde se pega (area). turns es trasponer; is_brush, copiar formato."""
 
     sheet: int
     source: str
     area: str
     kind: PasteKind = PasteKind.ALL
     turns: bool = False
+    is_brush: bool = False
 
 
 class CutRequest(BaseModel):
@@ -39,6 +40,17 @@ class FillRequest(BaseModel):
     source: str
     area: str
     kind: FillKind = FillKind.NORMAL
+
+
+class BelowRequest(BaseModel):
+    source: str
+
+
+class ShrinkRequest(BaseModel):
+    """source es lo elegido y area, lo que queda; si es lo mismo, se borra todo."""
+
+    source: str
+    area: str
 
 
 class RepeatRequest(BaseModel):
@@ -62,7 +74,7 @@ def clipboard_router(desk: WorkbookDesk) -> APIRouter:
 
     @router.post("/api/workbook/sheets/{index}/paste")
     def paste(index: int, body: PasteRequest) -> dict:
-        copied = Paste(body.sheet, read_area(body.source), body.kind, body.turns)
+        copied = Paste(body.sheet, read_area(body.source), body.kind, body.turns, body.is_brush)
         return asdict(clipboard.paste(index, read_area(body.area), copied))
 
     @router.post("/api/workbook/sheets/{index}/cut")
@@ -74,6 +86,15 @@ def clipboard_router(desk: WorkbookDesk) -> APIRouter:
     def fill(index: int, body: FillRequest) -> dict:
         source, target = read_area(body.source), read_area(body.area)
         return asdict(clipboard.fill(index, source, target, body.kind))
+
+    @router.post("/api/workbook/sheets/{index}/fill-below")
+    def fill_below(index: int, body: BelowRequest) -> dict:
+        return asdict(clipboard.fill_below(index, read_area(body.source)))
+
+    @router.post("/api/workbook/sheets/{index}/shrink")
+    def shrink(index: int, body: ShrinkRequest) -> dict:
+        source, kept = read_area(body.source), read_area(body.area)
+        return asdict(clipboard.shrink(index, source, kept))
 
     @router.post("/api/workbook/sheets/{index}/repeat")
     def repeat(index: int, body: RepeatRequest) -> dict:

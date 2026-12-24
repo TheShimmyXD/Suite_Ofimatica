@@ -10,13 +10,15 @@ from app.annotations import Annotations
 from app.book_content import BookContent, independent
 from app.pasted_notes import copied_notes, with_notes
 from domain.formulas.areas import areas_in
+from domain.sheets.brushing import planned_brush
 from domain.sheets.cells import Cell, Sheet
 from domain.sheets.editing import EditError
-from domain.sheets.filling import FillKind, planned_fill, planned_repeat
-from domain.sheets.history import Change
+from domain.sheets.filling import FillKind, left_out, planned_fill, planned_repeat
+from domain.sheets.history import Change, Snapshot
 from domain.sheets.pasting import Copied, Extra, PasteKind, PastePlan, planned_paste
 from domain.sheets.references import Area
 from domain.sheets.row_height import border_pixels
+from domain.sheets.surroundings import reach_below
 from services.files.workbook_files import WorkbookFileError
 from services.ooxml.package import Package, PackageError
 from services.ooxml.sheet_tail import changed_extras
@@ -26,12 +28,16 @@ from services.ooxml.workbook_reader import FILTER_NAME, read_defined_names
 
 @dataclass(frozen=True, slots=True)
 class Paste:
-    """De dónde se copia (source, en la hoja sheet) y cómo se pega. turns es trasponer."""
+    """
+    De dónde se copia (source, en la hoja sheet) y cómo se pega. turns es trasponer; is_brush,
+    copiar formato: solo formatos, en todo lo elegido aunque no sea múltiplo de lo copiado.
+    """
 
     sheet: int
     source: Area
     kind: PasteKind = PasteKind.ALL
     turns: bool = False
+    is_brush: bool = False
 
 
 def paste_cells(
@@ -45,14 +51,14 @@ def paste_cells(
     content.check_has_cells(paste.sheet)
     sheet, source, kind = content.sheet(index), content.sheet(paste.sheet), paste.kind
     copied = Copied(source, paste.source, bool(filtered_areas(content, paste.sheet)))
-    plan = planned_paste(
-        copied,
-        sheet,
-        target,
-        kind,
-        turns=paste.turns,
-        is_filtered=bool(filtered_areas(content, index)),
-    )
+    is_filtered = bool(filtered_areas(content, index))
+    if paste.is_brush:
+        kind = PasteKind.FORMATS
+        plan = planned_brush(source, paste.source, sheet, target)
+    else:
+        plan = planned_paste(
+            copied, sheet, target, kind, turns=paste.turns, is_filtered=is_filtered
+        )
     carrying = Carrying(plan.landings, kind.extras)
     package = _carried(content, paste.sheet, index, carrying)
     if Extra.NOTES not in kind.extras:
@@ -69,9 +75,36 @@ def fill_cells(
     content.check_has_cells(index)
     sheet, styles = content.sheet(index), content.info.styles
     tables = {table.name: table.columns for _, table in content.tables()}
-    plan = planned_fill(sheet, source, target, styles, kind, tables)
+    is_filtered = bool(filtered_areas(content, index))
+    plan = planned_fill(sheet, source, target, styles, kind, tables, is_filtered=is_filtered)
     carrying = Carrying(plan.landings, kind.extras, is_fill=True)
     return _put(content, index, plan, kind.pasted, _carried(content, index, index, carrying))
+
+
+def fill_below(content: BookContent, index: int, source: Area) -> Change:
+    """Doble clic en el controlador: rellena hasta donde termina el bloque de alrededor."""
+    content.check_has_cells(index)
+    is_filtered = bool(filtered_areas(content, index))
+    target = reach_below(content.sheet(index), source, is_filtered=is_filtered)
+    if target is None:
+        return Change(index, Snapshot({}), Snapshot({}))
+    return fill_cells(content, index, source, target)
+
+
+def clear_beyond(content: BookContent, index: int, source: Area, kept: Area) -> Change:
+    """
+    Arrastrar el controlador hacia adentro: borra el contenido de lo elegido que queda fuera de
+    kept, y todo si es lo mismo. Los formatos quedan, y lo que esconde un filtro también.
+    """
+    content.check_has_cells(index)
+    sheet, is_filtered = content.sheet(index), bool(filtered_areas(content, index))
+    cells = {
+        (row, column): (None, None)
+        for row, column, cell in sheet.cells_in(left_out(source, kept))
+        if (cell.value is not None or cell.formula is not None)
+        and not (is_filtered and sheet.is_row_hidden(row))
+    }
+    return replace(content.change_cells(index, cells), area=kept)
 
 
 def repeat_first(content: BookContent, index: int, area: Area, *, is_down: bool) -> Change:

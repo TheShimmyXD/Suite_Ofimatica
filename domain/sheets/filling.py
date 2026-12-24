@@ -2,7 +2,7 @@
 Qué deja arrastrar el controlador de relleno, y Ctrl+D y Ctrl+J, como en Excel.
 
 Un relleno es pegar lo elegido una y otra vez y, encima, los valores de las series que siguen.
-Medido en tests/fixtures/excel_copying.json.
+Medido en tests/fixtures/excel_copying.json y, con ratón real, en excel_dragging.json.
 """
 
 from __future__ import annotations
@@ -21,17 +21,22 @@ from domain.sheets.references import Area
 from domain.sheets.series import Moment, Seed, continue_series, moment_of
 from domain.sheets.styles import CellStyle
 
+NO_SERIES = "Con un filtro puesto se repite lo elegido: no se puede seguir una serie."
 MERGED = "Para rellenar ahí, las combinadas deben tener el mismo tamaño."
 
 
 class FillKind(Enum):
-    """Lo que ofrece el menú del controlador. SERIES hace crecer también los números solos."""
+    """
+    Lo que ofrece el menú del controlador. SERIES hace crecer también los números solos. OPPOSITE
+    es arrastrar con Ctrl: copia, salvo un número solo, que crece.
+    """
 
     NORMAL = "normal"
     COPY = "copy"
     SERIES = "series"
     FORMATS = "formats"
     NO_FORMATS = "no_formats"
+    OPPOSITE = "opposite"
 
     @property
     def pasted(self) -> PasteKind:
@@ -58,12 +63,23 @@ def planned_fill(
     styles: Sequence[CellStyle],
     kind: FillKind = FillKind.NORMAL,
     tables: Mapping[str, Sequence[str]] | None = None,
+    *,
+    is_filtered: bool = False,
 ) -> PastePlan:
     """
     Lo que deja arrastrar lo elegido (source) hasta target, que lo incluye y crece hacia un solo
-    lado. tables son las columnas de cada tabla del libro. EditError si no se puede.
+    lado. tables son las columnas de cada tabla del libro. Con un filtro puesto (is_filtered) no
+    hay series: se repite la primera fila o columna, solo en lo que se ve. EditError si no se puede.
     """
     is_down, is_back = _direction(source, target)
+    if is_filtered:
+        if kind is FillKind.SERIES:
+            raise EditError(NO_SERIES)
+        return planned_repeat(
+            sheet, target, is_down=is_down, is_back=is_back, is_filtered=True, kind=kind.pasted
+        )
+    if kind is FillKind.OPPOSITE:
+        kind = _opposite(sheet, source, styles)
     pairs = _pairs(source, target, is_down, is_back)
     plan = _pasted(sheet, pairs, kind.pasted, target)
     plan.landings = list(_landings(source, target, is_down, is_back))
@@ -75,24 +91,53 @@ def planned_fill(
     return plan
 
 
-def planned_repeat(sheet: Sheet, area: Area, *, is_down: bool, is_filtered: bool) -> PastePlan:
+def left_out(source: Area, kept: Area) -> Area:
+    """
+    Lo que se borra al arrastrar el controlador hacia adentro hasta dejar kept; todo, si kept es lo
+    mismo que lo elegido (source). EditError si kept no es su comienzo.
+    """
+    is_start = source.contains(kept) and (kept.top, kept.left) == (source.top, source.left)
+    if not is_start or (kept.bottom < source.bottom and kept.right < source.right):
+        raise EditError("Se borra desde el final de lo elegido, por filas o por columnas.")
+    if kept == source:
+        return source
+    if kept.bottom < source.bottom:
+        return replace(source, top=kept.bottom + 1)
+    return replace(source, left=kept.right + 1)
+
+
+def planned_repeat(
+    sheet: Sheet,
+    area: Area,
+    *,
+    is_down: bool,
+    is_filtered: bool,
+    is_back: bool = False,
+    kind: PasteKind = PasteKind.ALL,
+) -> PastePlan:
     """
     Ctrl+D (is_down) y Ctrl+J: la primera fila o columna de lo elegido, en todas las demás; si solo
     hay una, le llega la de arriba o la de la izquierda. Con un filtro, solo las filas que se ven.
+    is_back repite la última, hacia arriba o hacia la izquierda.
     """
     rows = [(area.top, area.bottom)]
     if is_filtered:
         rows = list(_visible_rows(sheet, area))
         if not rows:
             raise EditError("Lo elegido está oculto por el filtro.")
-    first = replace(area, top=rows[0][0], bottom=rows[0][0])
-    first = first if is_down else replace(area, right=area.left)
+    row, column = (rows[-1][1], area.right) if is_back else (rows[0][0], area.left)
+    first = _with_lines(area, (row, row) if is_down else (column, column), is_down)
     is_line = _size(area, is_down) == 1
     source = _line_before(area, is_down) if is_line else grown_over_merged(sheet, first)
     pairs = []
     for top, bottom in rows:
-        if is_down:
+        if is_down and is_back:
+            pairs.append((source, replace(area, top=top, bottom=min(bottom, source.top - 1))))
+        elif is_down:
             pairs.append((source, replace(area, top=max(top, source.bottom + 1), bottom=bottom)))
+        elif is_back:
+            there = Area(top, area.left, bottom, source.left - 1)
+            pairs.append((replace(source, top=top, bottom=bottom), there))
         else:
             there = Area(top, source.right + 1, bottom, area.right)
             pairs.append((replace(source, top=top, bottom=bottom), there))
@@ -100,7 +145,17 @@ def planned_repeat(sheet: Sheet, area: Area, *, is_down: bool, is_filtered: bool
     pairs = [(source, there) for source, there in pairs if _size(there, is_down) > 0]
     if any(_size(target, is_down) % _size(source, is_down) for source, target in pairs):
         raise EditError(MERGED)
-    return _pasted(sheet, pairs, PasteKind.ALL, area)
+    return _pasted(sheet, pairs, kind, area)
+
+
+def _opposite(sheet: Sheet, source: Area, styles: Sequence[CellStyle]) -> FillKind:
+    """Qué hace arrastrar con Ctrl."""
+    is_one = (source.top, source.left) == (source.bottom, source.right)
+    cell = sheet.cell(source.top, source.left)
+    if not is_one or cell is None:
+        return FillKind.COPY
+    seed = Seed(cell.value, cell.formula is not None, _moment(styles[cell.style]))
+    return FillKind.SERIES if _is_number(seed) else FillKind.COPY
 
 
 def _direction(source: Area, target: Area) -> tuple[bool, bool]:

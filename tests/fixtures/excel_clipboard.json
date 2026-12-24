@@ -1,0 +1,625 @@
+{
+ "source": "Excel 2024, juez/portapapeles.py --guardar",
+ "start": {
+  "A1": 5,
+  "A2": "=A1*2",
+  "A3": "=A2+1",
+  "B1": 123456789,
+  "F2": "x",
+  "F3": "y",
+  "G2": "z",
+  "G3": "w"
+ },
+ "steps": {
+  "copiar y Enter": [
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^c"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "{ENTER}"
+   ]
+  ],
+  "copiar, Enter y Ctrl+V": [
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^c"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "{ENTER}"
+   ],
+   [
+    "select",
+    "D8"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "cortar y Enter": [
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^x"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "{ENTER}"
+   ]
+  ],
+  "copiar, Escape y Ctrl+V": [
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^c"
+   ],
+   [
+    "keys",
+    "{ESC}"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "copiar, escribir y Ctrl+V": [
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^c"
+   ],
+   [
+    "select",
+    "D1"
+   ],
+   [
+    "keys",
+    "7{ENTER}"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "copiar, cambiar lo copiado y Ctrl+V": [
+   [
+    "select",
+    "A1"
+   ],
+   [
+    "keys",
+    "^c"
+   ],
+   [
+    "keys",
+    "9{ENTER}"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "copiar, borrar otra y Ctrl+V": [
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^c"
+   ],
+   [
+    "select",
+    "F2"
+   ],
+   [
+    "keys",
+    "{DEL}"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "cortar, escribir y Ctrl+V": [
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^x"
+   ],
+   [
+    "select",
+    "D1"
+   ],
+   [
+    "keys",
+    "7{ENTER}"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "escribir, copiar, deshacer y Ctrl+V": [
+   [
+    "select",
+    "D1"
+   ],
+   [
+    "keys",
+    "7{ENTER}"
+   ],
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^c"
+   ],
+   [
+    "keys",
+    "^z"
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "copiar, insertar fila y Ctrl+V": [
+   [
+    "select",
+    "A2"
+   ],
+   [
+    "keys",
+    "^c"
+   ],
+   [
+    "insert",
+    1
+   ],
+   [
+    "select",
+    "D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "un texto sobre varias celdas": [
+   [
+    "clip",
+    "hola"
+   ],
+   [
+    "select",
+    "D2:D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "dos columnas sobre el doble": [
+   [
+    "clip",
+    "1\t2"
+   ],
+   [
+    "select",
+    "D2:E5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "dos filas sobre el doble": [
+   [
+    "clip",
+    "1\r\n2"
+   ],
+   [
+    "select",
+    "D2:D5"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "un texto sobre tres por dos": [
+   [
+    "clip",
+    "1\t2"
+   ],
+   [
+    "select",
+    "D2:F4"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "trozos vacíos sobre algo": [
+   [
+    "clip",
+    "\t5\r\n6\t"
+   ],
+   [
+    "select",
+    "F2"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "un texto en una combinada": [
+   [
+    "merge",
+    "D7:E8"
+   ],
+   [
+    "clip",
+    "hola"
+   ],
+   [
+    "select",
+    "D7"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ],
+  "dos columnas hasta una combinada": [
+   [
+    "merge",
+    "D7:E8"
+   ],
+   [
+    "clip",
+    "1\t2"
+   ],
+   [
+    "select",
+    "C7"
+   ],
+   [
+    "keys",
+    "^v"
+   ]
+  ]
+ },
+ "keyed": {
+  "copiar y Enter": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w",
+    "D5": "=D4*2"
+   },
+   "selection": "D5",
+   "mode": 0
+  },
+  "copiar, Enter y Ctrl+V": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w",
+    "D5": "=D4*2"
+   },
+   "selection": "D8",
+   "mode": 0
+  },
+  "cortar y Enter": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=D5+1",
+    "F3": "y",
+    "G3": "w",
+    "D5": "=A1*2"
+   },
+   "selection": "D5",
+   "mode": 0
+  },
+  "copiar, Escape y Ctrl+V": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D5",
+   "mode": 0
+  },
+  "copiar, escribir y Ctrl+V": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "D1": "7",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D5",
+   "mode": 0
+  },
+  "copiar, cambiar lo copiado y Ctrl+V": {
+   "cells": {
+    "A1": "9",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D5",
+   "mode": 0
+  },
+  "copiar, borrar otra y Ctrl+V": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D5",
+   "mode": 0
+  },
+  "cortar, escribir y Ctrl+V": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "D1": "7",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D5",
+   "mode": 0
+  },
+  "escribir, copiar, deshacer y Ctrl+V": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w",
+    "D5": "=D4*2"
+   },
+   "selection": "D5",
+   "mode": 1
+  },
+  "copiar, insertar fila y Ctrl+V": {
+   "cells": {
+    "A1": "=#REF!*2",
+    "B1": "=#REF!*2",
+    "C1": "=#REF!*2",
+    "D1": "=#REF!*2",
+    "E1": "=#REF!*2",
+    "F1": "=#REF!*2",
+    "G1": "=#REF!*2",
+    "H1": "=#REF!*2",
+    "A2": "5",
+    "B2": "123456789",
+    "A3": "=A2*2",
+    "F3": "x",
+    "G3": "z",
+    "A4": "=A3+1",
+    "F4": "y",
+    "G4": "w",
+    "D5": "=D4*2"
+   },
+   "selection": "D5",
+   "mode": 1
+  },
+  "un texto sobre varias celdas": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "D2": "hola",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D2",
+   "mode": 0
+  },
+  "dos columnas sobre el doble": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "D2": "1",
+    "E2": "2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D2:E2",
+   "mode": 0
+  },
+  "dos filas sobre el doble": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "D2": "1",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "D3": "2",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D2:D3",
+   "mode": 0
+  },
+  "un texto sobre tres por dos": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "D2": "1",
+    "E2": "2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D2:E2",
+   "mode": 0
+  },
+  "trozos vacíos sobre algo": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "G2": "5",
+    "A3": "=A2+1",
+    "F3": "6"
+   },
+   "selection": "F2:G3",
+   "mode": 0
+  },
+  "un texto en una combinada": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "D7:E8",
+   "mode": 0
+  },
+  "dos columnas hasta una combinada": {
+   "cells": {
+    "A1": "5",
+    "B1": "123456789",
+    "A2": "=A1*2",
+    "F2": "x",
+    "G2": "z",
+    "A3": "=A2+1",
+    "F3": "y",
+    "G3": "w"
+   },
+   "selection": "C7",
+   "mode": 0
+  }
+ },
+ "copied": {
+  "B1": "123456789\r\n",
+  "F2:J3": "x\r\ny\r\n",
+  "F2:G9": "x\r\ny\r\n",
+  "D2:G3": "\t\tx\r\n\t\ty\r\n",
+  "E1:H2": "\t\r\n\tx\r\n",
+  "A:A": "5\r\n10\r\n11\r\n",
+  "2:2": "10\t\t\t\t\tx\r\n",
+  "A1:XFD1048576": "5\t123456789\t\t\t\t\r\n10\t\t\t\t\tx\r\n11\t\t\t\t\ty\r\n"
+ }
+}

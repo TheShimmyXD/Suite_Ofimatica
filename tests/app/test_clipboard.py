@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -10,11 +12,13 @@ from app.clipboard import ClipboardDesk, copied_text, paste_text
 from app.desk import DeskError, WorkbookDesk
 from app.pasting import Paste
 from app.workbooks import OpenWorkbook, open_workbook
+from domain.sheets.cells import ColumnFormat, Formula
 from domain.sheets.editing import EditError
 from domain.sheets.filling import FillKind
 from domain.sheets.pasting import PasteKind
 from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area, column_letters
 from paths import FIXTURES_DIR
+from services.ooxml.blank_book import blank_book
 from tests.app.test_desk_editing import desk_for, entry, shown, write
 from tests.fixtures.excel_copying import BANK
 
@@ -204,3 +208,49 @@ def test_pasted_notes_are_asked_again(tmp_path) -> None:
 
 def test_an_edit_does_not_ask_the_notes_again(desk) -> None:
     assert not write(desk, "J2", "1").annotated
+
+
+KEYED = json.loads((FIXTURES_DIR.parent / "excel_clipboard.json").read_text("utf-8"))
+
+
+@pytest.fixture
+def typed() -> OpenWorkbook:
+    """Lo que juez/portapapeles.py escribió antes de cada caso."""
+    book = OpenWorkbook(blank_book(datetime(2026, 12, 24)), Path("nuevo.xlsx"))
+    contents = {}
+    for place, value in KEYED["start"].items():
+        spot = area(place)
+        is_formula = isinstance(value, str) and value.startswith("=")
+        contents[spot.top, spot.left] = Formula(value[1:]) if is_formula else value, None
+    book.change_cells(0, contents)
+    book.recalculate()
+    return book
+
+
+@pytest.mark.parametrize("copied", [name for name in KEYED["copied"] if name != "A1:XFD1048576"])
+def test_what_is_copied_ends_where_excel_ends_it(typed, copied: str) -> None:
+    # La columna G estaba oculta.
+    typed.sheet(0).column_formats.append(ColumnFormat(7, 7, hidden=True))
+    letters, _, last = copied.partition(":")
+    whole = {"A:A": Area(1, 1, MAX_ROW, 1), "2:2": Area(2, 1, 2, MAX_COLUMN)}
+    chosen = whole.get(copied) or area(copied)
+    assert copied_text(typed, 0, chosen) == KEYED["copied"][copied]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [name for name, steps in KEYED["steps"].items() if steps[0][0] == "clip"],
+)
+def test_a_text_is_pasted_once_as_in_excel(typed, name: str) -> None:
+    (_, text), (_, chosen), _ = KEYED["steps"][name]
+    wanted = KEYED["keyed"][name]
+    change = paste_text(typed, 0, area(chosen), text)
+    found = {
+        f"{column_letters(column)}{row}": f"={cell.formula.text}"
+        if cell.formula
+        else f"{cell.value}"
+        for row, column, cell in typed.sheet(0).cells_in(area("A1:H12"))
+        if cell.value is not None or cell.formula
+    }
+    assert {key: text.removesuffix(".0") for key, text in found.items()} == wanted["cells"]
+    assert str(change.area) == wanted["selection"]

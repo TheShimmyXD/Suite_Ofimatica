@@ -31,6 +31,7 @@ RX_REPEAT = re.compile(r"(\S+) (abajo|derecha)")
 # En qué se aparta la suite a sabiendas; cada una está en LIMITES.
 DIFFERENT = {
     "A1:A5 filtra >25 ;; B1:B5 derecha": "con filas ocultas en medio, Excel no hace nada",
+    "A1:A5 filtra >25 ;; J1 = 5 ;; J1 rellena J1:J5": "con ratón Excel no llena lo oculto; por COM, sí",
     "C8 rellena C8:D8": "los totales de una tabla no se editan",
     "D8 derecha": "los totales de una tabla no se editan",
 }

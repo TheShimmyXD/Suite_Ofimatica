@@ -12,7 +12,15 @@ from app.book_content import BookContent, has_same_content, has_same_value, row_
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
 from app.conditional import Met, RuleBook
-from app.pasting import Paste, fill_cells, filtered_areas, paste_cells, repeat_first
+from app.pasting import (
+    Paste,
+    clear_beyond,
+    fill_below,
+    fill_cells,
+    filtered_areas,
+    paste_cells,
+    repeat_first,
+)
 from domain.sheets.cells import Cell, Formula, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
@@ -143,6 +151,14 @@ class OpenWorkbook:
     ) -> Change:
         """Rellena desde lo elegido (source) hasta target. EditError si no se puede."""
         return fill_cells(self._content, index, source, target, kind)
+
+    def fill_below(self, index: int, source: Area) -> Change:
+        """Rellena lo elegido hacia abajo, hasta donde termina el bloque de alrededor."""
+        return fill_below(self._content, index, source)
+
+    def clear_beyond(self, index: int, source: Area, kept: Area) -> Change:
+        """Borra lo elegido (source) que queda fuera de kept; todo, si es lo mismo."""
+        return clear_beyond(self._content, index, source, kept)
 
     def repeat_first(self, index: int, area: Area, *, is_down: bool) -> Change:
         """Copia la primera fila (is_down) o columna de un rango en las demás."""
