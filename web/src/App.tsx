@@ -123,7 +123,7 @@ export default function App() {
         onRedo={() => void editing.redo()}
         onToggleTheme={toggleTheme}
       />
-      {sheet && <FormatRibbon formatting={formatting} />}
+      {sheet && <FormatRibbon formatting={formatting} clipboard={clipboard} />}
       {sheet && <FormulaBar editing={editing} />}
       <RecoveryNotice
         lost={files.lost}

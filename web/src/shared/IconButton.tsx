@@ -8,9 +8,11 @@ interface Props {
   pressed?: boolean;
   disabled: boolean;
   press: () => void;
+  /** El doble clic. Antes llegan sus dos clics. */
+  pressTwice?: () => void;
 }
 
-export function IconButton({ icon, name, pressed, disabled, press }: Props) {
+export function IconButton({ icon, name, pressed, disabled, press, pressTwice }: Props) {
   return (
     <button
       className="tool"
@@ -19,6 +21,7 @@ export function IconButton({ icon, name, pressed, disabled, press }: Props) {
       aria-label={name}
       aria-pressed={pressed}
       onClick={press}
+      onDoubleClick={pressTwice}
     >
       <Icon name={icon} />
     </button>

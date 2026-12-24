@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { workbookApi } from "../../api/client";
-import type { ApiSession, Area, BookView, Edited, PasteKind } from "../../api/types";
+import type { ApiSession, Area, BookView, Edited, FillKind, PasteKind } from "../../api/types";
 import { fullRange } from "../workbook/selection";
 import type { CellEditing } from "../workbook/useCellEditing";
 import type { Keystroke } from "../workbook/keys";
@@ -18,6 +18,23 @@ export interface Copied {
   book: BookView | null;
 }
 
+/** De dónde sale el formato que se está copiando. stays: hasta oprimir Escape. */
+interface Brush {
+  sheet: number;
+  area: Area;
+  book: BookView | null;
+  stays: boolean;
+}
+
+/** El último relleno, mientras nada más cambie: se puede hacer de otro modo. */
+export interface Filled {
+  sheet: number;
+  source: Area;
+  target: Area;
+  kind: FillKind;
+  revision: number;
+}
+
 const NOT_COPIED = "El portapapeles del sistema no recibió lo copiado. Vuelve a intentarlo.";
 const NOT_READ = "Lo que hay en el portapapeles viene de otro programa: pégalo con Ctrl+V.";
 
@@ -33,6 +50,11 @@ export function useClipboard(
   const index = sheet?.index ?? -1;
   const [last, setLast] = useState<Copied | null>(null);
   const copied = last !== null && last.book === book ? last : null;
+  const [lastBrush, setBrush] = useState<Brush | null>(null);
+  const brush = lastBrush !== null && lastBrush.book === book ? lastBrush : null;
+  const [lastFill, setFilled] = useState<Filled | null>(null);
+  const { revision } = workbook;
+  const filled = lastFill?.revision === revision && lastFill.sheet === index ? lastFill : null;
 
   const fail = (reason: string) => command(() => Promise.reject(new Error(reason)));
 
@@ -73,7 +95,7 @@ export function useClipboard(
   const askPaste = async () => {
     // WebKitGTK lo deja con lo que copió esta ventana, y llega como un Ctrl+V. WebView2 solo deja
     // leer el texto, y con permiso.
-    if (document.execCommand("paste")) {
+    if (document.activeElement instanceof HTMLTextAreaElement && document.execCommand("paste")) {
       return;
     }
     const text = await navigator.clipboard.readText().catch(() => null);
@@ -81,13 +103,43 @@ export function useClipboard(
     await (text === null ? fail(NOT_READ) : receive(text));
   };
 
+  /** Oprimir el botón otra vez lo suelta. */
+  const startBrush = (stays: boolean) =>
+    setBrush(brush !== null && !stays ? null : { sheet: index, area: range, book, stays });
+
+  /** Pone el formato copiado en lo que se acaba de elegir. */
+  const applyBrush = () => {
+    if (brush === null) {
+      return;
+    }
+    if (!brush.stays) {
+      setBrush(null);
+    }
+    void restructure((api) => workbookApi.paste(api, index, range, brush, "formats", false));
+  };
+
+  const fill = async (source: Area, target: Area, kind: FillKind, revision: number) => {
+    const order = (api: ApiSession) => workbookApi.fill(api, index, source, target, kind);
+    if (await restructure(order)) {
+      setFilled({ sheet: index, source, target, kind, revision });
+    }
+  };
+
+  /** Deshace el último relleno y lo hace de otro modo. */
+  const refill = async ({ source, target }: Filled, kind: FillKind) => {
+    if (await editing.undo()) {
+      await fill(source, target, kind, revision + 2);
+    }
+  };
+
   const repeat = (isDown: boolean) =>
     restructure((api) => workbookApi.repeat(api, index, range, isDown));
 
   /** Devuelve si la tecla era de aquí. Ctrl+V no: llega como un pegado del sistema. */
   const press = ({ key, ctrlKey, shiftKey, altKey, metaKey }: Keystroke): boolean => {
-    if (key === "Escape" && copied !== null) {
+    if (key === "Escape" && (copied !== null || brush !== null)) {
       setLast(null);
+      setBrush(null);
       return true;
     }
     if (!ctrlKey || shiftKey || altKey || metaKey) {
@@ -110,7 +162,13 @@ export function useClipboard(
   return {
     copied,
     /** Lo copiado, si es de la hoja a la vista: lleva un borde punteado. */
-    marked: copied?.sheet === index ? copied.area : null,
+    marked: (brush ?? copied)?.sheet === index ? ((brush ?? copied)?.area ?? null) : null,
+    brush,
+    startBrush,
+    applyBrush,
+    filled,
+    fill: (source: Area, target: Area) => void fill(source, target, "normal", revision + 1),
+    refill: (kind: FillKind) => filled !== null && void refill(filled, kind),
     copy: () => void copy(false),
     cut: () => void copy(true),
     askPaste: () => void askPaste(),

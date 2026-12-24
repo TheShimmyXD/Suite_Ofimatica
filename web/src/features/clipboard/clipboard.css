@@ -1,0 +1,25 @@
+.grid.brushing {
+  cursor: copy;
+}
+
+.grid.over-handle {
+  cursor: crosshair;
+}
+
+.fill-options {
+  position: absolute;
+  z-index: 5;
+  margin: 5px 0 0 5px;
+}
+
+.fill-options .tool {
+  height: 24px;
+  padding: 0 3px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.fill-options [aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}

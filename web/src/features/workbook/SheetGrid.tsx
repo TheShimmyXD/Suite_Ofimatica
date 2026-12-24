@@ -17,12 +17,15 @@ import { LinkTip, NoteCard, NoteEditor } from "../annotations/NoteCard";
 import { linkAt, noteAt, notesIn, pinnedDrawings } from "../annotations/notes";
 import type { SheetNotes } from "../annotations/useAnnotations";
 import { useNoteLayer } from "../annotations/useNoteLayer";
+import "../clipboard/clipboard.css";
 import { clipboardOptions } from "../clipboard/clipboardMenu";
+import { FillOptions } from "../clipboard/FillOptions";
+import { handleAt, isOver, stretchedTo } from "../clipboard/filling";
 import type { Clipboard } from "../clipboard/useClipboard";
 import type { CellStore } from "./cellStore";
 import { HEAD_HEIGHT, HEAD_WIDTH, hitAt, scrollAfterZoom, scrollToShow, type Hit } from "./panes";
 import type { PictureStore } from "./pictureStore";
-import { areaAt, linesAt, overlaps, type Cell, type Ground } from "./selection";
+import { areaAt, linesAt, overlaps, same, type Cell, type Ground } from "./selection";
 import type { CellEditing } from "./useCellEditing";
 import { useSheetPainter } from "./useSheetPainter";
 import { scaledDrawings, scaledStyles, steppedZoom } from "./zoom";
@@ -62,6 +65,17 @@ function lineLabel(verb: string, { count, by_columns }: Lines): string {
   return count === 1 ? `${verb} ${name}` : `${verb} ${count} ${name}s`;
 }
 
+const endOf = (axis: Ground["rows"], index: number) => axis.start(index) + axis.size(index);
+
+/** La esquina de lo que se rellena que más se aleja de lo elegido: es la que hay que ver. */
+const farthest = (area: Area, from: Area): Cell => ({
+  row: area.top < from.top ? area.top : area.bottom,
+  column: area.left < from.left ? area.left : area.right,
+});
+
+const classOf = (states: Record<string, unknown>): string =>
+  ["grid", ...Object.keys(states).filter((name) => states[name])].join(" ");
+
 /** La hoja: un área que se desplaza, un canvas que pinta lo que se ve y, encima, el editor. */
 export function SheetGrid(props: Props) {
   const { layout, ground, zoom, styles, store, pictures, theme, editing, notes } = props;
@@ -73,6 +87,10 @@ export function SheetGrid(props: Props) {
   // Hasta dónde va el arrastre; null si el botón no está oprimido.
   const drag = useRef<Hit | null>(null);
   const [menu, setMenu] = useState<MenuSpot | null>(null);
+  // Lo que se rellena al arrastrar el controlador; area es null si aún no sale de lo elegido.
+  const pull = useRef<{ source: Area; area: Area | null } | null>(null);
+  const [pulled, setPulled] = useState<Area | null>(null);
+  const [isOverHandle, setOverHandle] = useState(false);
   // Lo que se pinta va ya multiplicado por el zoom.
   const scale = zoom / 100;
   const rows = useMemo(() => ground.rows.scaled(scale), [ground.rows, scale]);
@@ -84,6 +102,10 @@ export function SheetGrid(props: Props) {
   const looks = useMemo(() => scaledStyles(styles, scale), [styles, scale]);
   const { draft, written, aimed, range, referred, active, selection } = editing;
 
+  const { filled } = clipboard;
+  // Con filas o columnas enteras, o mientras se escribe, no hay controlador.
+  const hasHandle = draft === null && !selection.whole && clipboard.brush === null;
+
   useSheetPainter(
     { box, paper, marks, editor },
     {
@@ -91,7 +113,7 @@ export function SheetGrid(props: Props) {
       ...{ store, pictures, noted: notes.notes, theme, scale },
     },
     {
-      ...{ range, referred, copied: clipboard.marked },
+      ...{ range, referred, copied: clipboard.marked, pulled, hasHandle },
       ...{ active: areaAt(layout.merged, active), text: written },
     },
   );
@@ -99,7 +121,7 @@ export function SheetGrid(props: Props) {
   // Lo elegido o lo señalado, siempre a la vista. Con filas o columnas enteras no se mueve.
   const { corner, whole } = aimed ?? selection;
   const isOpen = written !== null && aimed === null;
-  const target = isOpen ? active : corner;
+  const target = pulled ? farthest(pulled, range) : isOpen ? active : corner;
   const [row, column] = [target.row, target.column];
   const reveal = useEffectEvent(() => {
     const scroller = box.current;
@@ -185,13 +207,29 @@ export function SheetGrid(props: Props) {
     return hitAt({ rows, columns, layout, scrollTop, scrollLeft, width, height }, x, y);
   };
 
+  /** Si el puntero está sobre el controlador de relleno. */
+  const isHandle = (event: MouseEvent<HTMLDivElement>): boolean => {
+    const view = hasHandle ? viewNow() : null;
+    const from = event.currentTarget.getBoundingClientRect();
+    const point = { x: event.clientX - from.left, y: event.clientY - from.top };
+    return view !== null && isOver(handleAt(view, range), point);
+  };
+
   const press = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button === 0 && isHandle(event)) {
+      layer.leave();
+      layer.hide();
+      pull.current = { source: range, area: null };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      return;
+    }
     const hit = event.button === 0 ? hitOf(event, true) : null;
     // El clic en la hoja no quita el teclado: la nota que se escribe se termina aquí.
     layer.leave();
     layer.hide();
     if (hit !== null) {
-      const cell = event.ctrlKey && draft === null ? cellOf(hit) : null;
+      const isLink = event.ctrlKey && draft === null && clipboard.brush === null;
+      const cell = isLink ? cellOf(hit) : null;
       const spot = cell && { row: cell.top, column: cell.left };
       const link = spot && linkAt(notes.links, spot);
       if (link) {
@@ -205,8 +243,17 @@ export function SheetGrid(props: Props) {
   };
 
   const dragTo = (event: PointerEvent<HTMLDivElement>) => {
+    if (pull.current !== null) {
+      const { source } = pull.current;
+      const hit = hitOf(event, false);
+      const area = hit && stretchedTo(source, { row: hit.row ?? 1, column: hit.column ?? 1 });
+      pull.current = { source, area };
+      setPulled((now) => (now && area && same(now, area) ? now : area));
+      return;
+    }
     const start = drag.current;
     if (start === null) {
+      setOverHandle(isHandle(event));
       // Con una fórmula a medias o un menú abierto, la caja estorbaría.
       layer.hover(draft === null && menu === null ? cellOf(hitOf(event, true)) : null);
     }
@@ -226,7 +273,18 @@ export function SheetGrid(props: Props) {
   };
 
   const release = () => {
+    if (drag.current !== null) {
+      clipboard.applyBrush();
+    }
+    if (pull.current?.area) {
+      clipboard.fill(pull.current.source, pull.current.area);
+    }
+    letGo();
+  };
+  const letGo = () => {
     drag.current = null;
+    pull.current = null;
+    setPulled(null);
   };
 
   /** Clic derecho: qué hacer con las filas o columnas de un encabezado, o con una celda. */
@@ -317,7 +375,11 @@ export function SheetGrid(props: Props) {
   return (
     <div className="sheet">
       <div
-        className={shown?.link ? "grid over-link" : "grid"}
+        className={classOf({
+          "over-link": shown?.link,
+          brushing: clipboard.brush,
+          "over-handle": isOverHandle || pulled,
+        })}
         ref={box}
         data-testid="grid"
         onScroll={({ currentTarget: { scrollTop: top, scrollLeft: left } }) => {
@@ -329,15 +391,25 @@ export function SheetGrid(props: Props) {
         onPointerDown={press}
         onPointerMove={dragTo}
         onPointerUp={release}
-        onPointerCancel={release}
+        onPointerCancel={letGo}
         onPointerLeave={layer.hide}
         onContextMenu={openMenu}
-        onDoubleClick={() => draft === null && void editing.begin("cell")}
+        onDoubleClick={(event) => draft === null && !isHandle(event) && void editing.begin("cell")}
         // El editor no pierde el teclado al hacer clic en la hoja.
         onMouseDown={(event) => event.preventDefault()}
       >
         <div style={{ width: HEAD_WIDTH + columns.total, height: HEAD_HEIGHT + rows.total }}>
           <canvas ref={paper} />
+          {filled && (
+            <FillOptions
+              filled={filled}
+              place={{
+                left: HEAD_WIDTH + endOf(columns, filled.target.right),
+                top: HEAD_HEIGHT + endOf(rows, filled.target.bottom),
+              }}
+              onChoose={clipboard.refill}
+            />
+          )}
         </div>
       </div>
       <canvas className="marks" ref={marks} />

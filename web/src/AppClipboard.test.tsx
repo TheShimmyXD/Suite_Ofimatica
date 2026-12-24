@@ -2,7 +2,7 @@ import { act, createEvent, fireEvent, render, screen } from "@testing-library/re
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { workbookApi } from "./api/client";
-import type { Area, BookView, Edited, SheetLayout } from "./api/types";
+import type { Area, BookView, Edited, SheetLayout, StyleView } from "./api/types";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), message: vi.fn() }));
 vi.mock("@tauri-apps/api/window", () => ({
@@ -39,6 +39,29 @@ const LAYOUT: SheetLayout = {
   drawings: [],
   rules_note: null,
 };
+const STYLE: StyleView = {
+  family: "Calibri",
+  size: 14.67,
+  line: 20,
+  bold: false,
+  italic: false,
+  strike: false,
+  underline: null,
+  color: null,
+  fill: null,
+  gradient: null,
+  left: null,
+  right: null,
+  top: null,
+  bottom: null,
+  horizontal: null,
+  vertical: null,
+  wrap: false,
+  shrink: false,
+  indent: 0,
+  points: 11,
+  number_format: "General",
+};
 const cell = (row: number, column: number): Area => ({
   top: row,
   left: column,
@@ -49,7 +72,7 @@ const edited = (area: Area, book: BookView | null = null, sheet = 0): Edited => 
   sheets: [sheet],
   sheet,
   area,
-  styles: 0,
+  styles: 1,
   resized: false,
   state: STATE,
   book,
@@ -103,7 +126,7 @@ const pick = async (name: string) => {
   await settle();
 };
 /** Con qué se llamó, sin la sesión. */
-const sent = (name: "paste" | "cut" | "pasteText" | "repeat" | "copiedText") =>
+const sent = (name: "paste" | "cut" | "pasteText" | "repeat" | "copiedText" | "fill") =>
   vi.mocked(workbookApi[name]).mock.calls.map((call) => call.slice(1));
 const copiedFrom = (area: Area) => expect.objectContaining({ sheet: 0, area }) as unknown;
 
@@ -116,6 +139,7 @@ async function openBook() {
 beforeEach(() => {
   vi.restoreAllMocks();
   [system, isBlocked] = ["", false];
+  clipboard.readText.mockReset().mockImplementation(() => Promise.resolve(system));
   vi.stubGlobal("ClipboardItem", Item);
   Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
   Object.defineProperty(document, "execCommand", { value: vi.fn(() => false), writable: true });
@@ -123,7 +147,7 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
   const book = bookOf("Precios", "Avance");
   vi.spyOn(workbookApi, "current").mockResolvedValue({ book, requested: null });
-  vi.spyOn(workbookApi, "styles").mockResolvedValue([]);
+  vi.spyOn(workbookApi, "styles").mockResolvedValue([STYLE]);
   vi.spyOn(workbookApi, "formatChoices").mockResolvedValue({ numbers: [], colors: [] });
   vi.spyOn(workbookApi, "layout").mockResolvedValue(LAYOUT);
   vi.spyOn(workbookApi, "cells").mockResolvedValue([]);
@@ -134,6 +158,8 @@ beforeEach(() => {
   vi.spyOn(workbookApi, "paste").mockResolvedValue(edited({ ...cell(4, 3), bottom: 5 }));
   vi.spyOn(workbookApi, "pasteText").mockResolvedValue(edited(cell(4, 3)));
   vi.spyOn(workbookApi, "repeat").mockResolvedValue(edited(cell(2, 2)));
+  vi.spyOn(workbookApi, "fill").mockResolvedValue(edited({ ...cell(2, 2), bottom: 5 }));
+  vi.spyOn(workbookApi, "undo").mockResolvedValue(edited({ ...cell(2, 2), bottom: 5 }));
   vi.spyOn(workbookApi, "cut").mockResolvedValue(
     edited(cell(4, 3), bookOf("Precios", "Avance"), 0),
   );
@@ -312,6 +338,150 @@ describe("lo copiado y los cambios del libro", () => {
     await press("z");
     await paste();
     expect(sent("paste")).toHaveLength(1);
+  });
+});
+
+const button = (name: RegExp | string) => screen.getByRole("button", { name });
+
+describe("los botones de la cinta", () => {
+  it("copian, cortan y pegan como las teclas", async () => {
+    await openBook();
+    click(2, 2);
+    expect(button("Pegado especial")).toBeDisabled();
+    fireEvent.click(button(/^Copiar \(/));
+    await settle();
+    expect(system).toBe("5\r\n");
+    click(4, 3);
+    fireEvent.click(button("Pegado especial"));
+    fireEvent.click(button("Pegar valores"));
+    await settle();
+    expect(sent("paste")).toEqual([[0, cell(4, 3), copiedFrom(cell(2, 2)), "values", false]]);
+    fireEvent.click(button(/^Cortar/));
+    await settle();
+    fireEvent.click(button("Pegar"));
+    await settle();
+    expect(sent("cut")).toHaveLength(1);
+  });
+
+  it("se apagan mientras se escribe", async () => {
+    await openBook();
+    fireEvent.change(editor(), { target: { value: "ab" } });
+    for (const name of ["Pegar", /^Copiar \(/, /^Cortar/, /^Copiar formato/]) {
+      expect(button(name)).toBeDisabled();
+    }
+  });
+});
+
+describe("copiar formato", () => {
+  const brush = () => button(/^Copiar formato/);
+
+  it("con un clic, sirve una sola vez", async () => {
+    await openBook();
+    click(2, 2);
+    fireEvent.click(brush());
+    expect(brush()).toHaveAttribute("aria-pressed", "true");
+    click(4, 3);
+    await settle();
+    expect(brush()).toHaveAttribute("aria-pressed", "false");
+    click(5, 3);
+    await settle();
+    expect(sent("paste")).toEqual([[0, cell(4, 3), copiedFrom(cell(2, 2)), "formats", false]]);
+  });
+
+  it("con doble clic, hasta Escape", async () => {
+    await openBook();
+    fireEvent.click(brush());
+    fireEvent.click(brush());
+    fireEvent.doubleClick(brush());
+    click(4, 3);
+    await settle();
+    click(5, 3);
+    await settle();
+    await press("Escape", false);
+    click(6, 3);
+    await settle();
+    expect(sent("paste")).toHaveLength(2);
+  });
+
+  it("oprimirlo otra vez lo suelta", async () => {
+    await openBook();
+    fireEvent.click(brush());
+    fireEvent.click(brush());
+    click(4, 3);
+    await settle();
+    expect(sent("paste")).toEqual([]);
+  });
+
+  it("va a todo lo que se arrastra", async () => {
+    await openBook();
+    fireEvent.click(brush());
+    fireEvent.pointerDown(grid(), { button: 0, ...at(4, 3) });
+    fireEvent.pointerMove(grid(), at(6, 4));
+    fireEvent.pointerUp(grid());
+    await settle();
+    const area = { top: 4, left: 3, bottom: 6, right: 4 };
+    expect(sent("paste")).toEqual([[0, area, copiedFrom(cell(1, 1)), "formats", false]]);
+  });
+});
+
+describe("el controlador de relleno", () => {
+  /** La esquina de B2. */
+  const corner = { clientX: 48 + 2 * 64 - 1, clientY: 22 + 2 * 20 - 1 };
+  const pull = async (row: number, column: number) => {
+    fireEvent.pointerDown(grid(), { button: 0, ...corner });
+    fireEvent.pointerMove(grid(), at(row, column));
+    fireEvent.pointerUp(grid());
+    await settle();
+  };
+  const options = () => screen.queryByRole("button", { name: "Opciones de autorrelleno" });
+
+  it("rellena hasta donde se suelta, sin cambiar antes lo elegido", async () => {
+    await openBook();
+    click(2, 2);
+    fireEvent.pointerMove(grid(), corner);
+    expect(grid()).toHaveClass("over-handle");
+    fireEvent.pointerDown(grid(), { button: 0, ...corner });
+    fireEvent.pointerMove(grid(), at(5, 2));
+    expect([cellName(), sent("fill")]).toEqual(["B2", []]);
+    fireEvent.pointerUp(grid());
+    await settle();
+    expect(sent("fill")).toEqual([[0, cell(2, 2), { ...cell(2, 2), bottom: 5 }, "normal"]]);
+  });
+
+  it("soltarlo en su sitio no hace nada, ni abrir el editor con doble clic", async () => {
+    await openBook();
+    vi.mocked(workbookApi.entry).mockResolvedValue({ text: "abc", style: 0, note: null });
+    click(2, 2);
+    await pull(2, 2);
+    fireEvent.doubleClick(grid(), corner);
+    await settle();
+    expect([sent("fill"), editor().value]).toEqual([[], ""]);
+    fireEvent.doubleClick(grid(), at(2, 2));
+    await settle();
+    expect(editor().value).toBe("abc");
+  });
+
+  it("las opciones lo deshacen y lo hacen de otro modo", async () => {
+    await openBook();
+    click(2, 2);
+    await pull(5, 2);
+    fireEvent.click(options()!);
+    fireEvent.click(button("Serie de relleno"));
+    await settle();
+    expect(workbookApi.undo).toHaveBeenCalledTimes(1);
+    const area = { ...cell(2, 2), bottom: 5 };
+    expect(sent("fill")[1]).toEqual([0, cell(2, 2), area, "series"]);
+    fireEvent.click(options()!);
+    expect(button("Serie de relleno")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("las opciones se van con el siguiente cambio", async () => {
+    await openBook();
+    click(2, 2);
+    await pull(5, 2);
+    expect(options()).not.toBeNull();
+    await press("d");
+    expect(options()).toBeNull();
   });
 });
 

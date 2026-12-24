@@ -10,6 +10,7 @@ import type {
   CurrentBook,
   Edited,
   EditState,
+  FillKind,
   FormatChange,
   FormatChoices,
   FormulaHelps,
@@ -189,6 +190,13 @@ export const workbookApi = {
   /** Escribe un texto de otro programa. */
   pasteText: (session: ApiSession, sheet: number, target: Area, text: string) =>
     request<Edited>(session, `/sheets/${sheet}/paste-text`, { area: rangeName(target), text }),
+  /** Lo que deja arrastrar el controlador de source hasta target, que lo contiene. */
+  fill: (session: ApiSession, sheet: number, source: Area, target: Area, kind: FillKind) =>
+    request<Edited>(session, `/sheets/${sheet}/fill`, {
+      source: rangeName(source),
+      area: rangeName(target),
+      kind,
+    }),
   /** Ctrl+D (isDown) o Ctrl+J. */
   repeat: (session: ApiSession, sheet: number, area: Area, isDown: boolean) =>
     request<Edited>(session, `/sheets/${sheet}/repeat`, {

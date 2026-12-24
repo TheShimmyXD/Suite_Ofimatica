@@ -53,6 +53,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   ningún archivo hasta guardarlo, y la primera vez pregunta dónde.
 - Copiar, cortar y pegar con Ctrl+C, Ctrl+X y Ctrl+V o con clic derecho: las fórmulas quedan como en
   Excel, y se pueden pegar solo valores, fórmulas o formato, o traspuesto. Ctrl+D y Ctrl+J rellenan.
+- Botones de pegar, cortar, copiar y copiar formato en la cinta. Copiar formato sirve una vez con un
+  clic y varias con doble clic.
+- Arrastrar la esquina de lo elegido rellena celdas y series, y un botón deja cambiar cómo se rellenó.
 - Pegar texto de otros programas, que se lee como si se escribiera, y copiar hacia ellos.
 
 ### Cambiado

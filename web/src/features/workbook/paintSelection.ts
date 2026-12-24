@@ -1,5 +1,6 @@
 // Lo elegido, en un canvas aparte: moverlo no obliga a pintar la hoja otra vez.
 import type { Area } from "../../api/types";
+import { HANDLE_SIZE, type Point } from "../clipboard/filling";
 import { clipped, fitCanvas } from "./paintSheet";
 import { boxOf, HEAD_HEIGHT, HEAD_WIDTH, type Pane, type View } from "./panes";
 import { same } from "./selection";
@@ -11,14 +12,20 @@ const PAPER = "#ffffff";
 const EDGE_WIDTH = 2;
 const DASHES = [5, 3];
 
-/** dashed son las áreas con el borde punteado: la que señala una fórmula y la copiada. */
+interface Marks {
+  range: Area;
+  active: Area;
+  /** Las áreas con el borde punteado: la que señala una fórmula, la copiada y la que se rellena. */
+  dashed: (Area | null)[];
+  /** El centro del controlador de relleno. */
+  handle: Point | null;
+}
+
 export function paintSelection(
   canvas: HTMLCanvasElement,
   view: View,
   panes: Pane[],
-  range: Area,
-  active: Area,
-  dashed: (Area | null)[],
+  { range, active, dashed, handle }: Marks,
 ): void {
   const pen = canvas.getContext("2d");
   if (pen === null) {
@@ -56,6 +63,14 @@ export function paintSelection(
         }
       }
     });
+  }
+  if (handle !== null) {
+    // Con un filo blanco, como en Excel: así se distingue del borde.
+    const half = HANDLE_SIZE / 2;
+    pen.fillStyle = PAPER;
+    pen.fillRect(handle.x - half - 1, handle.y - half - 1, HANDLE_SIZE + 2, HANDLE_SIZE + 2);
+    pen.fillStyle = EDGE;
+    pen.fillRect(handle.x - half, handle.y - half, HANDLE_SIZE, HANDLE_SIZE);
   }
   paintHeads(pen, view, panes, range);
 }
