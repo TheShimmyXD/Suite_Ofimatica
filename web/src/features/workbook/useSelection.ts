@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { axesOf } from "./axis";
 import {
   activeCell,
@@ -23,6 +23,12 @@ export function useSelection(workbook: Workbook, aimed: Selection | null) {
   const { sheet, keyOf, readEdge } = workbook;
   // Por la clave de la hoja: sigue siendo de ella aunque cambie de posición.
   const [marks, setMarks] = useState<Record<string, Selection>>({});
+
+  // Quien espera una respuesta conserva lo elegido al preguntar; aquí está lo de ahora.
+  const latest = useRef(marks);
+  useEffect(() => {
+    latest.current = marks;
+  }, [marks]);
 
   const index = sheet?.index ?? -1;
   const layout = sheet?.layout;
@@ -69,6 +75,8 @@ export function useSelection(workbook: Workbook, aimed: Selection | null) {
     ground,
     selection,
     markOf: (on: number) => marks[keyOf(on)] ?? START,
+    /** Lo elegido en este momento, aunque haya cambiado desde que se pintó. */
+    markNow: (on: number) => latest.current[keyOf(on)] ?? START,
     select,
     /** Lo mismo, elegido otra vez: así el teclado vuelve a la hoja. */
     focusSheet: () => mark(index, (old) => ({ ...old })),

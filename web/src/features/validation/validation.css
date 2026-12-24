@@ -1,0 +1,154 @@
+.alert-veil {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0003;
+}
+
+.alert-box {
+  box-sizing: border-box;
+  min-width: 320px;
+  max-width: 480px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-accent);
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 10px 32px #0005;
+}
+
+.alert-box.stop {
+  border-top-color: var(--color-error);
+}
+
+.alert-box.warning {
+  border-top-color: #d98c00;
+}
+
+.alert-box h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.alert-box p {
+  max-height: 50vh;
+  margin: 0;
+  overflow-y: auto;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.alert-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.alert-buttons button {
+  min-width: 88px;
+  padding: 5px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.alert-buttons button:hover {
+  background: var(--color-hover);
+}
+
+.alert-buttons button:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.cell-arrow,
+.cell-list,
+.cell-prompt {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.cell-arrow {
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  background: var(--color-surface);
+}
+
+.cell-arrow:hover {
+  background: var(--color-hover);
+}
+
+.cell-arrow svg {
+  width: 10px;
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+/* Se ven 12, como las de las fórmulas. */
+.cell-list {
+  z-index: 8;
+  max-width: 480px;
+  max-height: 274px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 14px #0003;
+}
+
+.cell-list p {
+  max-width: 260px;
+  margin: 0;
+  padding: 3px 6px;
+  color: var(--color-text-muted);
+}
+
+.cell-list [role="option"] {
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  line-height: 22px;
+  white-space: pre;
+  cursor: default;
+}
+
+.cell-list [role="option"]:hover {
+  background: var(--color-hover);
+}
+
+.cell-list [aria-selected="true"],
+.cell-list [aria-selected="true"]:hover {
+  background: var(--color-accent-soft);
+}
+
+/* Como la de Excel: amarilla en los dos temas, igual que las notas. */
+.cell-prompt {
+  z-index: 3;
+  max-width: 260px;
+  padding: 4px 7px;
+  border: 1px solid #b8b48a;
+  background: #ffffe1;
+  box-shadow: 1px 2px 5px #0003;
+  color: #000000;
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+
+.cell-prompt p {
+  margin: 0;
+}

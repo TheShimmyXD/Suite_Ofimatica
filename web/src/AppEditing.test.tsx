@@ -73,7 +73,7 @@ const press = (key: string, held = {}) =>
 const write = (text: string) =>
   fireEvent.change(document.activeElement!, { target: { value: text } });
 /** Lo que se mandó a escribir: hoja, fila, columna y texto. */
-const written = () => vi.mocked(workbookApi.edit).mock.calls.map((call) => call.slice(1));
+const written = () => vi.mocked(workbookApi.edit).mock.calls.map((call) => call.slice(1, 5));
 /** Deja terminar las órdenes que están en la fila. */
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 

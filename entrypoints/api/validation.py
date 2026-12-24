@@ -1,4 +1,4 @@
-"""Rutas de la validación de datos: escribir con aviso, y la lista y el mensaje de una celda."""
+"""La lista desplegable de una celda. Escribir con aviso va con las demás ediciones."""
 
 from __future__ import annotations
 
@@ -12,34 +12,24 @@ from app.validation_desk import ValidationDesk
 from entrypoints.api.workbook import read_area
 
 
-class WriteRequest(BaseModel):
-    """accepted: ya se dijo que sí al aviso, o el texto se eligió de la lista."""
+class PickRequest(BaseModel):
+    """Un elemento de la lista de esa celda, como se ve en ella."""
 
-    cell: str
-    text: str
-    accepted: bool = False
+    row: int
+    column: int
+    item: str
 
 
 def validation_router(desk: WorkbookDesk) -> APIRouter:
     router, rules = APIRouter(), ValidationDesk(desk)
 
-    @router.post("/api/workbook/sheets/{index}/write")
-    def write(index: int, body: WriteRequest) -> dict:
-        """edited si quedó escrito; alert, si la regla de la celda no lo admite."""
-        return asdict(rules.write(index, _spot(body.cell), body.text, accepted=body.accepted))
-
-    @router.get("/api/workbook/sheets/{index}/validation")
-    def cell_rule(index: int, cell: str) -> dict:
-        view = rules.cell_view(index, _spot(cell))
-        return {"rule": asdict(view) if view else None}
-
-    @router.get("/api/workbook/sheets/{index}/validation/choices")
+    @router.get("/api/workbook/sheets/{index}/choices")
     def choices(index: int, cell: str) -> dict:
-        return asdict(rules.choices(index, _spot(cell)))
+        spot = read_area(cell)
+        return asdict(rules.choices(index, (spot.top, spot.left)))
+
+    @router.post("/api/workbook/sheets/{index}/choices")
+    def pick(index: int, body: PickRequest) -> dict:
+        return asdict(rules.pick(index, (body.row, body.column), body.item))
 
     return router
-
-
-def _spot(cell: str) -> tuple[int, int]:
-    area = read_area(cell)
-    return area.top, area.left

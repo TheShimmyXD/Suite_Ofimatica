@@ -298,10 +298,12 @@ export function useWorkbook() {
 
   /** Cambia el libro y pone la pantalla al día. null si no se pudo: el motivo queda a la vista. */
   const change = useCallback(
-    (order: Order<Edited>) =>
+    (order: Order<Edited | null>) =>
       command(async (api) => {
         const edited = await order(api);
-        await showEdited(api, edited);
+        if (edited !== null) {
+          await showEdited(api, edited);
+        }
         return edited;
       }),
     [command, showEdited],
@@ -332,13 +334,17 @@ export function useWorkbook() {
   /** Lo que se pregunta de una hoja puede llegar a su turno cuando ella ya no está. */
   const isShown = useCallback((index: number) => shown.current.sheet?.index === index, []);
 
+  /** Lo que se pregunta de una hoja: null si, al llegar el turno, ya no es la que se ve. */
+  const askSheet = useCallback(
+    <T>(index: number, order: Order<T>): Promise<T | null> =>
+      ask(async (api) => (isShown(index) ? order(api) : null)),
+    [ask, isShown],
+  );
+
   const readEntry = useCallback(
-    async (index: number, { row, column }: Cell): Promise<CellEntry | null> =>
-      session &&
-      inTurn(session, async (api) =>
-        isShown(index) ? workbookApi.entry(api, index, row, column) : null,
-      ),
-    [session, inTurn, isShown],
+    (index: number, { row, column }: Cell): Promise<CellEntry | null> =>
+      askSheet(index, (api) => workbookApi.entry(api, index, row, column)),
+    [askSheet],
   );
 
   const readEdge = useCallback(
@@ -348,12 +354,9 @@ export function useWorkbook() {
   );
 
   const readSummary = useCallback(
-    async (index: number, area: Area, active: Cell): Promise<SummaryView | null> =>
-      session &&
-      inTurn(session, async (api) =>
-        isShown(index) ? workbookApi.summary(api, index, area, active) : null,
-      ),
-    [session, inTurn, isShown],
+    (index: number, area: Area, active: Cell): Promise<SummaryView | null> =>
+      askSheet(index, (api) => workbookApi.summary(api, index, area, active)),
+    [askSheet],
   );
 
   /** null si lo escrito no lleva a nada: el motivo queda a la vista. */
@@ -384,6 +387,7 @@ export function useWorkbook() {
     change,
     autoSum,
     save,
+    askSheet,
     readEntry,
     readEdge,
     readSummary,

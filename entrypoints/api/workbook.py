@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from app.desk import DeskError, Spot, WorkbookDesk
+from app.validation_desk import ValidationDesk
 from app.workbooks import EditError, WorkbookFileError
 from domain.sheets.formatting import BorderChange, Edge, FormatChange
 from domain.sheets.merging import Merge
@@ -18,9 +19,12 @@ from domain.sheets.shifting import Shift
 
 
 class CellRequest(BaseModel):
+    """accepted: ya se dijo que sí al aviso de su validación."""
+
     row: int
     column: int
     text: str
+    accepted: bool = False
 
 
 class AreaRequest(BaseModel):
@@ -111,7 +115,7 @@ class FormatRequest(BaseModel):
 
 def workbook_router(desk: WorkbookDesk) -> APIRouter:
     """Las rutas son funciones normales: FastAPI las corre en hilos y ninguna frena a otra."""
-    router = APIRouter()
+    router, rules = APIRouter(), ValidationDesk(desk)
 
     @router.get("/api/workbook")
     def current() -> dict:
@@ -162,8 +166,11 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
 
     @router.get("/api/workbook/sheets/{index}/entry")
     def entry(index: int, cell: str) -> dict:
+        """Lo que tiene la celda, y su validación si hay algo que mostrar."""
         spot = read_area(cell)
-        return asdict(desk.entry(index, spot.top, spot.left))
+        rule = rules.cell_view(index, (spot.top, spot.left))
+        found = asdict(desk.entry(index, spot.top, spot.left))
+        return {**found, "rule": asdict(rule) if rule else None}
 
     @router.get("/api/workbook/sheets/{index}/edge")
     def edge(index: int, cell: str, down: int = 0, right: int = 0) -> dict:
@@ -180,8 +187,14 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
         return asdict(desk.find(index, text))
 
     @router.post("/api/workbook/sheets/{index}/edit")
-    def edit(index: int, body: CellRequest) -> dict:
-        return asdict(desk.edit(index, body.row, body.column, body.text))
+    def edit(index: int, body: CellRequest) -> Response:
+        """Con 409, la validación de la celda no lo admite: alert es lo que hay que preguntar."""
+        spot = body.row, body.column
+        written = rules.write(index, spot, body.text, accepted=body.accepted)
+        if written.alert is not None:
+            refused = {"detail": written.alert.text, "alert": asdict(written.alert)}
+            return JSONResponse(refused, status_code=409)
+        return JSONResponse(asdict(written.edited))
 
     @router.post("/api/workbook/sheets/{index}/sum")
     def auto_sum(index: int, body: SumRequest) -> dict:

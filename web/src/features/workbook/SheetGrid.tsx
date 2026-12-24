@@ -22,6 +22,9 @@ import { clipboardOptions } from "../clipboard/clipboardMenu";
 import { FillOptions } from "../clipboard/FillOptions";
 import { handleAt, isOver, pulledTo, type Pull } from "../clipboard/filling";
 import type { Clipboard } from "../clipboard/useClipboard";
+import { CellRuleLayer } from "../validation/CellRuleLayer";
+import { aroundCell } from "../validation/placing";
+import type { SheetChoices } from "../validation/useChoices";
 import type { CellStore } from "./cellStore";
 import {
   HEAD_HEIGHT,
@@ -55,6 +58,7 @@ interface Props extends SizeOrders {
   theme: Theme;
   editing: CellEditing;
   notes: SheetNotes;
+  choices: SheetChoices;
   clipboard: Clipboard;
   onZoom: (zoom: number) => void;
   onLines: (lines: Lines, deletes: boolean) => void;
@@ -96,7 +100,7 @@ const classOf = (states: Record<string, unknown>): string =>
 /** La hoja: un área que se desplaza, un canvas que pinta lo que se ve y, encima, el editor. */
 export function SheetGrid(props: Props) {
   const { layout, ground, zoom, styles, store, pictures, theme, editing, notes } = props;
-  const { clipboard, onZoom, onLines, onResize } = props;
+  const { choices, clipboard, onZoom, onLines, onResize } = props;
   const box = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLCanvasElement>(null);
   const marks = useRef<HTMLCanvasElement>(null);
@@ -416,7 +420,7 @@ export function SheetGrid(props: Props) {
       }
       return;
     }
-    if (draft === null && clipboard.press(event)) {
+    if (choices.press(event) || (draft === null && clipboard.press(event))) {
       event.preventDefault();
       return;
     }
@@ -496,6 +500,16 @@ export function SheetGrid(props: Props) {
         <NoteCard note={shown.note} place={shown.notePlace} scale={scale} />
       )}
       {shown?.link && <LinkTip link={shown.link} place={shown.linkPlace} />}
+      {editing.rule && (
+        <CellRuleLayer
+          rule={editing.rule}
+          choices={choices}
+          aroundNow={() => {
+            const view = viewNow();
+            return view && aroundCell(view, areaAt(layout.merged, active));
+          }}
+        />
+      )}
       {noting && (
         <NoteEditor
           note={noting.note}

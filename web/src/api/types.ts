@@ -1,4 +1,5 @@
 // Lo que devuelve la API. Las claves van igual que en Python (app/desk.py).
+import type { CellRule } from "./validation";
 
 export interface ApiSession {
   port: number | null;
@@ -133,6 +134,8 @@ export interface CellEntry {
   style: number;
   /** Por qué la suite no calcula la fórmula. */
   note: string | null;
+  /** Su validación, si hay algo que mostrar al elegirla. */
+  rule?: CellRule | null;
 }
 
 /** Filas o columnas seguidas con la misma medida en píxeles; 0 es que están ocultas. */

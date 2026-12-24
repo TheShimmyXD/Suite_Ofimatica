@@ -109,6 +109,17 @@ class ValidationBook:
         own = _shown(book, cell.value, cell.style) if cell else ""
         return ChoicesView(items, items.index(own) if own in items else 0)
 
+    def picked_value(self, book: OpenWorkbook, index: int, spot: Spot, item: str) -> Value:
+        """
+        Lo que hay en la celda de donde sale ese elemento, que puede verse redondeado. None si la
+        lista está escrita en la regla: ahí el elemento es lo que se teclearía.
+        """
+        rule = self.rule(book, index, spot)
+        if rule is None or rule.kind is not CheckKind.LIST:
+            return None
+        cells = _RuleAt(book, index, rule, spot).source_cells()
+        return next((value for value, style in cells if _shown(book, value, style) == item), None)
+
     def check(self, book: OpenWorkbook, index: int, spot: Spot) -> None:
         """
         RefusedEntry si lo que tiene la celda no cumple su regla. Se llama con el libro calculado.

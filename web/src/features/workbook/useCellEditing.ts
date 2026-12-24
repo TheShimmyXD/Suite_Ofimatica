@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { workbookApi } from "../../api/client";
+import { RefusedEntry, workbookApi } from "../../api/client";
 import type { ApiSession, CellEntry, Edited } from "../../api/types";
+import { validationApi, type AlertView } from "../../api/validation";
+import type { Answer } from "../validation/answers";
 import {
   caretMoved,
   draftAt,
@@ -40,8 +42,11 @@ import { useFormulaHelps } from "./useFormulaHelps";
 import { useSelection } from "./useSelection";
 import type { Workbook } from "./useWorkbook";
 
-/** Lo elegido en la hoja y lo que se escribe en ella. */
-export function useCellEditing(workbook: Workbook) {
+/** Lo elegido en la hoja y lo que se escribe en ella. askAlert muestra por qué no se admite. */
+export function useCellEditing(
+  workbook: Workbook,
+  askAlert: (alert: AlertView) => Promise<Answer>,
+) {
   const { book, sheet, revision, readEntry, change } = workbook;
   const tabs = book?.tabs;
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -50,7 +55,8 @@ export function useCellEditing(workbook: Workbook) {
   const index = sheet?.index ?? -1;
   // Lo que señala la fórmula, si es de esta hoja.
   const aimed = draft?.pointed?.sheet === index ? draft.pointed.selection : null;
-  const { ground, selection, markOf, select, focusSheet, move } = useSelection(workbook, aimed);
+  const chosen = useSelection(workbook, aimed);
+  const { ground, selection, markOf, markNow, select, focusSheet, move } = chosen;
   const merged = ground?.merged ?? [];
   // Con el editor abierto manda su celda: es donde quedará lo escrito.
   const { row, column } = draft?.sheet === index ? draft.cell : activeCell(merged, selection);
@@ -94,23 +100,61 @@ export function useCellEditing(workbook: Workbook) {
     }
   };
 
-  /** Deja lo escrito en su celda. false si no se admitió: vuelve a quedar en el editor. */
   const [writes, setWrites] = useState(0);
-  const finish = async (): Promise<boolean> => {
+
+  /** Escribe en su celda: lo tecleado, lo mismo tras aceptar el aviso, o un elemento de su lista. */
+  const write = async (from: Draft, how: "typed" | "accepted" | "picked"): Promise<boolean> => {
+    const { sheet: on, cell, text } = from;
+    setWrites((count) => count + 1);
+    const refused: { alert: AlertView | null } = { alert: null };
+    const edited = await change(async (api) => {
+      try {
+        return how === "picked"
+          ? await validationApi.pick(api, on, cell.row, cell.column, text)
+          : await workbookApi.edit(api, on, cell.row, cell.column, text, how === "accepted");
+      } catch (reason) {
+        if (!(reason instanceof RefusedEntry)) {
+          throw reason;
+        }
+        refused.alert = reason.alert;
+        return null;
+      }
+    });
+    if (edited !== null) {
+      return true;
+    }
+    // Vuelve a quedar en el editor, también mientras se responde el aviso.
+    const reopen = (start: number) =>
+      setDraft({ ...rewritten(from, text, { start, end: text.length }), mode: "edit" });
+    const landed = markNow(on);
+    const back = selectionAt(cell);
+    select(back, on);
+    reopen(text.length);
+    const answer = refused.alert && (await askAlert(refused.alert));
+    if (answer === "retry") {
+      reopen(0);
+    } else if (answer !== null) {
+      setDraft(null);
+      const isSame = markNow(on) === back;
+      select(answer === "cancel" ? { ...back } : isSame ? landed : markNow(on), on);
+    }
+    return answer === "accept" && write(from, "accepted");
+  };
+
+  /**
+   * Deja lo escrito en su celda, o lo elegido de su lista. false si no quedó: no se admitió, y
+   * vuelve al editor salvo que se cancele.
+   */
+  const finish = async (picked?: string): Promise<boolean> => {
     if (draft === null) {
       return true;
     }
-    const { sheet: on, cell, text } = draft;
     setDraft(null);
-    setWrites((count) => count + 1);
     comeBack();
-    const edited = await change((api) => workbookApi.edit(api, on, cell.row, cell.column, text));
-    if (edited === null) {
-      select(selectionAt(cell), on);
-      const caret = { start: text.length, end: text.length };
-      setDraft({ ...rewritten(draft, text, caret), mode: "edit" });
-    }
-    return edited !== null;
+    return write(
+      { ...draft, text: picked ?? draft.text },
+      picked === undefined ? "typed" : "picked",
+    );
   };
 
   const cancel = () => {
@@ -166,13 +210,13 @@ export function useCellEditing(workbook: Workbook) {
     field.scrollTop = line * field.clientHeight;
   };
 
-  const advance = (down: number, right: number) => {
+  const advance = (down: number, right: number, picked?: string) => {
     // Desde otra hoja se avanza en la de la celda.
     const [on, land] = [draft?.sheet ?? index, draft?.home ?? ground];
     if (land === null) {
       return;
     }
-    void finish();
+    void finish(picked);
     const { tabStart } = on === index ? selection : markOf(on);
     const from = draft?.cell ?? active;
     if (right !== 0) {
@@ -453,11 +497,22 @@ export function useCellEditing(workbook: Workbook) {
     /** El estilo de la celda activa. Mientras llega el nuevo sigue el anterior: así no parpadea. */
     style: entry?.style ?? 0,
     note: draft === null && entry?.of === wanted ? entry.note : null,
+    /** La validación de la celda activa: la flecha de su lista y su mensaje. */
+    rule: (entry?.of === wanted && entry.rule) || null,
+    /** Escribe en la celda activa lo elegido de su lista, sin moverse. */
+    put: (text: string) => {
+      setDraft(null);
+      void write(draftAt(index, active, { text, place: "cell", mode: "enter" }), "picked");
+    },
+    /** Lo mismo cuando ya se escribía, y se mueve como con Enter o Tab. */
+    complete: advance,
+    /** Cierra la lista que se abrió al escribir. */
+    closeList: () => draft && setDraft({ ...draft, listAt: null }),
     begin,
     type,
     press,
     point,
-    finish,
+    finish: () => finish(),
     goTo,
     focusSheet,
     undo: async () => draft === null && (await travel(workbookApi.undo)),

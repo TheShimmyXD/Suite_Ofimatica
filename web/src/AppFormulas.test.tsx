@@ -252,7 +252,7 @@ describe("con el ratón", () => {
     expect(field).toHaveValue("=SUMA('Mi hoja'!B3:C6");
     await type("~");
     expect(tab("Hoja1")).toHaveAttribute("aria-selected", "true");
-    expect(vi.mocked(workbookApi.edit).mock.calls[0].slice(1)).toEqual([
+    expect(vi.mocked(workbookApi.edit).mock.calls[0].slice(1, 5)).toEqual([
       0,
       10,
       3,
@@ -279,7 +279,7 @@ describe("con el ratón", () => {
     await type("^{PGDN}");
     await type("5");
     await pointer(() => click(4, 4));
-    expect(vi.mocked(workbookApi.edit).mock.calls[0].slice(1)).toEqual([0, 10, 3, "=5"]);
+    expect(vi.mocked(workbookApi.edit).mock.calls[0].slice(1, 5)).toEqual([0, 10, 3, "=5"]);
     expect(tab("Hoja1")).toHaveAttribute("aria-selected", "true");
   });
 

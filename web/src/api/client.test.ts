@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workbookApi } from "./client";
+import { RefusedEntry, workbookApi } from "./client";
 
 const SESSION = { port: 4321, token: "abc", error: null };
 const answer = (body: unknown, status = 200) =>
@@ -7,6 +7,16 @@ const answer = (body: unknown, status = 200) =>
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("lo que la validación no admite", () => {
+  it("llega con el aviso que hay que mostrar", async () => {
+    const alert = { severity: "stop", title: "Ojo", text: "Va de 1 a 7." };
+    answer({ detail: alert.text, alert }, 409);
+    const refused: unknown = await workbookApi.edit(SESSION, 0, 1, 1, "9").catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(RefusedEntry);
+    expect(refused).toMatchObject({ message: alert.text, alert });
+  });
 });
 
 describe("workbookApi", () => {
@@ -45,7 +55,7 @@ describe("workbookApi", () => {
       init?.body,
     ]);
     expect(sent).toEqual([
-      ["/sheets/2/edit", '{"row":5,"column":3,"text":"=A1*2"}'],
+      ["/sheets/2/edit", '{"row":5,"column":3,"text":"=A1*2","accepted":false}'],
       ["/sheets/2/clear", '{"area":"B1:AB4"}'],
       ["/sheets/2/entry?cell=C5", undefined],
     ]);

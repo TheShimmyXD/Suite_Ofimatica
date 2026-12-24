@@ -25,9 +25,20 @@ import type {
   StyleView,
   SummaryView,
 } from "./types";
+import type { AlertView } from "./validation";
 
 /** Un error de la API, ya en español para la pantalla. */
 export class ApiError extends Error {}
+
+/** La validación de la celda no admite lo escrito: alert es lo que hay que preguntar. */
+export class RefusedEntry extends ApiError {
+  readonly alert: AlertView;
+
+  constructor(alert: AlertView) {
+    super(alert.text);
+    this.alert = alert;
+  }
+}
 
 const STATUS_MESSAGES: Record<number, string> = {
   401: "La API rechazó el token de esta sesión.",
@@ -40,7 +51,10 @@ async function errorFor(response: Response): Promise<ApiError> {
     return new ApiError(known);
   }
   try {
-    const body = (await response.json()) as { detail?: unknown };
+    const body = (await response.json()) as { detail?: unknown; alert?: AlertView };
+    if (response.status === 409 && body.alert) {
+      return new RefusedEntry(body.alert);
+    }
     if (typeof body.detail === "string") {
       return new ApiError(body.detail);
     }
@@ -144,8 +158,15 @@ export const workbookApi = {
   /** A dónde lleva lo escrito en el cuadro de nombres, visto desde esa hoja. */
   find: (session: ApiSession, sheet: number, text: string) =>
     request<Place>(session, `/sheets/${sheet}/find?text=${encodeURIComponent(text)}`),
-  edit: (session: ApiSession, sheet: number, row: number, column: number, text: string) =>
-    request<Edited>(session, `/sheets/${sheet}/edit`, { row, column, text }),
+  /** RefusedEntry si la validación de la celda no lo admite, salvo que ya se haya aceptado. */
+  edit: (
+    session: ApiSession,
+    sheet: number,
+    row: number,
+    column: number,
+    text: string,
+    accepted = false,
+  ) => request<Edited>(session, `/sheets/${sheet}/edit`, { row, column, text, accepted }),
   clear: (session: ApiSession, sheet: number, area: Area) =>
     request<Edited>(session, `/sheets/${sheet}/clear`, { area: rangeName(area) }),
   format: (session: ApiSession, sheet: number, area: Area, change: FormatChange) =>

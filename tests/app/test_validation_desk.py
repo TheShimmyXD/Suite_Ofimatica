@@ -6,10 +6,11 @@ import pytest
 
 from app.desk import WorkbookDesk
 from app.validation_desk import ValidationDesk, Written
+from domain.sheets.formatting import FormatChange
 from domain.sheets.references import Area
 from tests.app.test_desk_editing import desk_for, shown
 
-TYPED, LISTED = 1, 2
+TYPED, LISTED, DATA = 1, 2, 3
 
 
 @pytest.fixture
@@ -80,6 +81,21 @@ def test_an_accepted_text_is_written_without_asking(desk, rules):
     assert write(rules, "B4", "9").alert.severity == "warning"
     written = rules.write(TYPED, spot("B4"), "9", accepted=True)
     assert written.alert is None and shown(desk, "B4", TYPED) == "9"
+
+
+def test_a_picked_item_leaves_the_value_of_its_cell_and_not_what_is_seen(desk, rules):
+    # Excel 2024: de una celda con 3,14159 que se ve 3,1 queda 3,14159, sin su formato.
+    desk.edit(DATA, 2, 10, "3,14159")
+    desk.format(DATA, Area.parse("J2"), FormatChange(number_format="0.0"))
+    desk.edit(DATA, 3, 10, "'007")
+    assert rules.choices(LISTED, spot("B10")).items == ["15/03/2023", "3,1", "007"]
+    rules.pick(LISTED, spot("B10"), "3,1")
+    assert desk.entry(LISTED, 10, 2).text == "3,14159"
+    rules.pick(LISTED, spot("B10"), "007")
+    assert (desk.entry(LISTED, 10, 2).text, shown(desk, "B10", LISTED)) == ("'007", "007")
+    # De una lista escrita en la regla, lo que se teclearía.
+    rules.pick(LISTED, spot("B17"), "10%")
+    assert shown(desk, "B17", LISTED) == "10%"
 
 
 def test_clearing_does_not_ask(desk):

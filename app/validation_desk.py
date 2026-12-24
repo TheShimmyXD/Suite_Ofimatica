@@ -34,10 +34,24 @@ class ValidationDesk:
     def write(self, index: int, spot: Spot, text: str, *, accepted: bool = False) -> Written:
         """
         Escribe si la regla de la celda lo admite; si no, el libro queda como estaba. Con accepted
-        no se pregunta: quien escribe ya dijo que sí al aviso, o lo eligió de la lista.
+        no se pregunta: quien escribe ya dijo que sí al aviso.
         """
         check = None if accepted else lambda book: self._rules.check(book, index, spot)
         try:
             return Written(edited=self._desk.edit(index, *spot, text, check))
         except RefusedEntry as exc:
             return Written(alert=exc.alert)
+
+    def pick(self, index: int, spot: Spot, item: str) -> Edited:
+        """
+        Escribe lo elegido de la lista. Como Excel, el valor de la celda de donde sale y no lo que
+        se ve de él, y sin tomar su formato.
+        """
+        value = self._desk.read(
+            index, lambda book: self._rules.picked_value(book, index, spot, item)
+        )
+        if value is None:
+            return self._desk.edit(index, *spot, item)
+        return self._desk.change(
+            index, lambda book: book.change_cells(index, {spot: (value, None)})
+        )

@@ -8,6 +8,9 @@ import { useFiles } from "./features/files/useFiles";
 import { useSaving } from "./features/files/useSaving";
 import { useAnnotations } from "./features/annotations/useAnnotations";
 import { useClipboard } from "./features/clipboard/useClipboard";
+import { AlertDialog } from "./features/validation/AlertDialog";
+import { useAlert } from "./features/validation/useAlert";
+import { useChoices } from "./features/validation/useChoices";
 import { FormulaBar } from "./features/workbook/FormulaBar";
 import { FormulaHelper } from "./features/workbook/FormulaHelper";
 import { FormatRibbon } from "./features/workbook/FormatRibbon";
@@ -30,7 +33,9 @@ export default function App() {
   const [theme, toggleTheme] = useTheme();
   const workbook = useWorkbook();
   const { ready, book, sheet, styles, state, error } = workbook;
-  const editing = useCellEditing(workbook);
+  const alerts = useAlert();
+  const editing = useCellEditing(workbook, alerts.ask);
+  const choices = useChoices(workbook, editing);
   const formatting = useFormatting(workbook, editing);
   const structure = useStructure(workbook, editing);
   const clipboard = useClipboard(workbook, editing, structure.run);
@@ -147,6 +152,7 @@ export default function App() {
           theme={theme}
           editing={editing}
           notes={notes}
+          choices={choices}
           clipboard={clipboard}
           onZoom={setZoom}
           onLines={structure.changeLines}
@@ -175,6 +181,7 @@ export default function App() {
         rulesNote={sheet?.layout.rules_note ?? null}
         onLeave={editing.focusSheet}
       />
+      {alerts.asked && <AlertDialog alert={alerts.asked.alert} onAnswer={alerts.asked.answer} />}
       {structure.isBusy && <div className="veil" role="status" aria-label="Cambiando el libro…" />}
     </div>
   );

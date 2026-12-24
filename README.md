@@ -13,8 +13,8 @@ otro nombre, recuerda los libros recientes, recupera lo que no se guardó si se 
 respaldo. Los resultados recalculados quedan en el archivo. Las notas se ven al pasar el ratón y se
 crean, editan y eliminan con clic derecho; Ctrl+clic abre un enlace tras mostrar a dónde va. También
 empieza un libro nuevo, con estilos sobrios. Copia, corta y pega con las fórmulas como en Excel, también
-desde y hacia otros programas, copia formatos y rellena al arrastrar la esquina de lo elegido. Todavía no
-muestra gráficos.
+desde y hacia otros programas, copia formatos y rellena al arrastrar la esquina de lo elegido. Las celdas con
+validación ofrecen su lista y avisan si lo escrito no cumple. Todavía no muestra gráficos.
 
 ## Requisitos
 
