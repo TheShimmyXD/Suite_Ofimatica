@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 
 import pytest
 
@@ -210,6 +211,16 @@ def test_the_same_passwords_open(case: list, desk: WorkbookDesk) -> None:
         return
     assert not stays
     assert desk.layout(index).protection is None
+
+
+@pytest.mark.parametrize("name", ["Cerrada", "SinElegir", "NadaElegir", "Rangos"])
+def test_the_window_tests_use_these_free_areas(name: str, desk: WorkbookDesk) -> None:
+    """Con ellas se prueban en la ventana las teclas y los movimientos medidos."""
+    kept = json.loads((FIXTURES_DIR.parent / "protected_areas.json").read_text(encoding="utf-8"))
+    view = desk.layout(NAMES.index(name)).protection
+    assert [asdict(one) for one in view.free] == kept.get(name, kept["Cerrada"])
+    assert view.selects_locked is (name in ("Cerrada", "Rangos"))
+    assert view.selects_free is (name != "NadaElegir")
 
 
 def test_the_file_keeps_what_excel_keeps(desk: WorkbookDesk, tmp_path) -> None:

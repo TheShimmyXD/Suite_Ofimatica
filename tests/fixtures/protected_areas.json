@@ -1,0 +1,21 @@
+{
+  "Cerrada": [
+    {"top": 1, "left": 11, "bottom": 8, "right": 11},
+    {"top": 2, "left": 3, "bottom": 7, "right": 3},
+    {"top": 2, "left": 5, "bottom": 2, "right": 6},
+    {"top": 2, "left": 8, "bottom": 5, "right": 9},
+    {"top": 3, "left": 5, "bottom": 3, "right": 5},
+    {"top": 9, "left": 1, "bottom": 9, "right": 16384},
+    {"top": 10, "left": 11, "bottom": 1048576, "right": 11}
+  ],
+  "Rangos": [
+    {"top": 1, "left": 11, "bottom": 8, "right": 11},
+    {"top": 2, "left": 2, "bottom": 2, "right": 3},
+    {"top": 2, "left": 5, "bottom": 2, "right": 6},
+    {"top": 2, "left": 8, "bottom": 5, "right": 9},
+    {"top": 3, "left": 3, "bottom": 7, "right": 3},
+    {"top": 3, "left": 5, "bottom": 3, "right": 5},
+    {"top": 9, "left": 1, "bottom": 9, "right": 16384},
+    {"top": 10, "left": 11, "bottom": 1048576, "right": 11}
+  ]
+}

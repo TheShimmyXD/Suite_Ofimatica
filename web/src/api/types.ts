@@ -1,4 +1,5 @@
 // Lo que devuelve la API. Las claves van igual que en Python (app/desk.py).
+import type { SheetProtection } from "./protection";
 import type { CellRule } from "./validation";
 
 export interface ApiSession {
@@ -14,6 +15,8 @@ export interface SheetTab {
   has_cells: boolean;
   /** En #rrggbb; null sin color. */
   color: string | null;
+  /** Cómo se le quita la protección: open, sin clave; key, con ella. null si no tiene. */
+  lock?: "open" | "key" | null;
 }
 
 export interface EditState {
@@ -136,6 +139,8 @@ export interface CellEntry {
   note: string | null;
   /** Su validación, si hay algo que mostrar al elegirla. */
   rule?: CellRule | null;
+  /** La hoja está protegida y no deja ver su contenido: text viene vacío. */
+  is_hidden?: boolean;
 }
 
 /** Filas o columnas seguidas con la misma medida en píxeles; 0 es que están ocultas. */
@@ -165,6 +170,8 @@ export interface SheetLayout {
   drawings: Drawing[];
   /** Qué formato condicional tiene que no se ve; null si se ve todo. */
   rules_note: string | null;
+  /** null si no está protegida. */
+  protection?: SheetProtection | null;
 }
 
 /** Un punto de la hoja: su celda y cuánto se aleja de su esquina, en píxeles. */

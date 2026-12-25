@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RefusedEntry, workbookApi } from "./client";
+import { ProtectedSheet, RefusedEntry, workbookApi } from "./client";
+import { protectionApi } from "./protection";
 
 const SESSION = { port: 4321, token: "abc", error: null };
 const answer = (body: unknown, status = 200) =>
@@ -16,6 +17,24 @@ describe("lo que la validación no admite", () => {
     const refused: unknown = await workbookApi.edit(SESSION, 0, 1, 1, "9").catch((e: unknown) => e);
     expect(refused).toBeInstanceOf(RefusedEntry);
     expect(refused).toMatchObject({ message: alert.text, alert });
+  });
+});
+
+describe("una hoja protegida", () => {
+  it("lo que no deja hacer se distingue de un error", async () => {
+    answer({ detail: "La hoja está protegida." }, 423);
+    const refused: unknown = await workbookApi.edit(SESSION, 0, 1, 1, "9").catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(ProtectedSheet);
+    expect(refused).toMatchObject({ message: "La hoja está protegida." });
+  });
+
+  it("la clave va en el cuerpo y no en la dirección", async () => {
+    const fetched = answer({});
+    const typed = "abre";
+    await protectionApi.unprotect(SESSION, 3, typed);
+    const [url, init] = fetched.mock.calls[0];
+    expect(String(url)).toMatch(/\/sheets\/3\/unprotect$/);
+    expect(init?.body).toBe(JSON.stringify({ password: typed }));
   });
 });
 

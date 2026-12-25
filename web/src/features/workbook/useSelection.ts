@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { canSelect, steppedBy } from "../protection/freeCells";
 import { axesOf } from "./axis";
 import {
   activeCell,
-  movedBy,
   reached,
   reaching,
   selectionAt,
@@ -32,8 +32,8 @@ export function useSelection(workbook: Workbook, aimed: Selection | null) {
 
   const index = sheet?.index ?? -1;
   const layout = sheet?.layout;
-  const usual = useMemo<Ground | null>(
-    () => (layout ? { ...axesOf(layout), merged: layout.merged } : null),
+  const usual = useMemo<Ground | undefined>(
+    () => layout && { ...axesOf(layout), merged: layout.merged, protection: layout.protection },
     [layout],
   );
   const chosen = marks[sheet?.key ?? ""] ?? START;
@@ -42,7 +42,7 @@ export function useSelection(workbook: Workbook, aimed: Selection | null) {
   // Mientras ofrezca lo mismo es la misma: así la hoja no se pinta entera a cada paso.
   const [lastRow, lastColumn] = [wide?.rows.count, wide?.columns.count];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ground = useMemo(() => wide, [usual, lastRow, lastColumn]);
+  const ground = useMemo(() => wide ?? null, [usual, lastRow, lastColumn]);
   const selection = useMemo(() => (ground ? within(ground, chosen) : chosen), [ground, chosen]);
 
   const mark = (on: number, next: (old: Selection) => Selection) => {
@@ -57,7 +57,7 @@ export function useSelection(workbook: Workbook, aimed: Selection | null) {
       return;
     }
     if (by.do !== "jump") {
-      select(movedBy(ground, from, by));
+      select(steppedBy(ground, from, by));
       return;
     }
     const start = by.extend ? from.corner : activeCell(ground.merged, from);
@@ -66,7 +66,10 @@ export function useSelection(workbook: Workbook, aimed: Selection | null) {
       // La ventana ofrece pocas filas y columnas después de lo usado, no las de toda la hoja.
       const row = Math.min(edge.row, ground.rows.count);
       const column = Math.min(edge.column, ground.columns.count);
-      select(reached(from, { row, column }, by.extend));
+      const next = reached(from, { row, column }, by.extend);
+      if (canSelect(ground, next)) {
+        select(next);
+      }
     }
   };
 

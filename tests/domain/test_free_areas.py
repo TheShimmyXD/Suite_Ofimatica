@@ -11,9 +11,10 @@ from domain.sheets.protection import EditableRange, SheetProtection
 from domain.sheets.protection_key import ProtectionKey
 from domain.sheets.references import Area
 
-ROWS, COLUMNS = 9, 8
+ROWS, COLUMNS = 13, 8
 RANGES = (
-    EditableRange("abierto", (Area(3, 2, 4, 3), Area(9, 8, 9, 8))),
+    # El segundo termina entre filas que no tienen nada propio.
+    EditableRange("abierto", (Area(3, 2, 4, 3), Area(10, 5, 11, 8))),
     EditableRange("con clave", (Area(1, 1, 1, 1),), ProtectionKey(old="C6AE")),
 )
 
@@ -53,7 +54,7 @@ def test_they_are_the_cells_that_can_be_edited(ranges, free, monkeypatch):
     assert sorted(listed) == wanted
 
 
-def test_equal_rows_are_one_area():
-    sheet = Sheet(rows={row: {2: Cell(style=1)} for row in range(3, 40)})
-    found = free_areas(sheet, SheetProtection(frozenset()), lambda style: style != 1)
-    assert found == [Area(3, 2, 39, 2)]
+def test_equal_rows_and_neighbors_are_one_area():
+    sheet = Sheet(rows={row: {2: Cell(style=1), 3: Cell(style=3)} for row in range(3, 40)})
+    found = free_areas(sheet, SheetProtection(frozenset()), lambda style: style not in (1, 3))
+    assert found == [Area(3, 2, 39, 3)]

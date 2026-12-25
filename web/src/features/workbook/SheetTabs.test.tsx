@@ -20,6 +20,8 @@ const orders = {
   copy: vi.fn(yes),
   show: vi.fn(yes),
   paint: vi.fn(yes),
+  unprotect: vi.fn(yes),
+  unlock: vi.fn(() => Promise.resolve(null)),
 } satisfies SheetOrders;
 const onChoose = vi.fn();
 const onLeave = vi.fn();

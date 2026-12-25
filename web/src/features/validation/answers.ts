@@ -31,6 +31,7 @@ export const BUTTONS: Record<AlertView["severity"], Buttons> = {
     first: 1,
   },
   information: { list: [{ label: "Aceptar", answer: "accept" }, CANCEL], first: 0 },
+  notice: { list: [{ label: "Aceptar", answer: "cancel" }], first: 0 },
 };
 
 const STEPS: Record<string, number | undefined> = {

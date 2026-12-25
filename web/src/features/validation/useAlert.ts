@@ -21,5 +21,12 @@ export function useAlert() {
       }),
     [],
   );
-  return { asked, ask };
+  /** Dice por qué la hoja protegida no lo deja. */
+  const warn = useCallback(
+    (text: string) => void ask({ severity: "notice", title: "Hoja protegida", text }),
+    [ask],
+  );
+  return { asked, ask, warn };
 }
+
+export type Alerts = ReturnType<typeof useAlert>;

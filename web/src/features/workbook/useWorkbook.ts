@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { workbookApi } from "../../api/client";
+import { ProtectedSheet, workbookApi } from "../../api/client";
 import { waitForSession } from "../../api/session";
 import type {
   ApiSession,
@@ -50,8 +50,8 @@ const annotationsOf = (api: ApiSession, index: number): Promise<SheetAnnotations
     .annotations(api, index)
     .catch((reason: unknown) => ({ ...NO_ANNOTATIONS, locked: messageOf(reason) }));
 
-/** El libro abierto, su hoja elegida y las órdenes de la pantalla. */
-export function useWorkbook() {
+/** El libro abierto, su hoja elegida y las órdenes de la pantalla. warn dice lo que no deja hacer una hoja protegida. */
+export function useWorkbook(warn: (why: string) => void) {
   const [session, setSession] = useState<ApiSession | null>(null);
   const [book, setBook] = useState<BookView | null>(null);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
@@ -73,7 +73,11 @@ export function useWorkbook() {
   const made = useRef(0);
   const turn = useRef<Promise<unknown>>(Promise.resolve());
 
-  const fail = useCallback((reason: unknown) => setError(messageOf(reason)), []);
+  const fail = useCallback(
+    (reason: unknown) =>
+      reason instanceof ProtectedSheet ? warn(reason.message) : setError(messageOf(reason)),
+    [warn],
+  );
   const clearError = useCallback(() => setError(null), []);
 
   const showSheet = useCallback((next: OpenSheet | null) => {

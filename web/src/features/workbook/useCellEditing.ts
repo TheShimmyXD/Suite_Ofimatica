@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { RefusedEntry, workbookApi } from "../../api/client";
 import type { ApiSession, CellEntry, Edited } from "../../api/types";
 import { validationApi, type AlertView } from "../../api/validation";
-import type { Answer } from "../validation/answers";
+import { canSelect, steppedBy, steppedCell, tabbedCell, whyLocked } from "../protection/freeCells";
+import type { Alerts } from "../validation/useAlert";
 import {
   caretMoved,
   draftAt,
@@ -26,7 +27,6 @@ import {
   activeCell,
   areaSelection,
   isWhole,
-  moved,
   movedBy,
   pointed,
   rangeOf,
@@ -42,11 +42,8 @@ import { useFormulaHelps } from "./useFormulaHelps";
 import { useSelection } from "./useSelection";
 import type { Workbook } from "./useWorkbook";
 
-/** Lo elegido en la hoja y lo que se escribe en ella. askAlert muestra por qué no se admite. */
-export function useCellEditing(
-  workbook: Workbook,
-  askAlert: (alert: AlertView) => Promise<Answer>,
-) {
+/** Lo elegido en la hoja y lo que se escribe en ella. alerts muestra por qué no se admite. */
+export function useCellEditing(workbook: Workbook, alerts: Alerts) {
   const { book, sheet, revision, readEntry, change } = workbook;
   const tabs = book?.tabs;
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -130,7 +127,7 @@ export function useCellEditing(
     const back = selectionAt(cell);
     select(back, on);
     reopen(text.length);
-    const answer = refused.alert && (await askAlert(refused.alert));
+    const answer = refused.alert && (await alerts.ask(refused.alert));
     if (answer === "retry") {
       reopen(0);
     } else if (answer !== null) {
@@ -151,6 +148,9 @@ export function useCellEditing(
     }
     setDraft(null);
     comeBack();
+    if (draft.isHidden && draft.text === "" && picked === undefined) {
+      return true;
+    }
     return write(
       { ...draft, text: picked ?? draft.text },
       picked === undefined ? "typed" : "picked",
@@ -163,6 +163,16 @@ export function useCellEditing(
     workbook.clearError();
   };
 
+  /** Si la celda está bloqueada: lo dice y devuelve el teclado a la hoja, como Excel con la primera tecla. */
+  const isStopped = (): boolean => {
+    const why = ground && whyLocked(ground, active);
+    if (why !== null) {
+      focusSheet();
+      alerts.warn(why);
+    }
+    return why !== null;
+  };
+
   /** Abre el editor con lo que tiene la celda; si ya estaba abierto en otro sitio, lo lleva. */
   const begin = async (place: Place) => {
     if (draft !== null) {
@@ -171,18 +181,25 @@ export function useCellEditing(
       }
       return;
     }
+    if (isStopped()) {
+      return;
+    }
     const found = entry?.of === wanted ? entry : await readEntry(index, active);
     if (found !== null) {
-      const { text } = found;
-      const opened = draftAt(index, active, { text, place, mode: "edit" });
+      const { text, is_hidden: isHidden = false } = found;
+      const opened = { ...draftAt(index, active, { text, place, mode: "edit" }), isHidden };
       // Con un clic en la barra, el cursor queda donde cayó.
       setDraft(place === "bar" ? opened : { ...opened, aim: opened.caret });
     }
   };
 
   /** Lo que se teclea. Sin editor abierto, se escribe encima de lo que había. */
-  const type = (text: string, place: Place, caret: Span) =>
+  const type = (text: string, place: Place, caret: Span) => {
+    if (draft === null && isStopped()) {
+      return;
+    }
     setDraft(typed(draft ?? draftAt(index, active, { text, place, mode: "enter" }), text, caret));
+  };
 
   /** Un clic en lo escrito es para corregirlo: las flechas ya no señalan ni se van. */
   const correct = () => {
@@ -220,11 +237,11 @@ export function useCellEditing(
     const { tabStart } = on === index ? selection : markOf(on);
     const from = draft?.cell ?? active;
     if (right !== 0) {
-      const next = selectionAt(moved(land, from, 0, right));
+      const next = selectionAt(tabbedCell(land, from, right));
       select({ ...next, tabStart: tabStart ?? from.column }, on);
     } else {
       const start = { row: from.row, column: tabStart ?? from.column };
-      select(selectionAt(moved(land, start, down, 0)), on);
+      select(selectionAt(steppedCell(land, start, down, 0)), on);
     }
   };
 
@@ -237,7 +254,7 @@ export function useCellEditing(
     if (draft.sheet === index) {
       void move(by, selectionAt(draft.cell));
     } else if (by.do === "move" && draft.home !== null) {
-      select(movedBy(draft.home, selectionAt(draft.cell), by), draft.sheet);
+      select(steppedBy(draft.home, selectionAt(draft.cell), by), draft.sheet);
     }
   };
 
@@ -426,27 +443,30 @@ export function useCellEditing(
     }
   };
 
-  /** Un clic en la hoja, o hasta dónde se arrastra. */
-  const point = (hit: Hit, extend: boolean) => {
+  /** Un clic en la hoja, o hasta dónde se arrastra. false si la hoja no deja elegir eso. */
+  const point = (hit: Hit, extend: boolean): boolean => {
     if (ground === null) {
-      return;
+      return false;
     }
     const now = typing();
     if (now === null || !pointsAt(now)) {
       void finish();
       // En otra hoja, el clic solo deja la fórmula y vuelve a la suya.
-      if (now === null || now.sheet === index) {
-        select(pointed(ground, selection, hit, extend));
+      const next = pointed(ground, selection, hit, extend);
+      const isAllowed = canSelect(ground, next);
+      if (isAllowed && (now === null || now.sheet === index)) {
+        select(next);
       }
-      return;
+      return isAllowed;
     }
     const before = now.pointed?.sheet === index ? now.pointed.selection : null;
     const next = pointed(ground, before ?? selection, hit, extend && before !== null);
     setDraft(withReference(now, ground, here, next, extend) ?? now);
+    return true;
   };
 
   /** Cambia el libro y lleva la vista a lo que cambió, aunque esté en otra hoja. */
-  const travel = async (order: (api: ApiSession) => Promise<Edited>): Promise<boolean> => {
+  const travel = async (order: (api: ApiSession) => Promise<Edited | null>): Promise<boolean> => {
     const edited = await change(order);
     if (edited === null || edited.sheet === null || edited.area === null) {
       return edited !== null;
@@ -501,6 +521,9 @@ export function useCellEditing(
     rule: (entry?.of === wanted && entry.rule) || null,
     /** Escribe en la celda activa lo elegido de su lista, sin moverse. */
     put: (text: string) => {
+      if (isStopped()) {
+        return;
+      }
       setDraft(null);
       void write(draftAt(index, active, { text, place: "cell", mode: "enter" }), "picked");
     },
@@ -518,7 +541,7 @@ export function useCellEditing(
     undo: async () => draft === null && (await travel(workbookApi.undo)),
     redo: async () => draft === null && (await travel(workbookApi.redo)),
     /** Un cambio del libro entero, con lo que se escribía ya en su celda. false si no se pudo. */
-    restructure: async (order: (api: ApiSession) => Promise<Edited>) =>
+    restructure: async (order: (api: ApiSession) => Promise<Edited | null>) =>
       (await finish()) && (await travel(order)),
     /** false si lo escrito no se admitió o no se pudo guardar. */
     save: async () => (await finish()) && (await workbook.save()),

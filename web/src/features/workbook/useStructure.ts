@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { workbookApi } from "../../api/client";
 import { filesApi } from "../../api/files";
+import { protectionApi } from "../../api/protection";
 import type { ApiSession, Edited, LineResize, Lines } from "../../api/types";
 import type { CellEditing } from "./useCellEditing";
 import type { Workbook } from "./useWorkbook";
@@ -17,6 +18,10 @@ export interface SheetOrders {
   show: (sheet: number, visible: boolean) => Promise<boolean>;
   /** color en RRGGBB; null lo quita. */
   paint: (sheet: number, color: string | null) => Promise<boolean>;
+  /** Le quita la protección. */
+  unprotect: (sheet: number) => Promise<boolean>;
+  /** Lo mismo cuando pide clave. Dice por qué no se pudo; null si se quitó. */
+  unlock: (sheet: number, password: string) => Promise<string | null>;
 }
 
 /** Los cambios del libro entero: filas, columnas, hojas y volver al respaldo. En un libro grande tarda: solo va un cambio a la vez. */
@@ -53,8 +58,20 @@ export function useStructure(workbook: Workbook, editing: CellEditing) {
       setBusy(false);
     }
   };
-  const run = (order: (api: ApiSession) => Promise<Edited>) =>
+  const run = (order: (api: ApiSession) => Promise<Edited | null>) =>
     alone(() => editing.restructure(order));
+
+  const unlock = async (sheet: number, password: string) => {
+    let why = "Termina antes lo que estás escribiendo en la hoja.";
+    const isDone = await run((api) =>
+      // Se dice en el cuadro de la clave, no como un error de la ventana.
+      protectionApi.unprotect(api, sheet, password).catch((reason: Error) => {
+        why = reason.message;
+        return null;
+      }),
+    );
+    return isDone ? null : why;
+  };
 
   const orders: SheetOrders = {
     add: (sheet) => run((api) => workbookApi.addSheet(api, sheet)),
@@ -64,6 +81,8 @@ export function useStructure(workbook: Workbook, editing: CellEditing) {
     copy: (sheet) => run((api) => workbookApi.copySheet(api, sheet)),
     show: (sheet, visible) => run((api) => workbookApi.showSheet(api, sheet, visible)),
     paint: (sheet, color) => run((api) => workbookApi.paintTab(api, sheet, color)),
+    unprotect: (sheet) => run((api) => protectionApi.unprotect(api, sheet, "")),
+    unlock,
   };
 
   return {

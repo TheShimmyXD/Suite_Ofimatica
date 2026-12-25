@@ -31,10 +31,10 @@ const LEAVING = { yes: "Guardar", no: "No guardar", cancel: "Cancelar" };
 
 export default function App() {
   const [theme, toggleTheme] = useTheme();
-  const workbook = useWorkbook();
-  const { ready, book, sheet, styles, state, error } = workbook;
   const alerts = useAlert();
-  const editing = useCellEditing(workbook, alerts.ask);
+  const workbook = useWorkbook(alerts.warn);
+  const { ready, book, sheet, styles, state, error } = workbook;
+  const editing = useCellEditing(workbook, alerts);
   const choices = useChoices(workbook, editing);
   const formatting = useFormatting(workbook, editing);
   const structure = useStructure(workbook, editing);

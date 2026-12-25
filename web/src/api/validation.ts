@@ -3,9 +3,9 @@ import { cellName } from "../shared/references";
 import { request } from "./client";
 import type { ApiSession, Edited } from "./types";
 
-/** El aviso de un valor que la regla de su celda no admite. */
+/** El aviso de un valor que la regla de su celda no admite. notice solo informa: lo pone la ventana. */
 export interface AlertView {
-  severity: "stop" | "warning" | "information";
+  severity: "stop" | "warning" | "information" | "notice";
   title: string;
   text: string;
 }

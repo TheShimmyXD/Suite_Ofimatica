@@ -43,6 +43,8 @@ export interface Draft {
   pointed: Pointed | null;
   /** La hoja donde quedará, si ya se fue a otra: desde ahí toda referencia lleva el nombre de la suya. */
   home: Ground | null;
+  /** Se abrió una celda que no muestra su contenido: sin escribir nada, se queda como está. */
+  isHidden: boolean;
 }
 
 /** El editor recién abierto, con el cursor al final. */
@@ -52,7 +54,10 @@ export function draftAt(
   { text, place, mode }: Pick<Draft, "text" | "place" | "mode">,
 ): Draft {
   const caret = { start: text.length, end: text.length };
-  const closed = { aim: null, listAt: null, picked: 0, pointed: null, home: null };
+  const closed = {
+    ...{ aim: null, listAt: null, picked: 0, pointed: null, home: null },
+    isHidden: false,
+  };
   return { text, place, mode, sheet, cell, caret, ...closed };
 }
 

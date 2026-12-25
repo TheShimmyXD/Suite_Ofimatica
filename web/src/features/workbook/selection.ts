@@ -1,4 +1,5 @@
 // Lo elegido en la hoja y cómo se mueve con el teclado. Sin React ni píxeles.
+import type { SheetProtection } from "../../api/protection";
 import type { Area, Lines, Spot } from "../../api/types";
 import { MOST_COLUMNS, MOST_ROWS, type Axis } from "./axis";
 import type { Hit } from "./panes";
@@ -21,6 +22,8 @@ export interface Ground {
   rows: Axis;
   columns: Axis;
   merged: Area[];
+  /** null si la hoja no está protegida. */
+  protection?: SheetProtection | null;
 }
 
 export const selectionAt = (cell: Cell): Selection => ({ anchor: cell, corner: cell });

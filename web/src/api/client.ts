@@ -30,6 +30,9 @@ import type { AlertView } from "./validation";
 /** Un error de la API, ya en español para la pantalla. */
 export class ApiError extends Error {}
 
+/** La hoja está protegida y no lo deja: se dice en un aviso, como en Excel. */
+export class ProtectedSheet extends ApiError {}
+
 /** La validación de la celda no admite lo escrito: alert es lo que hay que preguntar. */
 export class RefusedEntry extends ApiError {
   readonly alert: AlertView;
@@ -56,7 +59,8 @@ async function errorFor(response: Response): Promise<ApiError> {
       return new RefusedEntry(body.alert);
     }
     if (typeof body.detail === "string") {
-      return new ApiError(body.detail);
+      const Reason = response.status === 423 ? ProtectedSheet : ApiError;
+      return new Reason(body.detail);
     }
   } catch {
     // Sin cuerpo JSON: queda el mensaje por código.

@@ -361,8 +361,8 @@ export function SheetGrid(props: Props) {
     layer.leave();
     layer.hide();
     const isChosen = lines ? lines.count > 1 : cell && overlaps(range, cell);
-    if (!isChosen) {
-      editing.point(hit, false);
+    if (!isChosen && !editing.point(hit, false)) {
+      return;
     }
     const on = lines ?? cell;
     if (on) {

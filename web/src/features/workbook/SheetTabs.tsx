@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { SheetTab } from "../../api/types";
 import { ContextMenu, type MenuPlace } from "../../shared/ContextMenu";
+import { PasswordDialog } from "../protection/PasswordDialog";
 import { ColorChoices } from "./ColorChoices";
 import { colorCode } from "./formatButtons";
 import { SheetName } from "./SheetName";
@@ -25,7 +26,7 @@ interface Props {
 /** Lo que está abierto sobre una pestaña: su menú, o lo que él abre. */
 interface Panel extends MenuPlace {
   tab: SheetTab;
-  shows: "menu" | "color" | "hidden";
+  shows: "menu" | "color" | "hidden" | "password";
 }
 
 export function SheetTabs({ tabs, hidden, chosen, theme, onChoose, orders, onLeave }: Props) {
@@ -121,6 +122,22 @@ export function SheetTabs({ tabs, hidden, chosen, theme, onChoose, orders, onLea
             { label: "Cambiar nombre", pick: () => setRenamed(panel.tab.index) },
             { label: "Duplicar", pick: () => void orders.copy(panel.tab.index) },
             { label: "Color de pestaña...", pick: () => setPanel({ ...panel, shows: "color" }) },
+            ...(panel.tab.lock === "open"
+              ? [
+                  {
+                    label: "Desproteger hoja",
+                    pick: () => void orders.unprotect(panel.tab.index),
+                  },
+                ]
+              : []),
+            ...(panel.tab.lock === "key"
+              ? [
+                  {
+                    label: "Desproteger hoja...",
+                    pick: () => setPanel({ ...panel, shows: "password" as const }),
+                  },
+                ]
+              : []),
             { label: "Ocultar", pick: () => void orders.show(panel.tab.index, false) },
             ...(hidden.length > 0
               ? [
@@ -144,6 +161,16 @@ export function SheetTabs({ tabs, hidden, chosen, theme, onChoose, orders, onLea
             pick: () => void orders.show(tab.index, true),
           }))}
           onClose={close}
+        />
+      )}
+      {panel?.shows === "password" && (
+        <PasswordDialog
+          sheet={panel.tab.name}
+          onTry={(password) => orders.unlock(panel.tab.index, password)}
+          onClose={() => {
+            close();
+            onLeave();
+          }}
         />
       )}
       {panel?.shows === "color" && (

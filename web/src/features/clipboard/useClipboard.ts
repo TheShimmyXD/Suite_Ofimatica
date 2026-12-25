@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { workbookApi } from "../../api/client";
+import { ProtectedSheet, workbookApi } from "../../api/client";
 import type { ApiSession, Area, BookView, Edited, FillKind, PasteKind } from "../../api/types";
+import { whyLocked } from "../protection/freeCells";
 import { fullRange } from "../workbook/selection";
 import type { CellEditing } from "../workbook/useCellEditing";
 import type { Keystroke } from "../workbook/keys";
@@ -61,6 +62,11 @@ export function useClipboard(
   const fail = (reason: string) => command(() => Promise.reject(new Error(reason)));
 
   const copy = async (isCut: boolean) => {
+    const why = isCut && ground ? whyLocked(ground, range) : null;
+    if (why !== null) {
+      await command(() => Promise.reject(new ProtectedSheet(why)));
+      return;
+    }
     const mine: Copied = { sheet: index, area: range, isCut, text: null, book, writes };
     setLast(mine);
     const asked = command((api) => workbookApi.copiedText(api, index, range));
