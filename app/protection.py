@@ -136,7 +136,8 @@ class ProtectionBook:
         before, after = change.before, change.after
         if before.merged != after.merged:
             raise ProtectedSheetError(f"La hoja está protegida y no deja combinar celdas. {_HOW}")
-        if before.lines != after.lines:
+        # Filtrar tiene su propio permiso, que se mira antes de hacerlo.
+        if before.lines != after.lines and not change.by_filter:
             is_wide = before.lines.columns != after.lines.columns
             permission = Permission.FORMAT_COLUMNS if is_wide else Permission.FORMAT_ROWS
             self.check_allowed(book, change.sheet, permission)

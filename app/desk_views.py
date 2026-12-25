@@ -62,8 +62,8 @@ class BackupView:
 class Edited:
     """
     Qué dejó un cambio: en qué hojas cambió algo y qué área tocó, para mostrarla. sheet y area
-    son None si no cambió nada. styles es cuántos estilos tiene ya el libro; resized, si alguna
-    fila cambió de alto; annotated, si lo que cambió son notas o enlaces de sheet. book solo viene
+    son None si no cambió nada. styles es cuántos estilos tiene ya el libro; resized, si cambiaron
+    las medidas de la hoja o sus filtros; annotated, si lo que cambió son notas o enlaces de sheet. book solo viene
     si entraron o salieron filas, columnas u hojas: nada de lo que la ventana recordaba del libro
     sirve ya, y las hojas pueden tener otra posición.
     """

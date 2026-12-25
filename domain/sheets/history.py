@@ -52,13 +52,14 @@ class Snapshot:
 class Change:
     """
     Un cambio hecho de una vez en una hoja, con lo que había antes y lo que quedó. area es la
-    que se muestra, si no es la de sus celdas.
+    que se muestra, si no es la de sus celdas. by_filter es que sus filas las esconde un filtro.
     """
 
     sheet: int
     before: Snapshot
     after: Snapshot
     area: Area | None = None
+    by_filter: bool = False
 
     @property
     def is_empty(self) -> bool:

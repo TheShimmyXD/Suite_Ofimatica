@@ -44,9 +44,14 @@ def filter_at(content: BookContent, index: int, area: Area) -> FilterPlace:
     content.check_has_cells(index)
     tables = content.sheet(index).tables
     table = next((table for table in tables if table.area.contains(area)), None)
+    return FilterPlace(table, saved_filter(content, index, table))
+
+
+def saved_filter(content: BookContent, index: int, table: Table | None) -> SavedFilter | None:
+    """El filtro de esa tabla o, sin ella, el de la hoja; None si no tiene flechas."""
     part = content.info.sheets[index].part
     try:
-        return FilterPlace(table, read_filter(content.package, part, table and table.area))
+        return read_filter(content.package, part, table and table.area)
     except (PackageError, ValueError) as exc:
         name = content.info.sheets[index].name
         raise WorkbookFileError(f"No se pudo leer el filtro de {name}.") from exc
@@ -158,7 +163,7 @@ def _put(
     }
     before, after = changed_extras(content.package, package, part)
     content.change_extras(index, package)
-    change = Change(index, Snapshot({}, extras=before), Snapshot({}, extras=after))
+    change = Change(index, Snapshot({}, extras=before), Snapshot({}, extras=after), by_filter=True)
     state = LineState(tuple(sheet.column_formats), defaults_of(sheet), rows)
     return lines_change(content, index, area, state, change)
 

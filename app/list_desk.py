@@ -1,0 +1,112 @@
+"""Ordenar y filtrar listas en el escritorio."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from datetime import date
+
+from app.cell_views import cell_views
+from app.desk import WorkbookDesk
+from app.desk_views import Edited
+from app.sorting import SortOrder
+from app.workbooks import OpenWorkbook
+from domain.sheets.filtering import ColumnFilter, Conditions, typed_condition
+from domain.sheets.history import Change
+from domain.sheets.protection import Permission
+from domain.sheets.references import Area
+from domain.sheets.sorting import SortKey, list_around
+
+
+@dataclass(frozen=True, slots=True)
+class ListView:
+    """
+    La lista que se va a ordenar, con su encabezado si has_heading. headings es lo que se ve en
+    cada celda de su primera fila, sea o no el encabezado.
+    """
+
+    area: Area
+    has_heading: bool
+    headings: list[str]
+
+
+class ListDesk:
+    """Las listas del libro que tiene abierto el escritorio, sea cual sea."""
+
+    def __init__(self, desk: WorkbookDesk) -> None:
+        self._desk = desk
+
+    def list_at(self, index: int, area: Area) -> ListView:
+        """Lo que el cuadro de ordenar muestra al abrirse, para lo elegido."""
+
+        def look(book: OpenWorkbook) -> ListView:
+            self._desk.protection.check_allowed(book, index, Permission.SORT)
+            sheet = book.sheet(index)
+            table = next((table for table in sheet.tables if table.area.contains(area)), None)
+            if table is None:
+                found, has_heading = list_around(sheet, area, book.info.styles)
+            else:
+                found = replace(table.area, bottom=table.body.bottom)
+                has_heading = bool(table.header_rows)
+            first = replace(found, bottom=found.top)
+            texts = {view.column: view.text for view in cell_views(book, sheet, first, {})}
+            columns = range(found.left, found.right + 1)
+            return ListView(found, has_heading, [texts.get(column, "") for column in columns])
+
+        return self._desk.read(index, look)
+
+    def sort(
+        self, index: int, area: Area, keys: list[SortKey], *, has_heading: bool, exact: bool = False
+    ) -> Edited:
+        """Ordena esa lista por varias columnas; la primera manda."""
+        order = SortOrder(area, keys, has_heading, exact)
+        return self._change(index, Permission.SORT, lambda book: book.sort_rows(index, order))
+
+    def sort_by_cell(
+        self, index: int, area: Area, active: tuple[int, int], *, descends: bool
+    ) -> Edited:
+        """Los botones de ordenar: la lista de lo elegido, por la columna de la celda activa."""
+        return self._change(
+            index,
+            Permission.SORT,
+            lambda book: book.sort_by_cell(index, area, active, descends=descends),
+        )
+
+    def toggle_filter(self, index: int, area: Area) -> Edited:
+        return self._change(index, Permission.FILTER, lambda book: book.toggle_filter(index, area))
+
+    def filter_column(
+        self, index: int, area: Area, column: int, rule: ColumnFilter | None
+    ) -> Edited:
+        """
+        Filtra una columna de la lista donde está el área; None le quita lo que filtraba. Las
+        condiciones van como las escribe el autor.
+        """
+
+        def order(book: OpenWorkbook) -> Change:
+            wanted = rule
+            if isinstance(rule, Conditions):
+                uses_1904 = book.info.uses_1904_dates
+                tests = tuple(
+                    typed_condition(test.comparison, test.text, date.today(), uses_1904=uses_1904)
+                    for test in rule.tests
+                )
+                wanted = replace(rule, tests=tests)
+            return book.filter_column(index, area, column, wanted)
+
+        return self._change(index, Permission.FILTER, order)
+
+    def clear_filters(self, index: int, area: Area) -> Edited:
+        return self._change(index, Permission.FILTER, lambda book: book.clear_filters(index, area))
+
+    def reapply_filter(self, index: int, area: Area) -> Edited:
+        return self._change(index, Permission.FILTER, lambda book: book.reapply_filter(index, area))
+
+    def _change(
+        self, index: int, permission: Permission, order: Callable[[OpenWorkbook], Change]
+    ) -> Edited:
+        def allowed(book: OpenWorkbook) -> Change:
+            self._desk.protection.check_allowed(book, index, permission)
+            return order(book)
+
+        return self._desk.change(index, allowed)

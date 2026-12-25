@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from domain.sheets.cells import RowFormat, Sheet
 from domain.sheets.display import (
@@ -62,6 +62,14 @@ class ProtectionView:
 
 
 @dataclass(frozen=True, slots=True)
+class FilterView:
+    """Un filtro: sus flechas van en la primera fila del área. filtering, qué columnas filtran."""
+
+    area: Area
+    filtering: list[int]
+
+
+@dataclass(frozen=True, slots=True)
 class SheetLayout:
     """
     Medidas de una hoja, en píxeles. rows y columns son la última fila y columna usadas;
@@ -88,6 +96,7 @@ class SheetLayout:
     rules_note: str | None = None
     # None si la hoja no está protegida.
     protection: ProtectionView | None = None
+    filters: list[FilterView] = field(default_factory=list)
 
 
 def sheet_layout(sheet: Sheet, font: FontMeasure, drawings: tuple[Drawing, ...]) -> SheetLayout:

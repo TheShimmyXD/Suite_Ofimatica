@@ -132,8 +132,9 @@ class WorkbookDesk:
             sheet = self._sheet(index)
             book = self._open_book()
             layout = sheet_layout(sheet, measure(book.info.normal_font), book.drawings(index))
-            note = rules_note(book.rules_not_shown(index))
-            return replace(layout, rules_note=note, protection=self.protection.view(book, index))
+            note, protection = rules_note(book.rules_not_shown(index)), self.protection
+            guard, filters = protection.view(book, index), book.filter_views(index)
+            return replace(layout, rules_note=note, protection=guard, filters=filters)
 
     def image(self, part: str) -> tuple[bytes, str]:
         """Una imagen del libro y su tipo. DeskError si la ventana no la puede pintar."""
@@ -561,11 +562,10 @@ class WorkbookDesk:
         if area is None:
             rows, columns = zip(*change.before.cells, strict=True)
             area = Area(min(rows), min(columns), max(rows), max(columns))
-        # Con lo pegado van notas y enlaces.
+        # Con lo pegado van notas y enlaces, y las flechas de un filtro van con las medidas.
         annotated = change.before.extras != change.after.extras
-        return Edited(
-            sheets, change.sheet, area, styles, change.resizes, state, annotated=annotated
-        )
+        resized = change.resizes or annotated
+        return Edited(sheets, change.sheet, area, styles, resized, state, annotated=annotated)
 
     def _view(self, book: OpenWorkbook) -> BookView:
         return book_view(book, self._state(book), self.protection, is_new=self._is_new)

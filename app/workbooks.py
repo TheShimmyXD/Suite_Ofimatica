@@ -12,6 +12,7 @@ from app.book_content import BookContent, has_same_content, has_same_value, row_
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
 from app.conditional import Met, RuleBook
+from app.filter_views import filter_views
 from app.filtering import (
     FilterPlace,
     clear_filters,
@@ -20,6 +21,7 @@ from app.filtering import (
     reapply_filter,
     toggle_filter,
 )
+from app.finding import Replaced, find_cells, replace_cells
 from app.hidden_rows import read_row_state
 from app.line_sizes import LineSize, resize_lines
 from app.pasting import (
@@ -31,6 +33,7 @@ from app.pasting import (
     paste_cells,
     repeat_first,
 )
+from app.sheet_layout import FilterView
 from app.sorting import SortOrder, sort_by_cell, sort_rows
 from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
@@ -38,6 +41,7 @@ from domain.sheets.drawings import Drawing
 from domain.sheets.editing import EditError
 from domain.sheets.filling import FillKind
 from domain.sheets.filtering import ColumnFilter
+from domain.sheets.finding import Search
 from domain.sheets.formatting import FormatChange
 from domain.sheets.history import Cells, Change, Snapshot
 from domain.sheets.merging import Merge
@@ -194,6 +198,10 @@ class OpenWorkbook:
         """El filtro de la tabla en la que está el área o, si no está en una, el de la hoja."""
         return filter_at(self._content, index, area)
 
+    def filter_views(self, index: int) -> list[FilterView]:
+        """Los filtros de una hoja: el suyo y los de sus tablas."""
+        return filter_views(self._content, index)
+
     def toggle_filter(self, index: int, area: Area) -> Change:
         """Pone las flechas de filtro a la lista de lo elegido, o las quita."""
         return toggle_filter(self._content, index, area)
@@ -211,6 +219,18 @@ class OpenWorkbook:
     def reapply_filter(self, index: int, area: Area) -> Change:
         """Filtra otra vez con lo que hay escrito ahora."""
         return reapply_filter(self._content, index, area)
+
+    def find_cells(
+        self, index: int, search: Search, *, in_values: bool = False
+    ) -> list[tuple[int, int]]:
+        """Dónde está un texto, por filas: en lo que muestra la barra o en lo que se ve."""
+        return find_cells(self._content, index, search, in_values=in_values)
+
+    def replace_cells(
+        self, index: int, search: Search, new: str, spots: set[tuple[int, int]] | None = None
+    ) -> Replaced:
+        """Reemplaza un texto en esas celdas, o en todas."""
+        return replace_cells(self._content, index, search, new, spots)
 
     def fit_moved(self, index: int, area: Area) -> None:
         """Mide otra vez las filas a las que llegaron celdas que cambian su alto."""
