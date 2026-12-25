@@ -16,7 +16,7 @@ BANK = json.loads((FIXTURES_DIR.parent / "excel_typing.json").read_text(encoding
 FORMULAS = {
     text: file for text, file, _ in BANK["formulas"] if text.startswith("=") and text != "="
 }
-# Lo que Excel en español no entiende, o guarda de otro modo, y la suite resuelve (D-16).
+# Lo que Excel en español no entiende, o guarda de otro modo, y la suite resuelve.
 DIFFERENT = {
     "=SUM(A1:A3)": "SUM(A1:A3)",
     "=ROUND(A1;2)": "ROUND(A1,2)",

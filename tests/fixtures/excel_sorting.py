@@ -11,7 +11,7 @@ SORTS son los casos sobre sorting.xlsx, un libro por caso, con sus pasos unidos 
   `filtro ordena B`                ordenar desde el filtro que hay puesto
   y escribir antes, como en excel_copying.py.
 TEXTS son textos que se ordenan de menor a mayor, desde su orden y desde el contrario.
-El banco (excel_sorting.json) lo escribe Agente_Suite_Ofimatica/juez/ordenar.py.
+El banco (excel_sorting.json) sale de repetir los casos en ese Excel.
 """
 
 from __future__ import annotations

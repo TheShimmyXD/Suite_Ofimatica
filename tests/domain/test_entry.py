@@ -97,7 +97,7 @@ def test_keys_are_read_as_in_excel():
         entry = read_entry(text, style_of(form), TODAY)
         got = entry.content
         if is_formula:
-            # sum está en inglés: Excel en español no la conoce y la suite sí (D-16).
+            # sum está en inglés: Excel en español no la conoce y la suite sí.
             same = isinstance(got, Formula) and f"={got.text}".lower() == content.lower()
         else:
             same = got == (content if isinstance(got, str) else float(content))

@@ -10,6 +10,7 @@ from domain.sheets.display import plain_text
 from domain.sheets.references import Area
 from logging_config import level_from_debug, setup_logging
 from paths import ROOT
+from services.desktop.launcher import data_home, install_launcher
 from services.desktop.window import WindowError, open_window, window_binary
 
 
@@ -39,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     formulas.add_argument("libro", type=Path)
     window = orders.add_parser("ventana", help="abre la ventana; es lo que se hace sin orden")
     window.add_argument("libro", type=Path, nargs="?")
+    orders.add_parser("acceso", help="agrega la suite al menú de aplicaciones (Linux)")
     api = orders.add_parser("api", help="la API que lanza la ventana; no se usa a mano")
     api.add_argument("libro", type=Path, nargs="?")
     return parser
@@ -105,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_view(args.libro, args.hoja, args.rango)
     if args.order == "formulas":
         return run_formulas(args.libro)
+    if args.order == "acceso":
+        # sys.executable va sin resolver: el Python de .venv es un enlace al del sistema.
+        print(install_launcher(ROOT, Path(sys.executable), data_home()))
+        return 0
     if args.order == "api":
         # Se importa aquí: FastAPI tarda y las demás órdenes no lo usan.
         from entrypoints.api.run import run_api

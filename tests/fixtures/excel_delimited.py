@@ -1,7 +1,7 @@
 """
 Los casos de CSV que se midieron en el Excel del autor: qué lee y qué bytes escribe.
 
-Los mide Agente_Suite_Ofimatica/juez/delimitados.py y quedan en excel_delimited.json. Su Excel usa
+Lo medido queda en excel_delimited.json. Su Excel usa
 punto y coma como separador, coma decimal y punto de miles.
 """
 

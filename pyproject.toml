@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Suite de ofimática de escritorio que edita archivos de Excel sin dañar lo que no se tocó."
 requires-python = ">=3.12"
 dependencies = [
-    # API local para la ventana de Tauri. No se publica: se instala antes desde ../jacck_common.
+    # API local para la ventana de Tauri. No está en PyPI: se instala antes desde vendor/.
     "jacck_common[webapi]>=0.4.0",
     # Motor de fórmulas. Versión exacta: cada cambio se compara antes con lo que guardó Excel.
     "formualizer==0.18.0",
@@ -29,8 +29,8 @@ py-modules = []
 [tool.python-programmer]
 # Tipo de proyecto para check_structure.py: "web" (domain/services/app/entrypoints y web/).
 type = "web"
-# Trabajo local que no es código de la aplicación.
-exclude = ["Agente_Suite_Ofimatica"]
+# Copia de una librería propia: se edita en su proyecto.
+exclude = ["vendor/jacck_common"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
@@ -41,7 +41,7 @@ addopts = "-n 6"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = [".claude", "Agente_Suite_Ofimatica"]
+extend-exclude = ["vendor/jacck_common"]
 
 [tool.ruff.lint]
 # E/F: errores básicos, I: orden de imports, UP: sintaxis moderna,

@@ -11,6 +11,8 @@ build/
 node_modules/
 dist/
 desktop/src-tauri/target/
+# Copia de la ventana que deja install.sh antes de borrar target/
+desktop/bin/
 desktop/src-tauri/gen/
 desktop/src-tauri/.cargo/
 
@@ -42,9 +44,3 @@ logs/
 local_settings.json
 secure_credentials.json
 
-# -- Trabajo local, no se entrega ------------------------------
-.claude/
-Agente_Suite_Ofimatica/
-PLAN_*
-PROMPT_*
-suite-ofimatica.toml

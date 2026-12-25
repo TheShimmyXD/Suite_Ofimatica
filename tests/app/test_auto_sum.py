@@ -37,7 +37,7 @@ def desk() -> WorkbookDesk:
 
 
 def shown(text: str) -> str:
-    """Lo que Excel escribió, como lo muestra la suite: con los nombres en inglés (D-12)."""
+    """Lo que Excel escribió, como lo muestra la suite: con los nombres en inglés."""
     return formula_text(to_file(text[1:])) if text.startswith("=") else text
 
 

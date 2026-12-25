@@ -23,8 +23,9 @@ import time
 from pathlib import Path
 
 from paths import ROOT
+from services.desktop.window import window_binary
 
-BINARY = ROOT.parent / "jacck_common/rust/target/release/suite-ofimatica-desktop"
+BINARY = window_binary(ROOT)
 STORE = Path("local.suiteofimatica.desktop/localstorage/tauri_localhost_0.localstorage")
 TIMEOUT_S = 300
 # Tres cuadros seguidos sin pintar a 60 por segundo: desde ahí se nota.

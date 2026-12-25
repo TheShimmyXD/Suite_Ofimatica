@@ -2,8 +2,8 @@
 Qué deja el Excel 2024 del autor al cambiar anchos, altos y formato de filas y columnas enteras.
 
 CASES son los cambios, sobre sizes.xlsx. El banco (excel_sizes.json) guarda en "base" las partes de
-ese libro como las escribe Excel sin cambiar nada, y por caso lo que quedó distinto. Lo escribe
-Agente_Suite_Ofimatica/juez/medidas.py.
+ese libro como las escribe Excel sin cambiar nada, y por caso lo que quedó distinto. Sale
+de hacer cada cambio en Excel.
 """
 
 from __future__ import annotations

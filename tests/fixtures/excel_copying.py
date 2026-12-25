@@ -10,7 +10,7 @@ BOOKS son los casos sobre cada fixture, un libro por caso, con sus pasos unidos 
   `A2 = 5`, `J2:J5 = {A2:A5*2}`    escribir antes, un valor o una matriz
   `A1:B5 filtra >15`               filtrar por la primera columna
 SEEDS son los rellenos de una serie: por nombre, lo que hay escrito y el formato de cada celda.
-El banco (excel_copying.json) lo escribe Agente_Suite_Ofimatica/juez/copiar.py.
+El banco (excel_copying.json) sale de repetir los casos en ese Excel.
 """
 
 from __future__ import annotations

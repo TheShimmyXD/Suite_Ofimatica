@@ -36,7 +36,7 @@ def in_the_bar(content) -> str | None:
         return None
     if not content.startswith("="):
         return content
-    # La suite muestra los nombres en inglés (D-12); el Excel del banco, en español.
+    # La suite muestra los nombres en inglés; el Excel del banco, en español.
     return RX_NAME.sub(lambda name: SPANISH_NAMES.get(name[0], name[0]), formula_text(content[1:]))
 
 

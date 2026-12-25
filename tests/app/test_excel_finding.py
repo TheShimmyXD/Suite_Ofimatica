@@ -19,7 +19,7 @@ from tests.fixtures.excel_sorting import BANK, CELLS
 FINDING = json.loads(BANK.read_text("utf-8"))["finding"]
 # Con estos formatos se ve lo mismo que vio Excel: el juez los mandó por COM y él los leyó en español.
 SAME_LOOK = {"B1": '"$"0.0000', "B3": '"$"0.0000', "B5": "0.0"}
-# La suite muestra SUM y NA donde Excel mostraba SUMA y NOD (D-12): van en su propia prueba.
+# La suite muestra SUM y NA donde Excel mostraba SUMA y NOD: van en su propia prueba.
 NAMED = {"B3", "C3"}
 
 
@@ -76,7 +76,7 @@ def test_replaces_the_same_as_excel(book, what, new, whole, exact, changes):
 
 
 def test_names_are_the_ones_the_bar_shows(book):
-    """D-12: la barra de la suite dice SUM y NA; la de Excel en español, SUMA y NOD."""
+    """La barra de la suite dice SUM y NA; la de Excel en español, SUMA y NOD."""
     assert places(find_cells(book._content, 0, Search("SUM("))) == ["B3"]
     assert find_cells(book._content, 0, Search("SUMA(")) == []
     replace_cells(book._content, 0, Search("SUM("), "MAX(")

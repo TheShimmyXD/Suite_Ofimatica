@@ -4,7 +4,7 @@ Qué lista de valores muestra Excel al abrir la flecha de un filtro.
 Cada caso es una lista desde A1 con un encabezado: rows son las filas de datos, y cada celda va como
 su valor, o como [valor, formato]. Un texto que empieza por = es una fórmula. column es la flecha que
 se abre; outside, cuántas de las últimas quedan fuera del filtro; chosen, las fechas marcadas en ella por año, mes, día y hora; filters, lo que ya filtra ([campo, argumentos de Range.AutoFilter]), y hidden, las filas de
-la hoja ocultas a mano. El banco lo escribe Agente_Suite_Ofimatica/juez/listas.py.
+la hoja ocultas a mano. El banco sale de abrir cada lista en Excel.
 """
 
 from __future__ import annotations

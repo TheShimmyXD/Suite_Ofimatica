@@ -3,7 +3,7 @@ Qué deja el Excel 2024 del autor en el archivo al cambiar el formato de unas ce
 
 CASES son los cambios, sobre formats.xlsx. El banco (excel_formats.json) guarda, por caso, lo que
 quedó distinto: por celda, los atributos de su estilo y su contenido; por fila, su alto; y las
-combinadas. Lo escribe Agente_Suite_Ofimatica/juez/formato.py.
+combinadas. Sale de hacer cada cambio en Excel.
 """
 
 from __future__ import annotations
