@@ -71,6 +71,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Validación de datos: la flecha con su lista (también Alt+abajo y al teclear), el mensaje de la celda,
   y el aviso que rechaza o pregunta cuando lo escrito no cumple, con los botones de Excel.
 - Pegar texto de otros programas, que se lee como si se escribiera, y copiar hacia ellos.
+- Archivos CSV: se abren como un libro de una hoja, con el separador, los decimales y la codificación
+  que se elijan, sin perder los ceros a la izquierda. Al guardar, las filas que no se editaron quedan
+  idénticas. Un libro se guarda como CSV desde la flecha de Guardar.
 
 ### Cambiado
 - Al escribir una fórmula, las flechas señalan o dejan lo escrito, como en Excel; para mover el cursor

@@ -72,6 +72,22 @@
   background: var(--color-surface);
 }
 
+.text-format label {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.form-box .text-format select {
+  width: 100%;
+}
+
+.text-format p {
+  margin-top: 12px;
+  color: var(--color-text-muted);
+}
+
 .start-new {
   display: flex;
   width: max-content;

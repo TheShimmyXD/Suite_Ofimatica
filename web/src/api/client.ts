@@ -299,5 +299,7 @@ export const workbookApi = {
     }),
   undo: (session: ApiSession) => request<Edited>(session, "/undo", {}),
   redo: (session: ApiSession) => request<Edited>(session, "/redo", {}),
-  save: (session: ApiSession) => request<EditState>(session, "/save", {}),
+  /** sheet es la hoja a la vista: un CSV solo guarda esa. */
+  save: (session: ApiSession, sheet: number) =>
+    request<EditState>(session, `/save?sheet=${sheet}`, {}),
 };

@@ -20,6 +20,7 @@ interface Props {
   onRestore: () => void;
   onSave: () => void;
   onSaveAs: () => void;
+  onSaveAsText: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleTheme: () => void;
@@ -77,6 +78,7 @@ export function Toolbar({ ready, book, state, isTyping, theme, files, ...on }: P
             <SaveMenu
               readBackup={files.readBackup}
               onSaveAs={on.onSaveAs}
+              onSaveAsText={on.onSaveAsText}
               onRestore={on.onRestore}
               close={close}
             />

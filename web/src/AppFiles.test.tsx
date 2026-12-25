@@ -251,7 +251,7 @@ describe("guardar como", () => {
     await start(NOTHING, book("obra.xlsm"));
     askWhereToSave.mockResolvedValue(null);
     fireEvent.click(button("Más formas de guardar"));
-    fireEvent.click(button("Guardar como…"));
+    fireEvent.click(button("Guardar como..."));
     await settle();
     expect(askWhereToSave.mock.lastCall?.[0].filters[0].extensions).toEqual(["xlsm"]);
     expect(filesApi.saveAs).not.toHaveBeenCalled();

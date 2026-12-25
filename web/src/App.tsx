@@ -4,8 +4,11 @@ import "./App.css";
 import "./features/files/files.css";
 import { RecoveryNotice } from "./features/files/RecoveryNotice";
 import { StartScreen } from "./features/files/StartScreen";
+import { TextBand } from "./features/files/TextBand";
+import { TextFormatDialog } from "./features/files/TextFormatDialog";
 import { useFiles } from "./features/files/useFiles";
 import { useSaving } from "./features/files/useSaving";
+import { useTextFormat } from "./features/files/useTextFormat";
 import { useAnnotations } from "./features/annotations/useAnnotations";
 import { useClipboard } from "./features/clipboard/useClipboard";
 import { SortQuestions } from "./features/lists/SortDialogs";
@@ -28,7 +31,13 @@ import { useWorkbook } from "./features/workbook/useWorkbook";
 import { useZoom } from "./features/workbook/useZoom";
 import { useTheme } from "./shared/theme/useTheme";
 
-const BOOK_FILES = [{ name: "Libros de Excel", extensions: ["xlsx", "xlsm"] }];
+const BOOKS = ["xlsx", "xlsm"];
+const TEXTS = ["csv", "txt", "tsv", "tab"];
+const BOOK_FILES = [
+  { name: "Libros y CSV", extensions: [...BOOKS, ...TEXTS] },
+  { name: "Libros de Excel", extensions: BOOKS },
+  { name: "CSV y texto", extensions: TEXTS },
+];
 const LEAVING = { yes: "Guardar", no: "No guardar", cancel: "Cancelar" };
 
 export default function App() {
@@ -64,6 +73,7 @@ export default function App() {
     return answer === LEAVING.yes ? saving.saveFinished() : answer === LEAVING.no;
   };
   const files = useFiles(workbook, mayLeave);
+  const text = useTextFormat(workbook, saving, mayLeave);
   useCloseGuard(mayLeave, files.forgetChanges);
 
   const openPath = async (path: string) => {
@@ -127,12 +137,20 @@ export default function App() {
         onRestore={structure.restoreBackup}
         onSave={() => void saving.save()}
         onSaveAs={() => void saving.saveAs()}
+        onSaveAsText={text.askToSave}
         onUndo={() => void editing.undo()}
         onRedo={() => void editing.redo()}
         onToggleTheme={toggleTheme}
       />
       {sheet && <FormatRibbon formatting={formatting} clipboard={clipboard} lists={lists} />}
       {sheet && <FormulaBar editing={editing} />}
+      {text.open && (
+        <TextBand
+          format={text.open}
+          onReread={text.askToRead}
+          onSaveAsBook={() => void saving.saveAsBook()}
+        />
+      )}
       <RecoveryNotice
         lost={files.lost}
         onRecover={(lost) => void files.recover(lost)}
@@ -186,6 +204,7 @@ export default function App() {
         onLeave={editing.focusSheet}
       />
       <SortQuestions lists={lists} />
+      {text.dialog && <TextFormatDialog {...text.dialog} />}
       {alerts.asked && <AlertDialog alert={alerts.asked.alert} onAnswer={alerts.asked.answer} />}
       {structure.isBusy && <div className="veil" role="status" aria-label="Cambiando el libro…" />}
     </div>

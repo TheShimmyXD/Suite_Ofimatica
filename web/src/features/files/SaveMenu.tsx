@@ -5,12 +5,13 @@ import { momentText } from "../../shared/moment";
 interface Props {
   readBackup: () => Promise<Backup | null>;
   onSaveAs: () => void;
+  onSaveAsText: () => void;
   onRestore: () => void;
   close: () => void;
 }
 
 /** Lo que abre la flecha de Guardar. El respaldo se busca cada vez: guardar lo cambia. */
-export function SaveMenu({ readBackup, onSaveAs, onRestore, close }: Props) {
+export function SaveMenu({ readBackup, onSaveAs, onSaveAsText, onRestore, close }: Props) {
   const [backup, setBackup] = useState<Backup | null>(null);
   useEffect(() => {
     let left = false;
@@ -31,7 +32,14 @@ export function SaveMenu({ readBackup, onSaveAs, onRestore, close }: Props) {
   return (
     <>
       <button className="menu-item" title="Ctrl+Mayús+S o F12" onClick={run(onSaveAs)}>
-        Guardar como…
+        Guardar como...
+      </button>
+      <button
+        className="menu-item"
+        title="Los valores de la hoja a la vista, para otros programas."
+        onClick={run(onSaveAsText)}
+      >
+        Guardar como CSV...
       </button>
       <button
         className="menu-item"

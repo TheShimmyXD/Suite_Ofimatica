@@ -1,6 +1,6 @@
 // Lo que la ventana pide de archivos: libro nuevo, guardar como, recientes, copias y respaldo.
 import { request } from "./client";
-import type { ApiSession, BookView, Edited } from "./types";
+import type { ApiSession, BookView, Edited, TextFormat } from "./types";
 
 /** Un libro abierto hace poco. when es hora local, en ISO 8601. */
 export interface RecentFile {
@@ -39,8 +39,15 @@ export const filesApi = {
     request<KnownFiles>(session, "/discard", { key }, FILES),
   /** Un libro nuevo, que no tiene archivo hasta Guardar como. */
   create: (session: ApiSession) => request<BookView>(session, "/new", {}),
-  /** El diálogo de guardar ya preguntó si se pisa el archivo que haya en path. */
-  saveAs: (session: ApiSession, path: string) => request<BookView>(session, "/save-as", { path }),
+  /** Abre un CSV que está escrito así, sin buscarlo. */
+  openText: (session: ApiSession, path: string, text: TextFormat) =>
+    request<BookView>(session, "/open", { path, text }),
+  /**
+   * El diálogo de guardar ya preguntó si se pisa el archivo que haya en path. Con text, o con
+   * nombre de CSV, solo guarda sheet, la hoja a la vista.
+   */
+  saveAs: (session: ApiSession, path: string, sheet: number, text: TextFormat | null = null) =>
+    request<BookView>(session, "/save-as", { path, sheet, text }),
   /** Se va a cerrar sin guardar, a sabiendas: no se ofrecerá recuperarlo. */
   discardChanges: (session: ApiSession) => request<object>(session, "/discard-changes", {}),
   backup: async (session: ApiSession) =>

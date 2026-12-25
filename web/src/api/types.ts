@@ -36,6 +36,15 @@ export interface BookView {
   /** Las que se pueden volver a mostrar. */
   hidden: SheetTab[];
   state: EditState;
+  /** Con qué está escrito, si es un CSV. */
+  text?: TextFormat | null;
+}
+
+/** encoding es como la llama Python. */
+export interface TextFormat {
+  delimiter: string;
+  decimal: string;
+  encoding: string;
 }
 
 export interface CurrentBook {

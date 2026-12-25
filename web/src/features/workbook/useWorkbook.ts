@@ -329,7 +329,7 @@ export function useWorkbook(warn: (why: string) => void) {
   const save = useCallback(
     async () =>
       (await command(async (api) => {
-        showState(await workbookApi.save(api));
+        showState(await workbookApi.save(api, shown.current.sheet?.index ?? 0));
         return true;
       })) ?? false,
     [command, showState],
