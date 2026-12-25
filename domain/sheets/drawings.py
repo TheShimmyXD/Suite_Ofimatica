@@ -117,10 +117,12 @@ class Shape:
 class Drawing:
     """
     Un objeto anclado. Con end va de una celda a otra y crece con ellas; sin end mide size, su
-    ancho y su alto. Un grupo trae varias formas, de atrás hacia adelante.
+    ancho y su alto. Un grupo trae varias formas, de atrás hacia adelante. is_printed es la casilla
+    "Imprimir objeto".
     """
 
     start: Corner
     end: Corner | None
     size: tuple[float, float] | None
     shapes: tuple[Shape, ...]
+    is_printed: bool = True
