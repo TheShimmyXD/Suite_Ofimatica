@@ -537,6 +537,7 @@ export function useCellEditing(workbook: Workbook, alerts: Alerts) {
     point,
     finish: () => finish(),
     goTo,
+    select,
     focusSheet,
     undo: async () => draft === null && (await travel(workbookApi.undo)),
     redo: async () => draft === null && (await travel(workbookApi.redo)),

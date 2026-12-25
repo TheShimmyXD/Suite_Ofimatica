@@ -49,7 +49,12 @@ beforeEach(() => {
   vi.spyOn(listsApi, "filter").mockResolvedValue(edited(LIST));
   vi.spyOn(listsApi, "sort").mockResolvedValue(edited(LIST));
   vi.spyOn(listsApi, "sortByCell").mockResolvedValue({ edited: edited(PART), wider: null });
-  vi.spyOn(listsApi, "list").mockResolvedValue({ area: LIST, has_heading: true, headings: [] });
+  vi.spyOn(listsApi, "list").mockResolvedValue({
+    area: LIST,
+    has_heading: true,
+    headings: [],
+    kinds: [],
+  });
 });
 afterEach(() => {
   vi.restoreAllMocks();

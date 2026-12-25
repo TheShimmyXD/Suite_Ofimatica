@@ -1,0 +1,118 @@
+/* El cuadro de buscar y reemplazar. La caja y sus botones son los del aviso (validation.css). */
+.find-box {
+  position: fixed;
+  z-index: 25;
+  top: 150px;
+  right: 32px;
+  width: 530px;
+  max-width: 530px;
+}
+
+.find-box h2 {
+  margin: -16px -18px 0;
+  padding: 12px 18px 8px;
+  cursor: move;
+  touch-action: none;
+}
+
+.find-box h2,
+.find-tabs,
+.find-options {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.find-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.find-tabs button {
+  margin-bottom: -1px;
+  padding: 5px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.find-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.find-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.find-fields label {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+}
+
+.find-fields input,
+.find-fields select {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.find-fields select {
+  width: 130px;
+}
+
+.find-fields input:focus,
+.find-fields select:focus {
+  outline: 2px solid var(--color-accent);
+}
+
+.find-options {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.find-options label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.find-options input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+/* Con su línea reservada, los botones no saltan al llegar el resultado. */
+.find-box .find-report {
+  min-height: 20px;
+  margin-top: 10px;
+  color: var(--color-text-muted);
+}
+
+.find-box .alert-buttons {
+  margin-top: 8px;
+}
+
+.find-box .alert-buttons button {
+  padding: 5px 11px;
+  white-space: nowrap;
+}
+
+.find-box .alert-buttons button:disabled {
+  opacity: 0.5;
+}
+
+.find-box .find-next:not(:disabled) {
+  border-color: var(--color-accent);
+}

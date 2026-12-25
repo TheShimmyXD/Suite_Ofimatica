@@ -60,7 +60,8 @@ it("el tamaño se escribe con coma o con punto, de medio en medio", () => {
 });
 
 it("las teclas del Excel en español y las del inglés", () => {
-  expect(["n", "B", "2"].map(letterOf)).toEqual(["bold", "bold", "bold"]);
+  expect(["n", "N", "2"].map(letterOf)).toEqual(["bold", "bold", "bold"]);
+  expect(letterOf("b")).toBeUndefined();
   expect(["k", "3", "u", "4"].map(letterOf)).toEqual([
     "italic",
     "italic",

@@ -13,6 +13,8 @@ export interface Selection {
   corner: Cell;
   /** Filas o columnas enteras: no crece con las combinadas que toca. */
   whole?: boolean;
+  /** La celda activa, si al buscar se movió dentro de lo elegido. */
+  active?: Cell;
   /** Columna donde empezó una fila escrita con Tab: Enter vuelve a ella. */
   tabStart?: number;
 }
@@ -83,7 +85,7 @@ export function areaAt(merged: Area[], { row, column }: Cell): Area {
 
 /** Donde se escribe: en una combinada, su primera celda. */
 export function activeCell(merged: Area[], selection: Selection): Cell {
-  const { top, left } = areaAt(merged, selection.anchor);
+  const { top, left } = areaAt(merged, selection.active ?? selection.anchor);
   return { row: top, column: left };
 }
 

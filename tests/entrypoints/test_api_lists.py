@@ -108,6 +108,7 @@ def test_the_box_knows_the_list_and_sorts_by_several_columns(client):
     found = client.get(f"{SHEET}/list?area=B4").json()
     assert found["area"] == WHOLE and found["has_heading"]
     assert found["headings"][:3] == ["Nombre", "Cantidad", "Fecha"]
+    assert found["kinds"][:3] == ["text", "number", "date"]
     keys = [{"column": 2, "descends": True}, {"column": 1}]
     body = {"area": "A1:G9", "keys": keys, "has_heading": True}
     assert client.post(f"{SHEET}/sort", json=body).status_code == 200
@@ -327,3 +328,16 @@ def test_a_protected_sheet_sorts_only_with_its_permission():
     # Con permiso de ordenar, las bloqueadas siguen sin moverse.
     locked = {"area": "A2:B3", "keys": [{"column": 2, "descends": True}], "has_heading": False}
     assert client.post(f"{sheet}/sort", json=locked).status_code == 423
+
+
+def test_the_kind_of_a_column_looks_at_each_sign_and_style(client):
+    """Con el mismo estilo, un formato puede esconder los ceros: esos no cuentan."""
+    for row, text in enumerate(["5", "0", "0", "a", "b"], start=2):
+        client.post(f"{SHEET}/edit", json={"row": row, "column": 2, "text": text})
+    for row in range(7, 10):
+        client.post(f"{SHEET}/edit", json={"row": row, "column": 2, "text": " "})
+    kinds = lambda: client.get(f"{SHEET}/list?area=B4").json()["kinds"][1]  # noqa: E731
+    assert kinds() == "number"
+    hidden = {"area": "B2:B9", "number_format": '0;-0;""'}
+    assert client.post(f"{SHEET}/format", json=hidden).status_code == 200
+    assert kinds() == "text"

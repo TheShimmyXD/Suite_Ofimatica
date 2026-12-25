@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { workbookApi } from "./api/client";
-import { listsApi, type FilterView } from "./api/lists";
+import { listsApi, type FilterView, type ListView } from "./api/lists";
 import { bookOf, edited, LAYOUT, STYLE } from "./test/sampleBook";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), message: vi.fn() }));
@@ -86,7 +86,12 @@ describe("ordenar desde la cinta", () => {
   });
 
   it("'Ordenar' abre el cuadro con la lista, y al aceptar la ordena y se cierra", async () => {
-    const list = { area: LIST, has_heading: true, headings: ["Fruta", "Precio"] };
+    const list = {
+      area: LIST,
+      has_heading: true,
+      headings: ["Fruta", "Precio"],
+      kinds: ["text", "number"],
+    } satisfies ListView;
     vi.spyOn(listsApi, "list").mockResolvedValue(list);
     await openBook();
     await pick("Ordenar");

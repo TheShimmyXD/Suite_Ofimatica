@@ -1,5 +1,5 @@
 // Los niveles del cuadro de ordenar. El primero manda; los demás deciden los empates.
-import type { ListView, SortKey } from "../../api/lists";
+import type { ColumnKind, ListView, SortKey } from "../../api/lists";
 import { columnLetters } from "../../shared/references";
 
 /** column es null mientras no se elige. id distingue a dos niveles iguales. */
@@ -41,6 +41,17 @@ export function keysOf(levels: Level[]): SortKey[] | null {
   );
   return keys.length > 0 && keys.length === levels.length ? keys : null;
 }
+
+/** Cómo se llama ordenar cada clase de columna, hacia arriba y hacia abajo. */
+const ORDERS: Record<ColumnKind, [up: string, down: string]> = {
+  text: ["A a Z", "Z a A"],
+  number: ["De menor a mayor", "De mayor a menor"],
+  date: ["De más antiguos a más recientes", "De más recientes a más antiguos"],
+};
+
+/** Los dos órdenes de esa columna; sin elegirla todavía, los de un texto. */
+export const orderNames = ({ area, kinds }: ListView, column: number | null) =>
+  ORDERS[(column === null ? undefined : kinds[column - area.left]) ?? "text"];
 
 /** Cómo se llama cada columna de la lista: por su encabezado, si lo tiene, o por su letra. */
 export function columnNames({ area, headings }: ListView, hasHeading: boolean) {

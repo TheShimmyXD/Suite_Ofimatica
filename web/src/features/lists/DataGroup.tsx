@@ -1,9 +1,16 @@
 import { Icon } from "../../shared/Icon";
 import { IconButton } from "../../shared/IconButton";
+import type { Finding } from "../finding/useFinding";
 import type { Lists } from "./useLists";
 
-/** Ordenar y filtrar la lista de la celda activa. */
-export function DataGroup({ lists, isReady }: { lists: Lists; isReady: boolean }) {
+interface Props {
+  lists: Lists;
+  finding: Finding;
+  isReady: boolean;
+}
+
+/** Ordenar y filtrar la lista de la celda activa, y buscar en la hoja. */
+export function DataGroup({ lists, finding, isReady }: Props) {
   const { own, sortCell, askSort, toggleFilter, clear, reapply } = lists;
   const isFiltering = own !== null && own.filtering.length > 0;
   return (
@@ -24,6 +31,12 @@ export function DataGroup({ lists, isReady }: { lists: Lists; isReady: boolean }
           <Icon name="sort" />
           Ordenar
         </button>
+        <IconButton
+          icon="find"
+          name="Buscar y reemplazar (Ctrl+B)"
+          press={() => void finding.open("find")}
+          disabled={!isReady}
+        />
       </div>
       <div>
         <IconButton

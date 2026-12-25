@@ -40,6 +40,7 @@ import {
 import type { PictureStore } from "./pictureStore";
 import "./resizing.css";
 
+import { isFocusKept } from "../../shared/focus";
 import { areaAt, linesAt, overlaps, same, type Cell, type Ground } from "./selection";
 import { ResizeLine, SizeEditor } from "./SizeEditor";
 import type { CellEditing } from "./useCellEditing";
@@ -145,13 +146,13 @@ export function SheetGrid(props: Props) {
   );
 
   // Lo elegido o lo señalado, siempre a la vista. Con filas o columnas enteras no se mueve.
-  const { corner, whole } = aimed ?? selection;
+  const { corner, whole, active: stepped } = aimed ?? selection;
   const isOpen = written !== null && aimed === null;
-  const target = pulled ? farthest(pulled, range) : isOpen ? active : corner;
+  const target = pulled ? farthest(pulled, range) : isOpen ? active : (stepped ?? corner);
   const [row, column] = [target.row, target.column];
   const reveal = useEffectEvent(() => {
     const scroller = box.current;
-    if (scroller === null || (whole && !isOpen)) {
+    if (scroller === null || (whole && !isOpen && !stepped)) {
       return;
     }
     const { frozen_rows: fixedRows, frozen_columns: fixedColumns } = layout;
@@ -199,7 +200,7 @@ export function SheetGrid(props: Props) {
   // Las teclas llegan siempre al editor, salvo cuando se escribe en la barra.
   const inBar = draft?.place === "bar";
   useEffect(() => {
-    if (!inBar) {
+    if (!inBar && !isFocusKept()) {
       editor.current?.focus({ preventScroll: true });
     }
   }, [inBar, selection]);
@@ -259,6 +260,9 @@ export function SheetGrid(props: Props) {
       return;
     }
     const hit = event.button === 0 ? hitOf(event, true) : null;
+    if (isFocusKept()) {
+      editor.current?.focus({ preventScroll: true });
+    }
     // El clic en la hoja no quita el teclado: la nota que se escribe se termina aquí.
     layer.leave();
     layer.hide();

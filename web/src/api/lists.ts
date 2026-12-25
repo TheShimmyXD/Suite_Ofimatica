@@ -18,6 +18,8 @@ export interface ListView {
   has_heading: boolean;
   /** Lo que se ve en cada celda de su primera fila, sea o no el encabezado. */
   headings: string[];
+  /** De qué es cada columna: decide cómo se llama su orden. */
+  kinds: ColumnKind[];
 }
 
 export interface SortKey {

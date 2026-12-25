@@ -11,6 +11,9 @@ import { useSaving } from "./features/files/useSaving";
 import { useTextFormat } from "./features/files/useTextFormat";
 import { useAnnotations } from "./features/annotations/useAnnotations";
 import { useClipboard } from "./features/clipboard/useClipboard";
+import { FindDialog } from "./features/finding/FindDialog";
+import { tabOf } from "./features/finding/findTabs";
+import { useFinding } from "./features/finding/useFinding";
 import { ComparisonScreen } from "./features/comparing/ComparisonScreen";
 import { useComparison } from "./features/comparing/useComparison";
 import { SortQuestions } from "./features/lists/SortDialogs";
@@ -53,6 +56,7 @@ export default function App() {
   const structure = useStructure(workbook, editing);
   const clipboard = useClipboard(workbook, editing, structure.run);
   const lists = useLists(workbook, editing, structure.keep);
+  const finding = useFinding(workbook, editing, structure.keep);
   const summary = useSummary(workbook, editing);
   const notes = useAnnotations(workbook, editing);
   const [zoom, setZoom] = useZoom(workbook);
@@ -111,6 +115,7 @@ export default function App() {
       return;
     }
     const key = event.key.toLowerCase();
+    const finds = event.shiftKey || !sheet ? undefined : tabOf(key);
     if (key === "f12") {
       event.preventDefault();
       void saving.saveAs();
@@ -132,6 +137,8 @@ export default function App() {
       void editing.redo();
     } else if (key === "z") {
       void editing.undo();
+    } else if (finds !== undefined) {
+      void finding.open(finds);
     } else if (event.shiftKey || !formatting.shortcut(key)) {
       return;
     }
@@ -173,7 +180,14 @@ export default function App() {
         onRedo={() => void editing.redo()}
         onToggleTheme={toggleTheme}
       />
-      {sheet && <FormatRibbon formatting={formatting} clipboard={clipboard} lists={lists} />}
+      {sheet && (
+        <FormatRibbon
+          formatting={formatting}
+          clipboard={clipboard}
+          lists={lists}
+          finding={finding}
+        />
+      )}
       {sheet && <FormulaBar editing={editing} />}
       {text.open && (
         <TextBand
@@ -235,6 +249,7 @@ export default function App() {
         onLeave={editing.focusSheet}
       />
       <SortQuestions lists={lists} />
+      {sheet && finding.tab && <FindDialog finding={finding} tab={finding.tab} />}
       {text.dialog && <TextFormatDialog {...text.dialog} />}
       {alerts.asked && <AlertDialog alert={alerts.asked.alert} onAnswer={alerts.asked.answer} />}
       {structure.isBusy && <div className="veil" role="status" aria-label="Cambiando el libro…" />}

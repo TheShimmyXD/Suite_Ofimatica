@@ -92,11 +92,22 @@ def filter_values(cells: Sequence[Seen], rule: ColumnFilter | None) -> FilterVal
 
 def column_kind(cells: Iterable[Seen]) -> ColumnKind:
     """De lo que son más celdas. Los errores y las vacías no cuentan."""
-    counts = Counter(_kind(cell) for cell in cells)
+    counts = Counter(kind_of(cell) for cell in cells)
     return max(ColumnKind, key=lambda kind: counts[kind])
 
 
-def _kind(cell: Seen) -> ColumnKind | None:
+def sorting_kind(kinds: Sequence[ColumnKind | None]) -> ColumnKind:
+    """
+    De qué es una columna para el cuadro de ordenar, por lo que es cada celda (kind_of). En un
+    empate manda la clase de la última.
+    """
+    counts = Counter(kind for kind in reversed(kinds) if kind is not None)
+    # Con las mismas, most_common da la que apareció antes.
+    return counts.most_common(1)[0][0] if counts else ColumnKind.TEXT
+
+
+def kind_of(cell: Seen) -> ColumnKind | None:
+    """De qué es una celda; None si no cuenta."""
     if cell.is_blank or isinstance(cell.value, CellError):
         return None
     if cell.date is not None:

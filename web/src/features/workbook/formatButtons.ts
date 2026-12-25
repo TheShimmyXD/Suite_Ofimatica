@@ -40,7 +40,6 @@ export const colorCode = (css: string): string => css.replace("#", "").toUpperCa
 
 const LETTER_KEYS: Record<string, Letter> = {
   n: "bold",
-  b: "bold",
   "2": "bold",
   k: "italic",
   i: "italic",
@@ -49,7 +48,7 @@ const LETTER_KEYS: Record<string, Letter> = {
   "4": "underline",
 };
 
-/** Lo que cambia Ctrl con esa tecla: las del Excel en español y las del inglés. */
+/** Lo que cambia Ctrl con esa tecla: las del Excel en español y las del inglés, salvo B, que busca. */
 export const letterOf = (key: string): Letter | undefined => LETTER_KEYS[key.toLowerCase()];
 
 export interface BorderChoice {

@@ -17,6 +17,12 @@
   accent-color: var(--color-accent);
 }
 
+/* El orden de las fechas tiene el nombre más largo. */
+.form-box:has(.sort-levels) {
+  width: 600px;
+  max-width: 600px;
+}
+
 .sort-tools {
   display: flex;
   gap: 6px;
@@ -60,7 +66,7 @@
 
 .sort-level {
   display: grid;
-  grid-template-columns: 82px 1fr 120px;
+  grid-template-columns: 82px 1fr 250px;
   gap: 8px;
   align-items: center;
   padding: 5px 8px;

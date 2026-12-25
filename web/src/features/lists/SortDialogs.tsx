@@ -7,6 +7,7 @@ import {
   keysOf,
   movedLevel,
   newLevel,
+  orderNames,
   withLevel,
   withoutLevel,
   type Level,
@@ -129,39 +130,42 @@ export function SortDialog({ list, onSort, onClose }: SortProps) {
         </button>
       </div>
       <div className="sort-levels" role="list" aria-label="Niveles">
-        {levels.map(({ id, column, descends }, at) => (
-          <div
-            key={id}
-            className="sort-level"
-            role="listitem"
-            aria-current={at === aimed}
-            onFocus={() => setAimed(at)}
-            onMouseDown={() => setAimed(at)}
-          >
-            <span>{at === 0 ? "Ordenar por" : "Luego por"}</span>
-            <select
-              aria-label={`Columna del nivel ${at + 1}`}
-              data-first={at === 0 || undefined}
-              value={column ?? ""}
-              onChange={({ target }) => change(at, { column: Number(target.value) })}
+        {levels.map(({ id, column, descends }, at) => {
+          const [up, down] = orderNames(list, column);
+          return (
+            <div
+              key={id}
+              className="sort-level"
+              role="listitem"
+              aria-current={at === aimed}
+              onFocus={() => setAimed(at)}
+              onMouseDown={() => setAimed(at)}
             >
-              <option value="" disabled />
-              {names.map(({ column: index, name }) => (
-                <option key={index} value={index}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={`Orden del nivel ${at + 1}`}
-              value={descends ? "down" : "up"}
-              onChange={({ target }) => change(at, { descends: target.value === "down" })}
-            >
-              <option value="up">A a Z</option>
-              <option value="down">Z a A</option>
-            </select>
-          </div>
-        ))}
+              <span>{at === 0 ? "Ordenar por" : "Luego por"}</span>
+              <select
+                aria-label={`Columna del nivel ${at + 1}`}
+                data-first={at === 0 || undefined}
+                value={column ?? ""}
+                onChange={({ target }) => change(at, { column: Number(target.value) })}
+              >
+                <option value="" disabled />
+                {names.map(({ column: index, name }) => (
+                  <option key={index} value={index}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label={`Orden del nivel ${at + 1}`}
+                value={descends ? "down" : "up"}
+                onChange={({ target }) => change(at, { descends: target.value === "down" })}
+              >
+                <option value="up">{up}</option>
+                <option value="down">{down}</option>
+              </select>
+            </div>
+          );
+        })}
       </div>
       <div className="sort-options">
         <label>

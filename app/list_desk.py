@@ -11,7 +11,8 @@ from app.desk import WorkbookDesk
 from app.desk_views import Edited
 from app.sorting import SortOrder
 from app.workbooks import OpenWorkbook
-from domain.sheets.filter_values import FilterValues
+from domain.sheets.cells import Sheet
+from domain.sheets.filter_values import ColumnKind, FilterValues, kind_of, sorting_kind
 from domain.sheets.filtering import (
     AverageSide,
     ChosenValues,
@@ -19,6 +20,7 @@ from domain.sheets.filtering import (
     Comparison,
     Conditions,
     TopItems,
+    seen_cell,
     typed_condition,
     written_condition,
 )
@@ -33,12 +35,13 @@ from domain.sheets.styles import CellStyle
 class ListView:
     """
     La lista que se va a ordenar, con su encabezado si has_heading. headings es lo que se ve en
-    cada celda de su primera fila, sea o no el encabezado.
+    cada celda de su primera fila, sea o no el encabezado, y kinds, de qué es cada columna.
     """
 
     area: Area
     has_heading: bool
     headings: list[str]
+    kinds: list[ColumnKind]
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,7 +107,11 @@ class ListDesk:
             first = replace(found, bottom=found.top)
             texts = {view.column: view.text for view in cell_views(book, sheet, first, {})}
             columns = range(found.left, found.right + 1)
-            return ListView(found, has_heading, [texts.get(column, "") for column in columns])
+            rows = range(found.top + has_heading, found.bottom + 1)
+            kind = _kind_reader(book, sheet)
+            kinds = [sorting_kind([kind(row, column) for row in rows]) for column in columns]
+            headings = [texts.get(column, "") for column in columns]
+            return ListView(found, has_heading, headings, kinds)
 
         return self._desk.read(index, look)
 
@@ -196,6 +203,25 @@ class ListDesk:
             return order(book)
 
         return self._desk.change(index, allowed)
+
+
+def _kind_reader(book: OpenWorkbook, sheet: Sheet) -> Callable[[int, int], ColumnKind | None]:
+    """De qué es cada celda. Dar formato a todas tardaría: basta una por estilo, tipo y signo."""
+    known: dict[tuple, ColumnKind | None] = {}
+
+    def read(row: int, column: int) -> ColumnKind | None:
+        cell = sheet.cell(row, column)
+        value = None if cell is None else cell.value
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        sign = (value > 0) - (value < 0) if isinstance(value, int | float) else 0
+        key = (cell.style, type(value), sign)
+        if key not in known:
+            styles, uses_1904 = book.info.styles, book.info.uses_1904_dates
+            known[key] = kind_of(seen_cell(sheet, row, column, styles, uses_1904))
+        return known[key]
+
+    return read
 
 
 def _rule_view(rule: ColumnFilter | None, style: CellStyle, uses_1904: bool) -> RuleView | None:

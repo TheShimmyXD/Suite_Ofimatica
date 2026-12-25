@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from domain.sheets.filter_values import filter_values
+import pytest
+
+from domain.sheets.filter_values import ColumnKind, filter_values, kind_of, sorting_kind
 from domain.sheets.filtering import ChosenValues, Seen
 
 MAX_ITEMS = 10_000
@@ -30,3 +32,26 @@ def test_a_date_chosen_by_its_text_is_marked_whatever_the_other_formats():
     cells = [date("30/01/2026", *day), date("30 ene", *day)]
     found = filter_values(cells, ChosenValues(("30/01/2026",)))
     assert [(item.parts, item.is_marked) for item in found.dates] == [((2026, 1, 30), True)]
+
+
+# El cuadro Ordenar de Excel, medido el 2026-12-25: n es un número, t un texto y f una fecha.
+@pytest.mark.parametrize(
+    ("column", "kind"),
+    [
+        ("tttttt", ColumnKind.TEXT),
+        ("nnnnnn", ColumnKind.NUMBER),
+        ("ffffff", ColumnKind.DATE),
+        ("nnnntt", ColumnKind.NUMBER),
+        ("ttnnnn", ColumnKind.NUMBER),
+        ("ttttnn", ColumnKind.TEXT),
+        ("nnnttt", ColumnKind.TEXT),
+        ("tttnnn", ColumnKind.NUMBER),
+        ("", ColumnKind.TEXT),
+    ],
+)
+def test_the_kind_that_names_the_order_of_a_column(column, kind):
+    text = Seen("b", "b", None, "b")
+    cells = {"n": number(3), "t": text, "f": date("03/01/2026", 2026, 1, 3, 0, 0, 0)}
+    kinds = [kind_of(cells[letter]) for letter in column]
+    assert sorting_kind(kinds) is kind
+    assert sorting_kind([*kinds, kind_of(Seen(None, "", None, ""))]) is kind

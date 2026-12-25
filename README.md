@@ -16,6 +16,7 @@ empieza un libro nuevo, con estilos sobrios. Copia, corta y pega con las fórmul
 desde y hacia otros programas, copia formatos y rellena al arrastrar la esquina de lo elegido. Las celdas con
 validación ofrecen su lista y avisan si lo escrito no cumple. Una hoja protegida solo deja editar sus
 celdas libres, dice por qué en las demás, y se desprotege desde su pestaña, con su clave si la tiene.
+Ordena y filtra listas con las flechas de cada columna, y busca y reemplaza sin tapar la hoja.
 Todavía no muestra gráficos.
 
 ## Requisitos

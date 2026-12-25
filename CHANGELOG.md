@@ -70,6 +70,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   Como en Excel: con doble clic rellena hasta donde llega lo de al lado, con Ctrl copia en vez de
   seguir la serie, y hacia adentro borra.
 - Enter pega lo copiado, y escribir en otra celda lo suelta.
+- Ordenar y filtrar como en Excel: las flechas de cada columna, con su lista de valores y sus
+  condiciones, el cuadro para ordenar por varias columnas y el grupo Datos de la cinta.
+- Buscar y reemplazar (Ctrl+B y Ctrl+L) en un cuadro que se arrastra y deja seguir trabajando en la
+  hoja. Con varias celdas elegidas, solo mira en ellas. La negrita queda en Ctrl+N.
 - Validación de datos: la flecha con su lista (también Alt+abajo y al teclear), el mensaje de la celda,
   y el aviso que rechaza o pregunta cuando lo escrito no cumple, con los botones de Excel.
 - Pegar texto de otros programas, que se lee como si se escribiera, y copiar hacia ellos.
