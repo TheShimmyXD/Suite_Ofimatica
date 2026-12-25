@@ -8,6 +8,7 @@ import { useFiles } from "./features/files/useFiles";
 import { useSaving } from "./features/files/useSaving";
 import { useAnnotations } from "./features/annotations/useAnnotations";
 import { useClipboard } from "./features/clipboard/useClipboard";
+import { useLists } from "./features/lists/useLists";
 import { AlertDialog } from "./features/validation/AlertDialog";
 import { useAlert } from "./features/validation/useAlert";
 import { useChoices } from "./features/validation/useChoices";
@@ -39,6 +40,7 @@ export default function App() {
   const formatting = useFormatting(workbook, editing);
   const structure = useStructure(workbook, editing);
   const clipboard = useClipboard(workbook, editing, structure.run);
+  const lists = useLists(workbook, editing, structure.keep);
   const summary = useSummary(workbook, editing);
   const notes = useAnnotations(workbook, editing);
   const [zoom, setZoom] = useZoom(workbook);
@@ -154,6 +156,7 @@ export default function App() {
           notes={notes}
           choices={choices}
           clipboard={clipboard}
+          lists={lists}
           onZoom={setZoom}
           onLines={structure.changeLines}
           onResize={structure.resizeLines}

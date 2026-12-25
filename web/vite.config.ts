@@ -13,8 +13,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    // Sin aislar cada archivo, jsdom se crea una sola vez.
-    isolate: false,
+    // Cada archivo va aislado: si no, uno puede usar lo que simuló otro. Con uno por núcleo, los
+    // procesos ocupaban 2,6 GB; con seis, 1,8 GB, y tardan casi lo mismo.
+    maxWorkers: 6,
     // Más que la espera de setup.ts: así falla ella, que dice qué faltó.
     testTimeout: 30_000,
   },

@@ -1,0 +1,341 @@
+.filter-arrow {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  background: var(--color-surface);
+}
+
+.filter-arrow:hover,
+.filter-arrow[aria-expanded="true"] {
+  background: var(--color-hover);
+}
+
+.filter-arrow svg {
+  width: 10px;
+  max-width: 100%;
+  fill: var(--color-text);
+}
+
+.filter-arrow.filtering {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.filter-arrow.filtering svg {
+  fill: var(--color-accent);
+}
+
+.filter-menu {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  width: 292px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 14px #0003;
+}
+
+.filter-menu.more {
+  width: auto;
+  min-width: 180px;
+}
+
+.filter-menu.more .menu-item {
+  padding: 0 14px;
+}
+
+.filter-menu .menu-item.apart {
+  position: relative;
+  margin-top: 9px;
+}
+
+.filter-menu .menu-item.apart::before {
+  position: absolute;
+  top: -5px;
+  right: 6px;
+  left: 6px;
+  border-top: 1px solid var(--color-border);
+  content: "";
+}
+
+.filter-menu .menu-item:disabled {
+  background: none;
+  opacity: 0.5;
+}
+
+.filter-menu .menu-item:focus {
+  outline: 0;
+  background: var(--color-hover);
+}
+
+.filter-menu hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.filter-menu .icon {
+  flex: none;
+}
+
+.filter-heading {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-more {
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border: solid var(--color-text-muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+
+.filter-search {
+  width: calc(100% - 12px);
+  height: 26px;
+  margin: 4px 6px;
+  padding: 0 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  outline: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.filter-search:focus {
+  border-color: var(--color-accent);
+}
+
+/* El alto lo pone ValueTree.tsx, que cuenta con el de sus renglones. */
+.value-tree {
+  box-sizing: content-box;
+  margin: 0 6px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  outline: 0;
+  cursor: default;
+}
+
+.value-tree > div {
+  position: relative;
+}
+
+p.value-tree {
+  padding: 6px 8px;
+  color: var(--color-text-muted);
+}
+
+.value-tree:focus {
+  border-color: var(--color-accent);
+}
+
+.value-row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  height: 20px;
+}
+
+.value-row:hover {
+  background: var(--color-hover);
+}
+
+.value-tree:focus .value-row.active {
+  background: var(--color-accent-soft);
+}
+
+.value-fold {
+  flex: none;
+  width: 14px;
+  height: 20px;
+}
+
+.value-fold.open,
+.value-fold.shut {
+  display: grid;
+  place-items: center;
+}
+
+.value-fold.open::before,
+.value-fold.shut::before {
+  width: 6px;
+  height: 6px;
+  border: solid var(--color-text-muted);
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+}
+
+.value-fold.open::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.value-fold.shut::before {
+  transform: translateX(-1px) rotate(-45deg);
+}
+
+.value-mark {
+  display: grid;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 3px;
+}
+
+.value-mark.all {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.value-mark.all::before {
+  width: 4px;
+  height: 8px;
+  border: solid var(--color-surface);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.value-mark.some::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--color-accent);
+  content: "";
+}
+
+.value-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+/* Con su margen mide lo que un renglón de la lista, que le cede el suyo. */
+.filter-adds {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 16px;
+  margin: 4px 6px 0;
+}
+
+.filter-adds input,
+.filter-join input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.filter-menu .filter-note,
+.filter-box .filter-note {
+  margin: 6px 6px 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.filter-menu .alert-buttons {
+  margin: 10px 6px 6px;
+}
+
+.filter-menu .alert-buttons button,
+.filter-box .alert-buttons button {
+  min-width: 88px;
+}
+
+.filter-menu .alert-buttons button:disabled,
+.filter-box .alert-buttons button:disabled {
+  opacity: 0.5;
+}
+
+.filter-box {
+  width: 460px;
+}
+
+.filter-box fieldset {
+  margin: 8px 0 0;
+  padding: 4px 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.filter-box legend {
+  max-width: 380px;
+  padding: 0 8px 0 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 4px 0;
+}
+
+.filter-line input[type="text"] {
+  flex: 1;
+}
+
+.filter-join {
+  display: flex;
+  flex-basis: 100%;
+  gap: 16px;
+  padding-left: 16px;
+}
+
+.filter-join label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.filter-top {
+  display: flex;
+  gap: 8px;
+}
+
+.filter-box select,
+.filter-box input[type="text"],
+.filter-box input[type="number"] {
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.filter-box select {
+  width: 170px;
+}
+
+.filter-top select {
+  width: 120px;
+}
+
+.filter-top input[type="number"] {
+  width: 80px;
+}
+
+.filter-box select:focus,
+.filter-box input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}

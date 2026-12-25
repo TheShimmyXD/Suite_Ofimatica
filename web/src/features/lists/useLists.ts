@@ -8,6 +8,7 @@ import {
   type SortKey,
 } from "../../api/lists";
 import type { ApiSession, Area, Edited } from "../../api/types";
+import type { Keystroke } from "../workbook/keys";
 import type { Cell } from "../workbook/selection";
 import type { CellEditing } from "../workbook/useCellEditing";
 import type { Workbook } from "../workbook/useWorkbook";
@@ -42,7 +43,7 @@ interface Shown {
 /** Ordenar y filtrar: las flechas de los filtros, los botones de la cinta y el cuadro de ordenar. */
 export function useLists(workbook: Workbook, editing: CellEditing, keep: Keep) {
   const { sheet, revision, command } = workbook;
-  const { range, active } = editing;
+  const { range, active, draft } = editing;
   const index = sheet?.index ?? -1;
   const filters = sheet?.layout.filters ?? NONE;
 
@@ -75,23 +76,39 @@ export function useLists(workbook: Workbook, editing: CellEditing, keep: Keep) {
     return keep(send);
   };
 
+  /** El clic en una flecha: la despliega, o la cierra si ya lo estaba. */
+  const toggleArrow = async (area: Area, column: number) => {
+    const isSame = current?.arrow?.area === area && current.arrow.column === column;
+    close();
+    if (isSame || !(await editing.finish())) {
+      return;
+    }
+    const view = await command((api) => listsApi.column(api, index, area, column));
+    if (view !== null) {
+      show({ arrow: { area, column, view } });
+    }
+  };
+
   return {
     filters,
     arrow: current?.arrow ?? null,
     doubt: current?.doubt ?? null,
     sorting: current?.sorting ?? null,
     close,
-    /** El clic en una flecha: la despliega, o la cierra si ya lo estaba. */
-    toggleArrow: async (area: Area, column: number) => {
-      const isSame = current?.arrow?.area === area && current.arrow.column === column;
-      close();
-      if (isSame || !(await editing.finish())) {
-        return;
+    toggleArrow,
+    /** Alt+Abajo en una celda con flecha la despliega. Devuelve si la tecla era de aquí. */
+    press: ({ key, altKey, ctrlKey, metaKey }: Keystroke): boolean => {
+      if (draft !== null || key !== "ArrowDown" || !altKey || ctrlKey || metaKey) {
+        return false;
       }
-      const view = await command((api) => listsApi.column(api, index, area, column));
-      if (view !== null) {
-        show({ arrow: { area, column, view } });
+      const { row, column } = active;
+      const isHere = ({ top, left, right }: Area) =>
+        top === row && left <= column && column <= right;
+      const filter = filters.find(({ area }) => isHere(area));
+      if (filter !== undefined) {
+        void toggleArrow(filter.area, column);
       }
+      return filter !== undefined;
     },
     /** Lo que se eligió en una flecha. */
     filterBy: ({ area, column }: Opened, rule: FilterRule) =>

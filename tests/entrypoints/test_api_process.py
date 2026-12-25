@@ -32,7 +32,8 @@ def test_process_ends_when_the_window_closes(tmp_path):
         assert line.startswith(NAMES.port_prefix)
         assert API_SESSION_JSON.is_file()
         process.stdin.close()
-        assert process.wait(timeout=10) == 0
+        # Tarda 0,3 s; el margen es para un equipo cargado.
+        assert process.wait(timeout=60) == 0
         assert not API_SESSION_JSON.exists()
     finally:
         if process.poll() is None:
