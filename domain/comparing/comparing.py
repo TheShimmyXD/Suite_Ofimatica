@@ -10,9 +10,10 @@ from domain.comparing.aligning import align, increasing
 from domain.comparing.differences import Comparison, SheetChange, SheetChangeKind, SheetPair
 from domain.comparing.formula_references import MovedSheet, moved_references
 from domain.comparing.line_map import LineMap
+from domain.comparing.looks import look_of
 from domain.comparing.settling import Marks, settle
 from domain.comparing.sheet_differences import SheetsToCompare, sheet_differences
-from domain.comparing.version import Numbers, SheetLines, Version, style_numbers
+from domain.comparing.version import Numbers, SheetLines, Version
 from domain.sheets.cells import Sheet, Table
 from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
 
@@ -36,8 +37,9 @@ class _Pair:
 
 def compare_versions(old: Version, new: Version) -> Comparison:
     numbers = Numbers()
-    old_looks = style_numbers(old.styles, numbers)
-    new_looks = style_numbers(new.styles, numbers)
+    looks = {numbers.of(look): look for look in map(look_of, (*old.styles, *new.styles))}
+    old_looks = [numbers.of(look_of(style)) for style in old.styles]
+    new_looks = [numbers.of(look_of(style)) for style in new.styles]
     before = [SheetLines(sheet, old_looks, numbers) for sheet in old.sheets]
     after = [SheetLines(sheet, new_looks, numbers) for sheet in new.sheets]
     matched = _match_sheets(old, new, before, after)
@@ -47,14 +49,10 @@ def compare_versions(old: Version, new: Version) -> Comparison:
     ]
     _settle_all(pairs, _moved_sheets(old, new, pairs), old)
     sheets = _moved_sheets(old, new, pairs)
-    styles = {
-        **dict(zip(old_looks, old.styles, strict=True)),
-        **dict(zip(new_looks, new.styles, strict=True)),
-    }
 
     def compared(pair: _Pair) -> SheetPair:
         home = old.infos[pair.old].name.casefold()
-        both = SheetsToCompare(pair.before, pair.after, sheets[home], home, sheets, styles)
+        both = SheetsToCompare(pair.before, pair.after, sheets[home], home, sheets, looks)
         return SheetPair(pair.old, pair.new, pair.rows, pair.columns, sheet_differences(both))
 
     return Comparison(

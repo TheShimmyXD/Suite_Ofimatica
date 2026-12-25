@@ -15,7 +15,8 @@ interface Props {
 }
 
 const NOT_COMPARED =
-  "No se comparan anchos, altos, notas, dibujos, gráficos, validaciones, formato condicional ni nombres.";
+  "No se comparan anchos, altos, notas, dibujos, gráficos, validaciones, formato condicional ni nombres. " +
+  "El formato condicional con fórmulas no se pinta en la versión de antes.";
 const amount = (count: number) => count.toLocaleString("es-MX");
 
 /** Como Spreadsheet Compare: las dos versiones lado a lado y, debajo, la lista de cambios. */

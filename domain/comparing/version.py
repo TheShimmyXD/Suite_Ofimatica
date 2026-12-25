@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Hashable, Iterable, Sequence
-from dataclasses import dataclass, field, replace
+from collections.abc import Callable, Hashable, Sequence
+from dataclasses import dataclass, field
 from functools import cached_property
 
 from domain.comparing.aligning import Line
@@ -43,17 +43,6 @@ def value_key(value: Value) -> Hashable:
     if isinstance(value, float):
         return float, float(f"{value:.{_DIGITS}g}")
     return type(value), value
-
-
-def style_key(style: CellStyle) -> Hashable:
-    """Lo que hace que dos formatos sean el mismo aunque el libro los numere distinto."""
-    if style.number_format_is_builtin:
-        return style
-    return replace(style, number_format_id=-1)
-
-
-def style_numbers(styles: Iterable[CellStyle], numbers: Numbers) -> list[int]:
-    return [numbers.of(style_key(style)) for style in styles]
 
 
 @dataclass

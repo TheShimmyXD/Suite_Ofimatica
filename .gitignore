@@ -33,6 +33,7 @@ salida/
 *.csv
 # Los fixtures son propios y no traen datos de nadie.
 !tests/fixtures/xlsx/*.xls[xm]
+!tests/fixtures/versions/*.xls[xm]
 
 # -- Datos locales ---------------------------------------------
 logs/

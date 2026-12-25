@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from app.comparison_views import ComparisonView, SideTexts, comparison_view
@@ -37,11 +38,16 @@ class ComparisonDesk:
         backup, current = self._desk.backup(), self._desk.current()
         if backup is None or current is None:
             raise DeskError(_NO_BACKUP)
-        return self.with_file(Path(current.path).resolve().with_name(backup.name))
+        path = Path(current.path).resolve().with_name(backup.name)
+        # El respaldo de un CSV está escrito como el libro, aunque a solas parezca otra cosa.
+        wanted = self._desk.read(0, lambda book: book.text and book.text.format)
+        return self._with(open_workbook(path, wanted))
 
     def with_file(self, path: Path) -> ComparisonView:
         """El archivo es la versión de antes y el libro abierto, la de ahora."""
-        other = open_workbook(path)
+        return self._with(open_workbook(path))
+
+    def _with(self, other: OpenWorkbook) -> ComparisonView:
         desk = WorkbookDesk()
         shown = desk.show(other)
 
@@ -64,7 +70,11 @@ class ComparisonDesk:
 
 
 def compare_books(old: OpenWorkbook, new: OpenWorkbook) -> Comparison:
-    return compare_versions(_version(old), _version(new))
+    before, after = _version(old), _version(new)
+    if old.text and new.text:
+        # La hoja de un CSV se llama como su archivo: otro nombre de archivo no es un cambio.
+        before = replace(before, infos=after.infos)
+    return compare_versions(before, after)
 
 
 def _version(book: OpenWorkbook) -> Version:

@@ -8,11 +8,11 @@ from dataclasses import dataclass
 
 from domain.comparing.differences import ChangeKind, Difference, StylePart
 from domain.comparing.formula_references import MovedSheet, Sheets, is_moved_formula
-from domain.comparing.version import SheetLines, Spot, style_key, value_key
+from domain.comparing.looks import Look
+from domain.comparing.version import SheetLines, Spot, value_key
 from domain.formulas.cutting_rules import joined
 from domain.sheets.cells import Cell, Sheet
 from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
-from domain.sheets.styles import CellStyle
 
 # Un cambio de formato: cómo era, cómo es y qué cambió. Los iguales y vecinos salen juntos.
 _Look = tuple[int, int, tuple[StylePart, ...]]
@@ -22,7 +22,7 @@ _Look = tuple[int, int, tuple[StylePart, ...]]
 class SheetsToCompare:
     """
     Una hoja en sus dos versiones. moved dice cómo se movió, home es su nombre viejo en minúsculas
-    y styles, el formato de cada número de looks.
+    y looks, el formato que tiene cada número.
     """
 
     old: SheetLines
@@ -30,7 +30,7 @@ class SheetsToCompare:
     moved: MovedSheet
     home: str
     sheets: Sheets
-    styles: Mapping[int, CellStyle]
+    looks: Mapping[int, Look]
 
 
 def sheet_differences(both: SheetsToCompare) -> tuple[Difference, ...]:
@@ -48,14 +48,10 @@ def sheet_differences(both: SheetsToCompare) -> tuple[Difference, ...]:
     return tuple(sorted(found, key=place))
 
 
-def style_parts(old: CellStyle, new: CellStyle) -> tuple[StylePart, ...]:
+def look_parts(old: Look, new: Look) -> tuple[StylePart, ...]:
     """En qué difieren dos formatos."""
-    number = [
-        (style.number_format, style.number_format_is_builtin, style.number_format_id)
-        for style in (style_key(old), style_key(new))
-    ]
     differs = {
-        StylePart.NUMBER: number[0] != number[1],
+        StylePart.NUMBER: old.number != new.number,
         StylePart.FONT: old.font != new.font,
         StylePart.FILL: old.fill != new.fill,
         StylePart.BORDER: old.border != new.border,
@@ -153,7 +149,7 @@ def _formats(both: SheetsToCompare) -> Iterator[Difference]:
 
 
 def _parts(both: SheetsToCompare, old: int, new: int) -> tuple[StylePart, ...]:
-    return () if old == new else style_parts(both.styles[old], both.styles[new])
+    return () if old == new else look_parts(both.looks[old], both.looks[new])
 
 
 def _runs_differ(both: SheetsToCompare, old: Spot, new: Spot) -> bool:

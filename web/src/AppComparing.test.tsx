@@ -53,6 +53,11 @@ beforeEach(async () => {
   vi.spyOn(workbookApi, "formatChoices").mockResolvedValue({ numbers: [], colors: [] });
   vi.spyOn(workbookApi, "recalculate").mockResolvedValue([]);
   vi.spyOn(workbookApi, "entry").mockResolvedValue({ text: "", style: 0, note: null });
+  // Sin simular fallarían, y su aviso taparía el de la prueba según la carga del equipo.
+  vi.spyOn(workbookApi, "annotations").mockResolvedValue({
+    ...{ notes: [], links: [], author: "", locked: null },
+  });
+  vi.spyOn(workbookApi, "summary").mockResolvedValue({ count: null, average: null, total: null });
   vi.spyOn(workbookApi, "save").mockResolvedValue(bookOf("Hoja 1").state);
   for (const reader of [workbookApi, comparisonApi]) {
     vi.spyOn(reader, "styles").mockResolvedValue([]);

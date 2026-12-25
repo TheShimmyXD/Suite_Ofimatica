@@ -12,6 +12,8 @@ SAMPLES_DIR = ROOT / "libros"
 OUTPUT_DIR = ROOT / "salida"
 # Libros propios y recortados, sin datos de nadie. Estos sí se versionan.
 FIXTURES_DIR = ROOT / "tests" / "fixtures" / "xlsx"
+# Los mismos, cambiados o solo guardados por Excel, para comparar versiones.
+VERSIONS_DIR = ROOT / "tests" / "fixtures" / "versions"
 
 LOG_DIR = ROOT / "logs"
 LOG_FILE = LOG_DIR / "suite.log"

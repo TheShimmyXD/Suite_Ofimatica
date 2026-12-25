@@ -12,7 +12,7 @@ _LINES = ("thin", "medium", "thick", "double", "hair", "dotted", "dashed", "slan
 _LAST_ROW, _LAST_COLUMN = 60, 12
 
 
-class _Styles:
+class StyleTable:
     """Junta las piezas de styles.xml y da la posición de cada formato de celda."""
 
     def __init__(self) -> None:
@@ -81,7 +81,7 @@ def _box(style: str, color: str = 'indexed="64"') -> str:
 
 def styled() -> Book:
     """Una tabla de precios inventada y, debajo, una muestra de cada borde, relleno y alineación."""
-    look = _Styles()
+    look = StyleTable()
     white = _font("<b/>", 11, 'theme="0"')
     title = look.add(_font("<b/>", 16, 'theme="4"'), align='horizontal="center" vertical="center"')
     head = look.add(
