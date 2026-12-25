@@ -10,7 +10,7 @@ from app.structure import StructureChange
 from app.workbooks import OpenWorkbook
 from domain.sheets.cells import Cell
 from domain.sheets.editing import EditError
-from domain.sheets.free_cells import next_free
+from domain.sheets.free_areas import free_areas
 from domain.sheets.history import Change, Snapshot
 from domain.sheets.protection import Permission, SheetProtection, locked_cell
 from domain.sheets.protection_key import UnknownKeyError
@@ -22,7 +22,7 @@ from services.ooxml.validation_keeper import with_old_validations
 
 Spot = tuple[int, int]
 
-_HOW = "Para hacerlo, quita la protección de la hoja."
+_HOW = "Para hacerlo, quita la protección con clic derecho en su pestaña."
 LOCKED = f"La hoja está protegida y ahí hay celdas bloqueadas. {_HOW}"
 _NOT_ALLOWED = {
     Permission.FORMAT_CELLS: "cambiar el formato de las celdas",
@@ -61,10 +61,12 @@ class ProtectionBook:
         found = self.of_sheet(book, index)
         if found is None:
             return None
+        styles = book.info.styles
         return ProtectionView(
-            found.key is not None,
             found.allows(Permission.SELECT_LOCKED),
             found.allows(Permission.SELECT_UNLOCKED),
+            free_areas(book.sheet(index), found, lambda style: styles[style].is_locked),
+            LOCKED,
         )
 
     def is_locked(self, book: OpenWorkbook, index: int, area: Area) -> bool:
@@ -81,33 +83,22 @@ class ProtectionBook:
         style = book.info.styles[book.sheet(index).style_at(*spot)]
         return style.is_hidden and self.of_sheet(book, index) is not None
 
-    def step(self, book: OpenWorkbook, index: int, start: Spot, down: int, right: int) -> Spot:
-        """
-        A qué celda libre lleva moverse así en una hoja protegida: Tab es right=1. La misma si no
-        hay otra.
-        """
-        found, styles, sheet = self.of_sheet(book, index), book.info.styles, book.sheet(index)
-        if found is None:
-            return start
-
-        def is_free(row: int, column: int) -> bool:
-            is_locked = styles[sheet.style_at(row, column)].is_locked
-            return not is_locked or found.opens(Area(row, column, row, column))
-
-        backwards = down + right < 0
-        return next_free(sheet, start, is_free, by_columns=down != 0, backwards=backwards) or start
-
     def check_cells(self, book: OpenWorkbook, index: int, area: Area) -> None:
         """ProtectedSheetError si en el área hay celdas bloqueadas, aunque estén vacías."""
         if self.is_locked(book, index, area):
             raise ProtectedSheetError(LOCKED)
 
+    def why_not(self, book: OpenWorkbook, index: int, permission: Permission) -> str | None:
+        """Por qué no se puede hacer eso en la hoja; None si se puede."""
+        found = self.of_sheet(book, index)
+        if found is None or found.allows(permission):
+            return None
+        return f"La hoja está protegida y no deja {_NOT_ALLOWED[permission]}. {_HOW}"
+
     def check_allowed(self, book: OpenWorkbook, index: int, permission: Permission) -> None:
         """ProtectedSheetError si la hoja está protegida y no permite eso."""
-        found = self.of_sheet(book, index)
-        if found is not None and not found.allows(permission):
-            what = _NOT_ALLOWED[permission]
-            raise ProtectedSheetError(f"La hoja está protegida y no deja {what}. {_HOW}")
+        if why := self.why_not(book, index, permission):
+            raise ProtectedSheetError(why)
 
     def check_shift(self, book: OpenWorkbook, index: int, shift: Shift) -> None:
         """Insertar solo pide el permiso; borrar, además, que todas esas celdas sean libres."""

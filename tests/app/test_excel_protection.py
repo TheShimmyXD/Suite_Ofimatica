@@ -77,8 +77,10 @@ def press(desk: WorkbookDesk, index: int, area: Area, step: str) -> None:
     if step in ("9", "9~", "=1", " "):
         desk.edit(index, *(spot.row, spot.column), step.removesuffix("~"))
     elif step == "{F2}":
-        if locked := desk.entry(index, spot.row, spot.column).locked:
-            raise ProtectedSheetError(locked)
+        # La ventana no abre el editor si la celda no es de las libres.
+        view, cell = desk.layout(index).protection, Area(*(spot.row, spot.column) * 2)
+        if not any(one.contains(cell) for one in view.free):
+            raise ProtectedSheetError(view.why)
     elif step in ("{DEL}", "{BS}"):
         desk.clear(index, area)
     elif step == "^n":
@@ -208,30 +210,6 @@ def test_the_same_passwords_open(case: list, desk: WorkbookDesk) -> None:
         return
     assert not stays
     assert desk.layout(index).protection is None
-
-
-STEPS = {
-    "{RIGHT}": (0, 1), "{TAB}": (0, 1), "{LEFT}": (0, -1), "+{TAB}": (0, -1),
-    "{DOWN}": (1, 0), "~": (1, 0), "{UP}": (-1, 0),
-}  # fmt: skip
-# Donde se eligen las bloqueadas, las flechas y Enter van a la de al lado: solo Tab busca una libre.
-MOVED = [
-    case
-    for case in BANK["mover"]
-    if case[2][0] in STEPS and (case[0] == "SinElegir" or "TAB" in case[2][0])
-]
-
-
-@pytest.mark.parametrize("case", MOVED, ids=lambda case: " ".join([*case[:2], *case[2]]))
-def test_keys_go_to_the_same_free_cell(case: list, desk: WorkbookDesk) -> None:
-    name, spot, (key,), wanted = case
-    index, start = NAMES.index(name), Area.parse(spot)
-    found = desk.read(
-        index,
-        lambda book: desk.protection.step(book, index, (start.top, start.left), *STEPS[key]),
-    )
-    end = Area.parse(wanted)
-    assert found == (end.top, end.left)
 
 
 def test_the_file_keeps_what_excel_keeps(desk: WorkbookDesk, tmp_path) -> None:

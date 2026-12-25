@@ -50,11 +50,15 @@ class StyleBand:
 
 @dataclass(frozen=True, slots=True)
 class ProtectionView:
-    """Lo que la ventana sabe de una hoja protegida. asks_key es que al quitarla pide la clave."""
+    """
+    Lo que la ventana sabe de una hoja protegida: qué celdas deja elegir y cuáles deja editar.
+    free no cambia mientras siga protegida. why es lo que se dice al escribir en las demás.
+    """
 
-    asks_key: bool
     selects_locked: bool
     selects_free: bool
+    free: list[Area]
+    why: str
 
 
 @dataclass(frozen=True, slots=True)

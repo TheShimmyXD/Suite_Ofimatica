@@ -29,7 +29,7 @@ from app.desk_views import (
     SummaryView,
 )
 from app.formula_helps import HelpsView, auto_sum_of, helps_of, sum_draft
-from app.protection import LOCKED, ProtectionBook
+from app.protection import ProtectionBook
 from app.recovery import Draft
 from app.sheet_layout import SheetLayout, rules_note, sheet_layout
 from app.structure import (
@@ -115,19 +115,17 @@ class WorkbookDesk:
     def show(self, book: OpenWorkbook, *, is_new: bool = False) -> BookView:
         """Pone ese libro en lugar del que estaba abierto. is_new: todavía no tiene archivo."""
         with self._lock:
-            self._book = book
-            self._is_new = is_new
+            self._book, self._is_new = book, is_new
             self._history = History()
             self.requested = None
             # Lo que quedara del anterior ya no se quiere, aunque este también traiga cambios.
             self._on_change(False)
             self._on_change(book.has_changes)
-            return book_view(book, self._state(book), is_new=is_new)
+            return self._view(book)
 
     def current(self) -> BookView | None:
         with self._lock:
-            book = self._book
-            return book and book_view(book, self._state(book), is_new=self._is_new)
+            return self._book and self._view(self._book)
 
     def layout(self, index: int) -> SheetLayout:
         with self._lock:
@@ -174,9 +172,7 @@ class WorkbookDesk:
             is_hidden = self.protection.hides_formula(book, index, (row, column))
             text = "" if is_hidden else typed_text(book, sheet, row, column)
             note = book.why_not_calculated(index, row, column)
-            is_locked = self.protection.is_locked(book, index, Area(row, column, row, column))
-            style, locked = sheet.style_at(row, column), LOCKED if is_locked else None
-            return CellEntry(text, style, note, locked, is_hidden)
+            return CellEntry(text, sheet.style_at(row, column), note, is_hidden)
 
     def edge(self, index: int, row: int, column: int, down: int, right: int) -> Spot:
         """A dónde lleva Ctrl+flecha desde una celda: la ventana no tiene toda la hoja."""
@@ -346,7 +342,9 @@ class WorkbookDesk:
         with self._lock:
             self._sheet(index)
             book = self._open_book()
-            return annotations_view(book.annotations, index, book.info, self._author)
+            view = annotations_view(book.annotations, index, book.info, self._author)
+            why = self.protection.why_not(book, index, Permission.OBJECTS)
+            return replace(view, locked=view.locked or why)
 
     def write_note(self, index: int, spot: Spot, text: str) -> Edited:
         """Pone ese texto en la nota de una celda; si no tiene, le hace una."""
@@ -448,7 +446,7 @@ class WorkbookDesk:
             book.save_as(path, overwrite=True)
             self._is_new = False
             self._on_change(book.has_changes)
-            return book_view(book, self._state(book), is_new=False)
+            return self._view(book)
 
     def draft(self) -> Draft | None:
         """El libro con sus cambios, o None si no hay nada sin guardar."""
@@ -529,10 +527,9 @@ class WorkbookDesk:
     def _restructured(self, index: int, area: Area | None) -> Edited:
         book = self._open_book()
         sheets = [i for i, sheet in enumerate(book.info.sheets) if sheet.has_cells]
-        styles = len(book.info.styles)
-        view = book_view(book, self._state(book), is_new=self._is_new)
+        view = self._view(book)
         self._on_change(book.has_changes)
-        return Edited(sheets, index, area, styles, True, view.state, view)
+        return Edited(sheets, index, area, len(book.info.styles), True, view.state, view)
 
     def _notes_to_change(self, index: int) -> Annotations:
         self._sheet(index)
@@ -569,6 +566,9 @@ class WorkbookDesk:
         return Edited(
             sheets, change.sheet, area, styles, change.resizes, state, annotated=annotated
         )
+
+    def _view(self, book: OpenWorkbook) -> BookView:
+        return book_view(book, self._state(book), self.protection, is_new=self._is_new)
 
     def _state(self, book: OpenWorkbook) -> EditState:
         history = self._history

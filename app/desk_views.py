@@ -16,12 +16,16 @@ class DeskError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class SheetTab:
-    """Una pestaña. index es su posición en el libro, contando las ocultas; color, #rrggbb."""
+    """
+    Una pestaña. index es su posición en el libro, contando las ocultas; color, #rrggbb. lock es
+    cómo se quita la protección de la hoja: open, sin clave; key, con ella; None, no tiene.
+    """
 
     index: int
     name: str
     has_cells: bool
     color: str | None = None
+    lock: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,14 +94,12 @@ class AutoSummed:
 class CellEntry:
     """
     Lo que muestran la barra y los botones. style es la posición en la lista de estilos; note
-    dice por qué la suite no calcula la fórmula. locked es por qué no se puede escribir en ella:
-    se dice con la primera tecla, como Excel. is_hidden es que la barra no muestra su contenido.
+    dice por qué la suite no calcula la fórmula. is_hidden es que la barra no muestra su contenido.
     """
 
     text: str
     style: int = 0
     note: str | None = None
-    locked: str | None = None
     is_hidden: bool = False
 
 

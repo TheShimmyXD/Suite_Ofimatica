@@ -34,7 +34,7 @@ def test_window_opens_the_requested_book():
     assert client.get("/api/workbook").json() == {"book": None, "requested": str(BOOK)}
     opened = client.post("/api/workbook/open", json={"path": str(BOOK)}).json()
     assert opened["name"] == "cells.xlsx"
-    tab = {"index": 0, "name": "Hoja1", "has_cells": True, "color": None}
+    tab = {"index": 0, "name": "Hoja1", "has_cells": True, "color": None, "lock": None}
     assert (opened["tabs"], opened["hidden"]) == ([tab], [])
     assert client.get("/api/workbook").json() == {"book": opened, "requested": None}
 
@@ -70,7 +70,7 @@ def test_edit_undo_and_save_by_http(client, tmp_path):
     assert edited["state"] == {"unsaved": True, "can_undo": True, "can_redo": False}
     entry = client.get("/api/workbook/sheets/0/entry", params={"cell": "F9"}).json()
     assert entry == {
-        "text": "=SUM(1;2)", "style": 0, "note": None, "locked": None, "is_hidden": False,
+        "text": "=SUM(1;2)", "style": 0, "note": None, "is_hidden": False,
         "rule": None,
     }  # fmt: skip
     params = {"cell": "F1", "down": 1}

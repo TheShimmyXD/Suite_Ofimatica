@@ -1,15 +1,15 @@
-"""La ruta que quita la protección de una hoja."""
+"""Quitar la protección de una hoja, y cómo se responde a lo que ella no deja hacer."""
 
 from __future__ import annotations
 
 from dataclasses import asdict
 
-from fastapi import APIRouter
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.desk import WorkbookDesk
-from app.protection import unprotect
-from entrypoints.api.workbook import read_area
+from app.protection import ProtectedSheetError, unprotect
 
 
 class UnprotectRequest(BaseModel):
@@ -25,14 +25,12 @@ def protection_router(desk: WorkbookDesk) -> APIRouter:
     def remove(index: int, body: UnprotectRequest) -> dict:
         return asdict(desk.restructure(index, lambda book: unprotect(book, index, body.password)))
 
-    @router.get("/api/workbook/sheets/{index}/free")
-    def free(index: int, cell: str, down: int = 0, right: int = 0) -> dict:
-        """A qué celda libre lleva una flecha o Tab en una hoja protegida."""
-        spot = read_area(cell)
-        start, book_rules = (spot.top, spot.left), desk.protection
-        row, column = desk.read(
-            index, lambda book: book_rules.step(book, index, start, down, right)
-        )
-        return {"row": row, "column": column}
-
     return router
+
+
+def add_protection_answer(api: FastAPI) -> None:
+    """Con un código propio, la ventana lo dice en un aviso y no como un error."""
+
+    @api.exception_handler(ProtectedSheetError)
+    def explain(_request: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=423)

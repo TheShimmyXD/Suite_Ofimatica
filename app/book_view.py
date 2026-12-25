@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 from app.desk_views import BookView, EditState, SheetTab
+from app.protection import ProtectionBook
 from app.workbooks import OpenWorkbook
 from domain.sheets.workbook import Visibility
 
 
-def book_view(book: OpenWorkbook, state: EditState, *, is_new: bool) -> BookView:
+def book_view(
+    book: OpenWorkbook, state: EditState, protection: ProtectionBook, *, is_new: bool
+) -> BookView:
+    def lock_of(index: int) -> str | None:
+        """Una hoja de gráfico tiene otra protección, que la suite no quita."""
+        found = protection.of_sheet(book, index) if book.info.sheets[index].has_cells else None
+        return found and ("open" if found.key is None else "key")
+
     def tabs(visibility: Visibility) -> list[SheetTab]:
         return [
-            SheetTab(index, sheet.name, sheet.has_cells, book.tab_color(index))
+            SheetTab(index, sheet.name, sheet.has_cells, book.tab_color(index), lock_of(index))
             for index, sheet in enumerate(book.info.sheets)
             if sheet.visibility is visibility
         ]
