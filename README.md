@@ -17,6 +17,7 @@ desde y hacia otros programas, copia formatos y rellena al arrastrar la esquina 
 validación ofrecen su lista y avisan si lo escrito no cumple. Una hoja protegida solo deja editar sus
 celdas libres, dice por qué en las demás, y se desprotege desde su pestaña, con su clave si la tiene.
 Ordena y filtra listas con las flechas de cada columna, y busca y reemplaza sin tapar la hoja.
+Imprime y exporta a PDF con vista previa, con los mismos cortes de página que Excel.
 Todavía no muestra gráficos.
 
 ## Requisitos
