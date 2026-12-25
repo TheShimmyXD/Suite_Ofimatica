@@ -15,6 +15,15 @@ from domain.sheets.references import Area
 from services.delimited.encoding import Encoding
 
 RAW = b"id;valor\r\n007;1.50\r\n008;x\r\n"
+# Ceros a la izquierda, tildes de Windows, un separador entre comillas y unas comillas de más.
+SAMPLE = (
+    "Código;Descripción;Cantidad;Valor unitario;Fecha\r\n"
+    '007;"Tubería de 4""";12;1250,50;15/03/2026\r\n'
+    '008;"Válvula; bronce";3;98000;16/03/2026\r\n'
+    "0120;Codo 90 grados;25;3400,75;18/03/2026\r\n"
+    '1E3;"Unión rápida";8;15000;20/03/2026\r\n'
+    "015;Soldadura;40;780,00;22/03/2026\r\n"
+)
 POINT = TextFormat(";", ".", Encoding.WINDOWS)
 
 
@@ -47,6 +56,21 @@ def test_the_window_knows_how_it_is_written(session, path) -> None:
     view = session.files.open(path, TextFormat(";", ",", Encoding.WINDOWS))
     assert view.text.decimal == "," and session.shown(2, 2) == "1.50"
     assert session.files.files().recent[0].name == "datos.csv"
+
+
+def test_the_sample_goes_and_comes_back_unchanged(session, tmp_path) -> None:
+    raw = SAMPLE.encode("cp1252")
+    path = tmp_path / "materiales.csv"
+    path.write_bytes(raw)
+    assert session.files.open(path).text == TextView(";", ",", "cp1252")
+    assert [session.shown(row, 1) for row in range(2, 7)] == ["007", "008", "0120", "1E3", "015"]
+    session.files.save_as(tmp_path / "copia.csv")
+    assert (tmp_path / "copia.csv").read_bytes() == raw
+    # Con una celda editada solo cambia su fila.
+    session.desk.edit(0, 6, 3, "41")
+    session.desk.save(0)
+    changed = raw.replace(b"Soldadura;40;", b"Soldadura;41;")
+    assert (tmp_path / "copia.csv").read_bytes() == changed != raw
 
 
 def test_undo_goes_on_after_saving_it_as_a_book(session, path, tmp_path) -> None:
