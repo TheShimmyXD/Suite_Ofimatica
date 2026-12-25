@@ -24,13 +24,15 @@ class SheetExtras:
     Lo que una hoja lleva después de sus celdas (reglas, validaciones, enlaces) y sus relaciones,
     como están en el archivo. relations es None si no tiene. parts son las otras partes que el
     cambio tocó, como las de sus notas; None es que no estaba. types es la lista de tipos del
-    archivo, si cambió.
+    archivo, si cambió. head son las propiedades de la hoja, que van antes de las celdas: vacío si
+    no tiene, y None si el cambio no las toca.
     """
 
     tail: bytes
     relations: bytes | None
     parts: Mapping[str, bytes | None] = field(default_factory=dict)
     types: bytes | None = None
+    head: bytes | None = None
 
 
 @dataclass(frozen=True, slots=True)

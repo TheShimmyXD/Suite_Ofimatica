@@ -12,7 +12,7 @@ _ORDER = (
     ("sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData", "sheetCalcPr")
     + ("sheetProtection", "protectedRanges", "scenarios", "autoFilter", "sortState")
     + ("dataConsolidate", "customSheetViews", "mergeCells", "phoneticPr", "conditionalFormatting")
-    + ("dataValidations", "hyperlinks")
+    + ("dataValidations", "hyperlinks", "printOptions", "pageMargins", "pageSetup")
 )
 # Los atributos con prefijo de una revisión: en otra hoja, su prefijo puede no estar declarado.
 _RX_PREFIXED = re.compile(rb"""\s(?!xml:|r:)[\w.-]+:[\w.-]+\s*=\s*("[^"]*"|'[^']*')""")

@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from math import inf
 
+from domain.sheets.editing import EditError
 from domain.sheets.references import Area
 
 # Los puntos de impresora con que Excel cuenta una página.
 DOTS_PER_INCH = 600
+MIN_SCALE, FULL_SCALE, MAX_SCALE = 10, 100, 400
+# Lo más que admite el archivo en cada sentido (ECMA-376, parte 1, 18.3.1.63).
+MAX_FIT = 32767
 _MM_PER_INCH = 25.4
 LETTER = 1
 # Por número de papel del archivo (ECMA-376, parte 1, 18.3.1.63): ancho y alto en pulgadas.
@@ -63,6 +68,17 @@ class HeaderFooter:
 
 
 @dataclass(frozen=True, slots=True)
+class PageSettings:
+    """Lo que se cambia desde la ventana. scale y fit, como en PageSetup."""
+
+    paper: int = LETTER
+    is_landscape: bool = False
+    scale: int = FULL_SCALE
+    fit: tuple[int, int] | None = None
+    margins: Margins = field(default_factory=Margins)
+
+
+@dataclass(frozen=True, slots=True)
 class PageSetup:
     """
     Cómo se imprime una hoja. fit son las páginas de ancho y de alto en que debe caber, con 0 si
@@ -92,8 +108,30 @@ class PageSetup:
     title_rows: tuple[int, int] | None = None
     title_columns: tuple[int, int] | None = None
 
+    @property
+    def settings(self) -> PageSettings:
+        return PageSettings(self.paper, self.is_landscape, self.scale, self.fit, self.margins)
 
-def paper_dots(setup: PageSetup) -> tuple[int, int]:
+
+def check_settings(now: PageSettings, wanted: PageSettings) -> None:
+    """EditError si no se pueden poner. Un papel que la suite no conoce solo vale si ya estaba."""
+    if wanted.paper != now.paper and wanted.paper not in _PAPERS_INCHES.keys() | _PAPERS_MM.keys():
+        raise EditError("La suite no conoce ese tamaño de papel.")
+    if not MIN_SCALE <= wanted.scale <= MAX_SCALE:
+        raise EditError(f"La escala va de {MIN_SCALE} a {MAX_SCALE} %.")
+    if wanted.fit is not None and not all(0 <= pages <= MAX_FIT for pages in wanted.fit):
+        raise EditError(f"Las páginas de ancho y de alto van de 1 a {MAX_FIT}.")
+    margins = wanted.margins
+    sides = (margins.left, margins.right, margins.top, margins.bottom)
+    if not all(0 <= side < inf for side in (*sides, margins.header, margins.footer)):
+        raise EditError("Los márgenes no pueden ser negativos.")
+    width, height = paper_dots(wanted)
+    across, down = margins.left + margins.right, margins.top + margins.bottom
+    if dots(across) >= width or dots(down) >= height:
+        raise EditError("Con esos márgenes no queda sitio en la hoja para imprimir.")
+
+
+def paper_dots(setup: PageSetup | PageSettings) -> tuple[int, int]:
     """Ancho y alto del papel, ya girado. Un papel desconocido se toma como carta."""
     if setup.paper in _PAPERS_MM:
         width, height = (side / _MM_PER_INCH for side in _PAPERS_MM[setup.paper])

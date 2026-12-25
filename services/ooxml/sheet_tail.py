@@ -12,11 +12,11 @@ from dataclasses import replace
 from domain.sheets.history import SheetExtras
 from services.ooxml.package import CONTENT_TYPES, Package, PackageError
 from services.ooxml.relations import relations_part
+from services.ooxml.sheet_head import opening_of, put_head, read_head
 from services.ooxml.structure.sheet_order import insert_in_order
 from services.ooxml.xml_names import DOC_REL
 from services.ooxml.xml_tree import Node, Tree, new_node, parse_tree
 
-_RX_OPENING = re.compile(rb"""<((?:[\w.-]+:)?)worksheet(?:[^"'>]|"[^"]*"|'[^']*')*>""")
 _RX_RELATION_PREFIX = re.compile(rb"xmlns:([\w.-]+)\s*=\s*[\"']" + re.escape(DOC_REL.encode()))
 # Lo que la norma pone después de legacyDrawing (ECMA-376, parte 1, 18.3.1.99). Los controles y
 # los objetos incrustados van a veces dentro de un AlternateContent.
@@ -49,6 +49,9 @@ def changed_extras(old: Package, new: Package, sheet_part: str) -> tuple[SheetEx
     ]
     has_types = old.parts[CONTENT_TYPES] != new.parts[CONTENT_TYPES]
     before, after = (_read_extras(package, sheet_part, names, has_types) for package in (old, new))
+    heads = [read_head(package.parts[sheet_part].data) for package in (old, new)]
+    if heads[0] != heads[1]:
+        before, after = replace(before, head=heads[0]), replace(after, head=heads[1])
     return before, after
 
 
@@ -81,6 +84,8 @@ def put_extras(package: Package, sheet_part: str, extras: SheetExtras) -> Packag
         if merged is not None:
             insert_in_order(then.root, merged)
         data = put_tail(data, then)
+    if extras.head is not None:
+        data = put_head(data, extras.head)
     made = Package({**package.parts, sheet_part: replace(part, data=data)})
     if extras.relations is None:
         made.parts.pop(relations, None)
@@ -125,9 +130,7 @@ def _declared(node: Node) -> str:
 
 def _split(data: bytes) -> tuple[bytes, int]:
     """La etiqueta que abre la hoja y dónde terminan sus celdas."""
-    opening = _RX_OPENING.search(data)
-    if opening is None:
-        raise PackageError("una hoja no empieza como debe")
+    opening = opening_of(data)
     close = b"</" + opening[1] + b"sheetData>"
     place = data.find(close, opening.end())
     if place >= 0:

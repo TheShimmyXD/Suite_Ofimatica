@@ -559,7 +559,7 @@ class WorkbookDesk:
         if change is None:
             return Edited(sheets, None, None, styles, False, state)
         area = change.area
-        if area is None:
+        if area is None and change.before.cells:
             rows, columns = zip(*change.before.cells, strict=True)
             area = Area(min(rows), min(columns), max(rows), max(columns))
         # Con lo pegado van notas y enlaces, y las flechas de un filtro van con las medidas.

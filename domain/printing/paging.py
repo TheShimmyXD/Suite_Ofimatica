@@ -10,11 +10,10 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from domain.printing.page_setup import PageSetup, dots, paper_dots
+from domain.printing.page_setup import FULL_SCALE, MIN_SCALE, PageSetup, dots, paper_dots
 
 # Excel empieza lo impreso un poco después del margen, y ese trozo no lo usa.
 INSET = 8
-MIN_SCALE, FULL_SCALE = 10, 100
 
 
 @dataclass(frozen=True, slots=True)

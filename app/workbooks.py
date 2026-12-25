@@ -26,6 +26,7 @@ from app.filtering import (
 from app.finding import Replaced, find_cells, replace_cells
 from app.hidden_rows import read_row_state
 from app.line_sizes import LineSize, resize_lines
+from app.page_settings import page_settings, set_page
 from app.pasting import (
     Paste,
     clear_beyond,
@@ -38,6 +39,7 @@ from app.pasting import (
 from app.sheet_layout import FilterView
 from app.sorting import SortOrder, sort_by_cell, sort_rows
 from app.text_books import read_book, save_elsewhere, save_over, text_of, text_path
+from domain.printing.page_setup import PageSettings
 from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
@@ -179,6 +181,13 @@ class OpenWorkbook:
     def resize_lines(self, index: int, area: Area, size: LineSize) -> Change:
         """Ancho, alto, autoajuste y ocultar o mostrar, de filas o columnas enteras."""
         return resize_lines(self._content, index, area, size)
+
+    def page_settings(self, index: int) -> PageSettings:
+        return page_settings(self._content, index)
+
+    def set_page(self, index: int, wanted: PageSettings) -> Change:
+        """Papel, orientación, márgenes y escala de una hoja."""
+        return set_page(self._content, index, wanted)
 
     def merge_cells(self, index: int, area: Area, kind: Merge) -> Change:
         """Combina o separa un rango. EditError si no se puede."""
