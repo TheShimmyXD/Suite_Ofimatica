@@ -2481,6 +2481,481 @@
 "Hoja1 fila 21": "alto None oculta True negrita False",
 "Hoja1 autoFilter A20": "C22",
 "Hoja1 autoFilter": "<autoFilter ref=A20:C22 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><filters><filter val=x>"
+},
+"J1:J12 filtra 1 <>12": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=notEqual val=12>"
+},
+"J1:J12 filtra 1 <>a": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=notEqual val=a>"
+},
+"J1:J12 filtra 1 <>VERDADERO": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=notEqual val=TRUE>"
+},
+"J1:J12 filtra 1 <>#N/D": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=notEqual val=#N/A>"
+},
+"J1:J12 filtra 1 #N/D": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><filters><filter val=#N/D>"
+},
+"J1:J12 filtra 1 =7 o >100": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter val=7><customFilter operator=greaterThan val=100>"
+},
+"J1:J12 filtra 1 =12 o >100": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter val=12><customFilter operator=greaterThan val=100>"
+},
+"J1:J12 filtra 1 a*": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter val=a*>"
+},
+"J1:J12 filtra 1 ?a": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter val=?a>"
+},
+"J1:J12 filtra 1 a* o =7": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter val=a*><customFilter val=7>"
+},
+"J1:J12 filtra 1 >=12": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=greaterThanOrEqual val=12>"
+},
+"J1:J12 filtra 1 <=12": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=lessThanOrEqual val=12>"
+},
+"J1:J12 filtra 1 >=a": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=greaterThanOrEqual val=a>"
+},
+"J1:J12 filtra 1 =VERDADERO o >100": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter val=VERDADERO><customFilter operator=greaterThan val=100>"
+},
+"J1:J12 filtra 1 >FALSO": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$12",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 autoFilter J1": "J12",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J12 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=greaterThan val=FALSE>"
+},
+"J1:J12 filtra 1 dinámico 33": {
+"error": "Error en el método AutoFilter de la clase Range."
+},
+"A1:G9 filtra 2 =10 o >100": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><customFilters><customFilter val=10><customFilter operator=greaterThan val=100>"
+},
+"A1:G9 filtra 2 =$10,00 o >100": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><customFilters><customFilter val=$10,00><customFilter operator=greaterThan val=100>"
+},
+"A1:G9 filtra 2 <>$10,00": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><customFilters><customFilter operator=notEqual val=10>"
+},
+"A1:G9 filtra 2 = o >25": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><customFilters><customFilter val=><customFilter operator=greaterThan val=25>"
+},
+"A1:G9 filtra 2 <> y <15": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><customFilters and=1><customFilter operator=notEqual val= ><customFilter operator=lessThan val=15>"
+},
+"A1:G9 filtra 2 primeros% 1": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><top10 filterVal=30 percent=1 val=1>"
+},
+"A1:G9 filtra 2 primeros 500": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><top10 filterVal=5 val=500>"
+},
+"A1:G9 filtra 2 primeros% 40": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><top10 filterVal=30 percent=1 val=40>"
+},
+"A1:G9 filtra 2 primeros% 60": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><top10 filterVal=20 percent=1 val=60>"
+},
+"A1:G9 filtra 3 primeros% 1": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=2><top10 filterVal=46388 percent=1 val=1>"
+},
+"A1:G9 filtra 3 últimos% 45": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=2><top10 filterVal=46023 percent=1 top=0 val=45>"
+},
+"A1:G9 filtra 1 primeros 2": {
+"error": "Error en el método AutoFilter de la clase Range."
+},
+"A1:G9 filtra 3 primeros 2": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=2><top10 filterVal=46081 val=2>"
+},
+"A1:G9 filtra 3 dinámico 33": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=2><dynamicFilter type=aboveAverage val=46041.375>"
+},
+"A1:G9 filtra 3 dinámico 17": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=2><dynamicFilter type=Q1>"
+},
+"A1:G9 filtra 1 *an* ;; A1:G9 filtra 2 primeros 2": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter val=*an*><filterColumn colId=1><top10 filterVal=30 val=2>"
+},
+"A1:G9 filtra 1 *an* ;; A1:G9 filtra 2 dinámico 33": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter val=*an*><filterColumn colId=1><dynamicFilter type=aboveAverage val=17.857142857142858>"
+},
+"N1 = x ;; N2 = 10 ;; N3 = 40 ;; N1:N3 filtra 1 dinámico 21": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$N$1:$N$3",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter N1": "N3",
+"Hoja1 N1": "'x' []",
+"Hoja1 N2": "10 []",
+"Hoja1 N3": "40 []",
+"Hoja1 autoFilter": "<autoFilter ref=N1:N3 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><dynamicFilter type=M1>"
+},
+"N1 = x ;; N2 = =\" \" ;; N3 = 40 ;; N1:N3 filtra 1 =": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$N$1:$N$3",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 autoFilter N1": "N3",
+"Hoja1 N1": "'x' []",
+"Hoja1 N2": "=\" \" []",
+"Hoja1 N3": "40 []",
+"Hoja1 autoFilter": "<autoFilter ref=N1:N3 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><filters blank=1>"
+},
+"B4 pone filtro": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}>"
+},
+"B4:C6 pone filtro": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$B$4:$C$6",
+"Hoja1 autoFilter B4": "C6",
+"Hoja1 autoFilter": "<autoFilter ref=B4:C6 uid={00000000-0001-0000-0000-000000000000}>"
+},
+"A1:G1 pone filtro": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$1",
+"Hoja1 autoFilter A1": "G1",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G1 uid={00000000-0001-0000-0000-000000000000}>"
+},
+"Z50 pone filtro": {
+"error": "Error en el método AutoFilter de la clase Range."
+},
+"J3 pone filtro": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$J$1:$J$5",
+"Hoja1 autoFilter J1": "J5",
+"Hoja1 autoFilter": "<autoFilter ref=J1:J5 uid={00000000-0001-0000-0000-000000000000}>"
+},
+"A21 pone filtro": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$20:$C$22",
+"Hoja1 autoFilter A20": "C22",
+"Hoja1 autoFilter": "<autoFilter ref=A20:C22 uid={00000000-0001-0000-0000-000000000000}>"
+},
+"B:B filtra 1 >15": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$B$1:$B$32",
+"Hoja1 fila 3": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 8": "alto None oculta True negrita False",
+"Hoja1 fila 10": "alto None oculta True negrita False",
+"Hoja1 fila 11": "alto None oculta True negrita False",
+"Hoja1 fila 12": "alto None oculta True negrita False",
+"Hoja1 fila 13": "alto None oculta True negrita False",
+"Hoja1 fila 14": "alto None oculta True negrita False",
+"Hoja1 fila 15": "alto None oculta True negrita False",
+"Hoja1 fila 16": "alto None oculta True negrita False",
+"Hoja1 fila 17": "alto None oculta True negrita False",
+"Hoja1 fila 18": "alto None oculta True negrita False",
+"Hoja1 fila 19": "alto None oculta True negrita False",
+"Hoja1 fila 20": "alto None oculta True negrita False",
+"Hoja1 fila 21": "alto None oculta True negrita False",
+"Hoja1 fila 22": "alto None oculta True negrita False",
+"Hoja1 fila 23": "alto None oculta True negrita False",
+"Hoja1 fila 24": "alto None oculta True negrita False",
+"Hoja1 fila 25": "alto None oculta True negrita False",
+"Hoja1 fila 26": "alto None oculta True negrita False",
+"Hoja1 fila 27": "alto None oculta True negrita False",
+"Hoja1 fila 28": "alto None oculta True negrita False",
+"Hoja1 fila 29": "alto None oculta True negrita False",
+"Hoja1 fila 30": "alto None oculta True negrita False",
+"Hoja1 fila 31": "alto None oculta True negrita False",
+"Hoja1 fila 32": "alto None oculta True negrita False",
+"Hoja1 autoFilter B1": "B32",
+"Hoja1 autoFilter": "<autoFilter ref=B1:B32 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=greaterThan val=15>"
+},
+"A1:G9 filtra 2 >15 ;; B4 pone filtro": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9"
+},
+"A1:G9 filtra 2 >15 ;; J3 pone filtro": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 6": null,
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9"
+},
+"A1:G9 filtra 2 >15 ;; A1:G9 filtra 2 <15": {
+"elegido": "Hoja1!A1",
+"Hoja1 fila 4": "alto 30.0 oculta True negrita False",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$A$1:$G$9",
+"Hoja1 fila 2": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False",
+"Hoja1 fila 9": "alto None oculta True negrita False",
+"Hoja1 autoFilter A1": "G9",
+"Hoja1 autoFilter": "<autoFilter ref=A1:G9 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=1><customFilters><customFilter operator=lessThan val=15>"
 }
 },
 "texts": {
@@ -8254,6 +8729,137 @@ false,
 false,
 {}
 ]
+]
+},
+"table_filters": {
+"B3:D7 filtra 2 >500": {
+"elegido": "Hoja1!A1",
+"table1.xml autoFilter": "<autoFilter ref=B3:D7 uid={00000000-0009-0000-0100-000001000000}><filterColumn colId=1><customFilters><customFilter operator=greaterThan val=500>",
+"Hoja1 fila 4": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False"
+},
+"C5 filtra 2 >500": {
+"elegido": "Hoja1!A1",
+"table1.xml autoFilter": "<autoFilter ref=B3:D7 uid={00000000-0009-0000-0100-000001000000}><filterColumn colId=1><customFilters><customFilter operator=greaterThan val=500>",
+"Hoja1 fila 4": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False"
+},
+"B3:D7 filtra 2 >500 ;; F3:F7 filtra 1 >15": {
+"elegido": "Hoja1!A1",
+"table1.xml autoFilter": "<autoFilter ref=B3:D7 uid={00000000-0009-0000-0100-000001000000}><filterColumn colId=1><customFilters><customFilter operator=greaterThan val=500>",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$F$3:$F$7",
+"Hoja1 autoFilter F3": "F7",
+"Hoja1 autoFilter": "<autoFilter ref=F3:F7 uid={00000000-0001-0000-0000-000000000000}><filterColumn colId=0><customFilters><customFilter operator=greaterThan val=15>"
+},
+"C5 pone filtro": {
+"elegido": "Hoja1!A1",
+"Hoja1 tabla Tabla1": "B3:D8 filtro [] totales 1: Item | Monto | Doble calc=Tabla1[[#This Row],[Monto]]*2",
+"table1.xml autoFilter": null
+},
+"B3:D7 filtra 2 >500 ;; C5 pone filtro": {
+"elegido": "Hoja1!A1",
+"Hoja1 tabla Tabla1": "B3:D8 filtro [] totales 1: Item | Monto | Doble calc=Tabla1[[#This Row],[Monto]]*2",
+"table1.xml autoFilter": null
+},
+"B3:D7 filtra 2 >500 ;; tabla sin condiciones": {
+"elegido": "Hoja1!A1"
+},
+"B3:D7 filtra 2 >500 ;; C7 = 1 ;; tabla vuelve": {
+"elegido": "Hoja1!A1",
+"Hoja1 C7": "1 [font.bold=True]",
+"table1.xml autoFilter": "<autoFilter ref=B3:D7 uid={00000000-0009-0000-0100-000001000000}><filterColumn colId=1><customFilters><customFilter operator=greaterThan val=500>",
+"Hoja1 fila 4": "alto None oculta True negrita False",
+"Hoja1 fila 5": "alto None oculta True negrita False",
+"Hoja1 fila 7": "alto None oculta True negrita False"
+},
+"F5 pone filtro": {
+"elegido": "Hoja1!A1",
+"nombre Hoja1._xlnm._FilterDatabase": "Hoja1!$F$4:$F$7",
+"Hoja1 autoFilter F4": "F7",
+"Hoja1 autoFilter": "<autoFilter ref=F4:F7 uid={00000000-0001-0000-0000-000000000000}>"
+},
+"tabla sin flechas ;; C5 pone filtro": {
+"elegido": "Hoja1!A1",
+"table1.xml autoFilter": "<autoFilter ref=B3:D7 uid={00000000-000C-0000-FFFF-FFFF00000000}>"
+}
+},
+"date_filters": {
+"mes": [
+4,
+5,
+6,
+7,
+8
+],
+"año": [
+5,
+7,
+8
+],
+"día": [
+3,
+4,
+5,
+6,
+7,
+8,
+9
+],
+"año y mes": [
+4,
+6,
+8
+],
+"día y texto": [
+3,
+4,
+5,
+6,
+7,
+8,
+9
+],
+"hora 0": [
+3,
+4,
+5,
+6,
+7,
+8,
+9
+],
+"hora 5": [
+2,
+3,
+4,
+5,
+6,
+7,
+8,
+9
+],
+"número sin formato": [
+2,
+3,
+4,
+5,
+6,
+7,
+8,
+9,
+10,
+11,
+12
+],
+"número con moneda": [
+2,
+3,
+4,
+5,
+6,
+7,
+8,
+9
 ]
 }
 }

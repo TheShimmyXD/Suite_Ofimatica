@@ -16,6 +16,7 @@ from domain.conditional.bars import DataBar
 from domain.sheets.cells import CellError, Value
 from domain.sheets.references import Area
 from domain.sheets.styles import Border, CellStyle, Color, ColorKind, Fill, Font, Side
+from domain.sheets.text_match import wildcards
 
 # Dos números que coinciden en 15 cifras son iguales para Excel.
 _DIGITS = 15
@@ -161,7 +162,7 @@ def find_repeated(
     for spot, key in keys.items():
         if key is None or key[0] != "text" or not re.search(r"[*?]", key[1]):
             continue
-        pattern = _wildcards(key[1])
+        pattern = wildcards(key[1])
         if sum(count for text, count in texts.items() if pattern.fullmatch(text)) > 1:
             found.add(spot)
     return found
@@ -180,13 +181,6 @@ def _repeated_key(
         number = as_number(value)
         return ("text", value.casefold()) if number is None else ("number", rounded(number))
     return "number", rounded(value)
-
-
-def _wildcards(text: str) -> re.Pattern[str]:
-    """* es cualquier texto, ? una letra y ~ quita lo especial del que sigue."""
-    parts = re.findall(r"~[*?~]|.", text, re.DOTALL)
-    special = {"*": ".*", "?": "."}
-    return re.compile("".join(special.get(p) or re.escape(p[-1]) for p in parts), re.DOTALL)
 
 
 # -- Cómo se ven -----------------------------------------------

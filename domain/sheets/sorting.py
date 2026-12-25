@@ -54,7 +54,7 @@ def planned_sort(
     exact: bool = False,
 ) -> SortPlan:
     """Ordena el área por esas columnas, la primera manda. EditError si Excel tampoco lo deja."""
-    area = _with_content(sheet, area)
+    area = with_content(sheet, area)
     if any(not area.left <= key.column <= area.right for key in keys) or not keys:
         raise EditError("Se ordena por una columna de la lista elegida.")
     body = replace(area, top=area.top + 1) if has_heading else area
@@ -174,7 +174,7 @@ def _check_can_move(sheet: Sheet, body: Area) -> None:
         raise EditError("Para ordenar, todas las celdas combinadas deben tener el mismo tamaño.")
 
 
-def _with_content(sheet: Sheet, area: Area) -> Area:
+def with_content(sheet: Sheet, area: Area) -> Area:
     """Unas filas o columnas enteras, solo hasta donde hay celdas."""
     used = sheet.used_area()
     if used is None:

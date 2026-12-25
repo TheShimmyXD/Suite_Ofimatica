@@ -12,6 +12,14 @@ from app.book_content import BookContent, has_same_content, has_same_value, row_
 from app.calculation import Calculation, array_areas, load_calculation
 from app.cell_format import format_cells, merge_cells
 from app.conditional import Met, RuleBook
+from app.filtering import (
+    FilterPlace,
+    clear_filters,
+    filter_at,
+    filter_column,
+    reapply_filter,
+    toggle_filter,
+)
 from app.line_sizes import LineSize, resize_lines
 from app.pasting import (
     Paste,
@@ -28,6 +36,7 @@ from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
 from domain.sheets.editing import EditError
 from domain.sheets.filling import FillKind
+from domain.sheets.filtering import ColumnFilter
 from domain.sheets.formatting import FormatChange
 from domain.sheets.history import Cells, Change, Snapshot
 from domain.sheets.merging import Merge
@@ -179,6 +188,28 @@ class OpenWorkbook:
     ) -> Change:
         """Ordena la lista de lo elegido por la columna de la celda activa."""
         return sort_by_cell(self._content, self.annotations, index, area, active, descends=descends)
+
+    def filter_at(self, index: int, area: Area) -> FilterPlace:
+        """El filtro de la tabla en la que está el área o, si no está en una, el de la hoja."""
+        return filter_at(self._content, index, area)
+
+    def toggle_filter(self, index: int, area: Area) -> Change:
+        """Pone las flechas de filtro a la lista de lo elegido, o las quita."""
+        return toggle_filter(self._content, index, area)
+
+    def filter_column(
+        self, index: int, area: Area, column: int, rule: ColumnFilter | None
+    ) -> Change:
+        """Filtra una columna de la hoja; None quita lo que filtraba. EditError si no se puede."""
+        return filter_column(self._content, index, area, column, rule)
+
+    def clear_filters(self, index: int, area: Area) -> Change:
+        """Muestra todas las filas y deja las flechas."""
+        return clear_filters(self._content, index, area)
+
+    def reapply_filter(self, index: int, area: Area) -> Change:
+        """Filtra otra vez con lo que hay escrito ahora."""
+        return reapply_filter(self._content, index, area)
 
     def fit_moved(self, index: int, area: Area) -> None:
         """Mide otra vez las filas a las que llegaron celdas que cambian su alto."""

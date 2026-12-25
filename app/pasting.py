@@ -9,7 +9,6 @@ from functools import partial
 from app.annotations import Annotations
 from app.book_content import BookContent, independent
 from app.pasted_notes import copied_notes, with_notes
-from domain.formulas.areas import areas_in
 from domain.sheets.brushing import planned_brush
 from domain.sheets.cells import Cell, FormulaKind, Sheet
 from domain.sheets.editing import EditError
@@ -23,7 +22,7 @@ from services.files.workbook_files import WorkbookFileError
 from services.ooxml.package import Package, PackageError
 from services.ooxml.sheet_tail import changed_extras
 from services.ooxml.structure.pasted_parts import Carrying, carry_parts
-from services.ooxml.workbook_reader import FILTER_NAME, read_defined_names
+from services.ooxml.structure.sort_state import filter_area
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,9 +191,8 @@ def filtered_areas(content: BookContent, index: int) -> list[Area]:
     """Los rangos con filtro que esconden alguna fila: los de la hoja y los de sus tablas."""
     sheet = content.sheet(index)
     found = [table.body for table in sheet.tables]
-    for name in read_defined_names(content.package):
-        if name.name == FILTER_NAME and name.sheet == index:
-            found += [area for _, area in areas_in(name.text)]
+    if (own := filter_area(content.package, content.info.sheets[index].part)) is not None:
+        found.append(own)
     return [
         area
         for area in found

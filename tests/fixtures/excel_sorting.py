@@ -7,6 +7,7 @@ SORTS son los casos sobre sorting.xlsx, un libro por caso, con sus pasos unidos 
   `B4 botón asc`                   elegir y pulsar el botón de la cinta: Excel busca la lista
   `A1:G9 filtra 2 >15`             por la segunda columna; `>=10 y <25`, `a* o u*`, `valores 10|20`,
                                    `primeros 3`, `últimos 2`, `primeros% 50` y `dinámico 33`
+                                   `B4 pone filtro` es el botón Filtro de la cinta
   `filtro ordena B`                ordenar desde el filtro que hay puesto
   y escribir antes, como en excel_copying.py.
 TEXTS son textos que se ordenan de menor a mayor, desde su orden y desde el contrario.
@@ -15,10 +16,11 @@ El banco (excel_sorting.json) lo escribe Agente_Suite_Ofimatica/juez/ordenar.py.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from xml.etree import ElementTree
 
 from paths import ROOT
-from services.ooxml.package import Package
+from services.ooxml.package import Package, read_package
 from services.ooxml.workbook_reader import read_workbook_info
 from tests.fixtures.excel_copying import copying_summary
 
@@ -37,6 +39,17 @@ SORTS = [
 ]  # fmt: skip
 
 
+def with_filter(area: str, column: int, chosen: str) -> Package:
+    """sorting.xlsx con ese filtro escrito en su primera hoja, sin aplicar."""
+    package = read_package((ROOT / "tests" / "fixtures" / "xlsx" / "sorting.xlsx").read_bytes())
+    name = read_workbook_info(package).sheets[0].part
+    part = package.parts[name]
+    rule = f'<filterColumn colId="{column}"><filters>{chosen}</filters></filterColumn>'
+    written = f'</sheetData><autoFilter ref="{area}">{rule}</autoFilter>'.encode()
+    package.parts[name] = replace(part, data=part.data.replace(b"</sheetData>", written))
+    return package
+
+
 def sorting_summary(package: Package) -> dict[str, str]:
     """El libro como copying_summary, con lo que dice cada filtro y cada orden guardado."""
     found = copying_summary(package)
@@ -46,6 +59,11 @@ def sorting_summary(package: Package) -> dict[str, str]:
             name = node.tag.rpartition("}")[2]
             if name in ("autoFilter", "sortState"):
                 found[f"{sheet.name} {name}"] = _written(node)
+    for name, part in package.parts.items():
+        if "/tables/" in name and name.endswith(".xml"):
+            for node in ElementTree.fromstring(part.data):
+                if (kind := node.tag.rpartition("}")[2]) in ("autoFilter", "sortState"):
+                    found[f"{name.rpartition('/')[2]} {kind}"] = _written(node)
     return found
 
 
@@ -85,6 +103,47 @@ FILTERS += [
     "A1:G9 filtra 2 >15 ;; quita condiciones", "A1:G9 filtra 2 >15 ;; quita filtro", "A1:G9 filtra 2 >15 ;; A1:G9 filtra 2", "A1:G9 filtra 2 >15 ;; B3 = 50 ;; vuelve a aplicar",
     "A1:G9 filtra 2 >15 ;; A20:C22 filtra 1 y", "A1:G9 filtra 2 >15 ;; A1:G9 ordena A ;; quita filtro", "A1:G9 filtra 1 pera", "A1:G9 filtra 2 >15 ;; A10 = 9 ;; vuelve a aplicar", "A20 filtra 1 x",
 ]  # fmt: skip
+FILTERS += [
+    *(f"J1:J12 filtra 1 {rule}" for rule in (
+        "<>12", "<>a", "<>VERDADERO", "<>#N/D", "#N/D", "=7 o >100", "=12 o >100", "a*", "?a", "a* o =7", ">=12", "<=12", ">=a", "=VERDADERO o >100", ">FALSO", "dinámico 33")),
+    *(f"A1:G9 filtra 2 {rule}" for rule in (
+        "=10 o >100", "=$10,00 o >100", "<>$10,00", "= o >25", "<> y <15", "primeros% 1", "primeros 500")),
+    "A1:G9 filtra 2 primeros% 40", "A1:G9 filtra 2 primeros% 60", "A1:G9 filtra 3 primeros% 1", "A1:G9 filtra 3 últimos% 45",
+    "A1:G9 filtra 1 primeros 2", "A1:G9 filtra 3 primeros 2", "A1:G9 filtra 3 dinámico 33", "A1:G9 filtra 3 dinámico 17",
+    "A1:G9 filtra 1 *an* ;; A1:G9 filtra 2 primeros 2", "A1:G9 filtra 1 *an* ;; A1:G9 filtra 2 dinámico 33",
+    "N1 = x ;; N2 = 10 ;; N3 = 40 ;; N1:N3 filtra 1 dinámico 21", "N1 = x ;; N2 = =\" \" ;; N3 = 40 ;; N1:N3 filtra 1 =",
+    "B4 pone filtro", "B4:C6 pone filtro", "A1:G1 pone filtro", "Z50 pone filtro", "J3 pone filtro", "A21 pone filtro", "B:B filtra 1 >15",
+    "A1:G9 filtra 2 >15 ;; B4 pone filtro", "A1:G9 filtra 2 >15 ;; J3 pone filtro", "A1:G9 filtra 2 >15 ;; A1:G9 filtra 2 <15",
+]  # fmt: skip
+# Sobre table.xlsx, que tiene una tabla con totales en B3:D8.
+TABLE_FILTERS = [
+    "B3:D7 filtra 2 >500", "C5 filtra 2 >500", "B3:D7 filtra 2 >500 ;; F3:F7 filtra 1 >15", "C5 pone filtro", "B3:D7 filtra 2 >500 ;; C5 pone filtro",
+    "B3:D7 filtra 2 >500 ;; tabla sin condiciones", "B3:D7 filtra 2 >500 ;; C7 = 1 ;; tabla vuelve", "F5 pone filtro", "tabla sin flechas ;; C5 pone filtro",
+]  # fmt: skip
+
+
+def _dates(*groups: tuple[int, ...]) -> str:
+    names = ("year", "month", "day", "hour", "minute", "second")
+    return "".join(
+        "<dateGroupItem "
+        + "".join(f'{name}="{part}" ' for name, part in zip(names, group, strict=False))
+        + f'dateTimeGrouping="{names[len(group) - 1]}"/>'
+        for group in groups
+    )
+
+
+# Filtros escritos en el archivo, que Excel vuelve a aplicar: el rango, la columna y lo marcado.
+DATE_FILTERS = {
+    "mes": ("A1:G9", 2, _dates((2026, 1))),
+    "año": ("A1:G9", 2, _dates((2026,))),
+    "día": ("A1:G9", 2, _dates((2026, 1, 30))),
+    "año y mes": ("A1:G9", 2, _dates((2025,), (2026, 1))),
+    "día y texto": ("A1:G9", 2, '<filter val="28/02/2026"/>' + _dates((2026, 1, 30))),
+    "hora 0": ("A1:G9", 2, _dates((2026, 1, 30, 0))),
+    "hora 5": ("A1:G9", 2, _dates((2026, 1, 30, 5))),
+    "número sin formato": ("J1:J12", 0, _dates((1900,))),
+    "número con moneda": ("A1:G9", 1, _dates((1900, 1))),
+}
 # Un carácter solo, para saber en qué orden van.
 CHARACTERS = [chr(code) for code in (*range(0x20, 0x7F), *range(0xA0, 0x180), 0x192, 0x218, 0x219, 0x21A, 0x21B, *range(0x2010, 0x2040), 0x20AC, 0x2116, 0x2122, *range(0x2190, 0x2196), 0x2202, 0x2206, 0x2211, 0x221A, 0x221E, 0x2248, 0x2260, 0x2264, 0x2265, 0x25A0, 0x25CF, 0x2713, *range(0x391, 0x3CA), *range(0x410, 0x450)) if chr(code).isprintable() or code == 0xA0]  # fmt: skip
 # ¿La primera fila es un encabezado? Filas con sus valores, la clave y el aspecto de la primera:
