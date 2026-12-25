@@ -59,11 +59,49 @@ def hidden(client: TestClient) -> list[int]:
 
 def test_a_button_sorts_the_list_around_a_cell(client):
     active = {"area": "B4", "row": 4, "column": 2}
-    up = client.post(f"{SHEET}/sort/cell", json=active).json()
+    up = client.post(f"{SHEET}/sort/cell", json=active).json()["edited"]
     assert up["state"]["can_undo"] and up["area"] == B4
     assert column(client, "B") == money(5, 10, 10, 20, None, 20, 30, 30)
     client.post(f"{SHEET}/sort/cell", json={**active, "descends": True})
     assert column(client, "B") == money(30, 30, 20, 20, None, 10, 10, 5)
+
+
+def test_one_column_of_a_wider_list_asks_first(client):
+    """Medido en Excel el 2026-12-25: con dos columnas ya no pregunta."""
+    body = {"area": "B2:B9", "row": 2, "column": 2}
+    asked = client.post(f"{SHEET}/sort/cell", json=body).json()
+    assert (asked["edited"], asked["wider"]) == (None, WHOLE)
+    names = column(client, "A")
+    done = client.post(f"{SHEET}/sort/cell", json={**body, "widens": False}).json()
+    assert done["edited"]["area"] == {"top": 2, "left": 2, "bottom": 9, "right": 2}
+    assert (column(client, "A"), column(client, "B")[0]) == (names, "$5,00")
+    client.post("/api/workbook/undo")
+    done = client.post(f"{SHEET}/sort/cell", json={**body, "widens": True}).json()
+    assert done["edited"]["area"] == {"top": 2, "left": 2, "bottom": 9, "right": 2}
+    assert (column(client, "A")[0], column(client, "B")[0]) == ("mango", "$5,00")
+    two = client.post(f"{SHEET}/sort/cell", json={**body, "area": "B2:C9"}).json()
+    assert two["wider"] is None
+
+
+def test_a_whole_column_asks_too(client):
+    body = {"area": "B1:B1048576", "row": 1, "column": 2}
+    wider = client.post(f"{SHEET}/sort/cell", json=body).json()["wider"]
+    # Hasta la última fila con algo, no hasta el final de la hoja.
+    assert (wider["left"], wider["bottom"]) == (1, 32)
+
+
+def test_inside_a_table_it_does_not_ask():
+    client = window("structure.xlsx")
+    body = {"area": "F4:F5", "row": 4, "column": 6}
+    done = client.post("/api/workbook/sheets/2/sort/cell", json=body)
+    assert done.status_code == 200 and done.json()["wider"] is None
+
+
+def test_an_empty_piece_beside_the_list_says_there_is_no_list(client):
+    # H2:H9 está vacía, al lado de la lista: Excel dice que no se puede, y no pregunta.
+    body = {"area": "H2:H9", "row": 2, "column": 8}
+    refused = client.post(f"{SHEET}/sort/cell", json=body)
+    assert refused.status_code == 400 and "no hay una lista" in refused.json()["detail"]
 
 
 def test_the_box_knows_the_list_and_sorts_by_several_columns(client):
@@ -144,6 +182,55 @@ def test_each_kind_of_filter_hides_its_rows(client, rule, rows):
     assert filters(client)[0]["filtering"] == [2]
 
 
+def values(client: TestClient, column: int, area: str = "B4", sheet: str = SHEET) -> dict:
+    return client.get(f"{sheet}/filter?area={area}&column={column}").json()
+
+
+def test_the_list_of_an_arrow_has_its_values_and_its_marks(client):
+    assert client.get(f"{SHEET}/filter?area=B4&column=2").status_code == 400
+    client.post(f"{SHEET}/filter/toggle", json=AT)
+    whole = values(client, 2)
+    assert [item["text"] for item in whole["values"]["texts"]] == money(5, 10, 20, 30)
+    # La vacía está en la fila oculta a mano.
+    assert whole["values"]["blanks"] is None
+    assert (whole["is_filtering"], whole["rule"]) == (False, None)
+    client.post(f"{SHEET}/filter", json={**AT, "column": 2, "values": {"texts": ["$10,00"]}})
+    some = values(client, 2)
+    marked = [item["text"] for item in some["values"]["texts"] if item["is_marked"]]
+    assert (marked, some["is_filtering"], some["rule"]) == (["$10,00"], True, None)
+    dates = values(client, 3)["values"]["dates"]
+    assert [date["parts"] for date in dates] == [[2026, 1, 1], [2025, 1, 1]]
+
+
+WRITTEN = [
+    (2, {"conditions": [{"comparison": "greaterThan", "text": "12,5"}]}, "12,5"),
+    (3, {"conditions": [{"comparison": "lessThan", "text": "1/2/2026"}]}, "1/02/2026"),
+    (1, {"conditions": [{"comparison": "notEqual", "text": "*an*"}]}, "*an*"),
+    (1, {"conditions": [{"comparison": "equal", "text": "p*"}]}, "p*"),
+]
+
+
+@pytest.mark.parametrize(("place", "rule", "text"), WRITTEN)
+def test_a_condition_comes_back_as_it_is_written(client, place, rule, text):
+    client.post(f"{SHEET}/filter", json={**AT, "column": place, **rule})
+    found = values(client, place)
+    wanted = rule["conditions"][0]["comparison"]
+    assert found["rule"]["conditions"] == [{"comparison": wanted, "text": text}]
+    assert not any(item["is_marked"] for item in found["values"]["texts"])
+
+
+def test_the_other_filters_come_back_too(client):
+    client.post(f"{SHEET}/filter", json={**AT, "column": 2, "top": {"count": 3}})
+    assert values(client, 2)["rule"]["top"] == {"count": 3, "is_top": True, "is_percent": False}
+    client.post(f"{SHEET}/filter", json={**AT, "column": 2, "above_average": False})
+    assert values(client, 2)["rule"]["above_average"] is False
+
+
+def test_an_arrow_outside_the_list_is_refused(client):
+    client.post(f"{SHEET}/filter/toggle", json=AT)
+    assert client.get(f"{SHEET}/filter?area=B4&column=9").status_code == 400
+
+
 def test_dates_are_chosen_by_year_and_typed_as_the_author_writes_them(client):
     chosen = {"values": {"dates": [[2025]]}}
     client.post(f"{SHEET}/filter", json={**AT, "column": 3, **chosen})
@@ -213,12 +300,17 @@ SMALLER = {
 
 def test_a_protected_sheet_filters_only_with_its_permission():
     client = window("protected.xlsx")
+    assert client.get(f"{protected('Cerrada')}/filter?area=I3&column=9").status_code == 423
     refused = client.post(f"{protected('Cerrada')}/filter", json=SMALLER)
     assert refused.status_code == 423 and "filtrar" in refused.json()["detail"]
     # Esconde filas aunque la hoja no deje cambiarlas de alto.
     sheet = protected("autoFilter")
     assert client.post(f"{sheet}/filter", json=SMALLER).status_code == 200
     assert filters(client, sheet)[0]["filtering"] == [9]
+    assert [t["text"] for t in values(client, 9, "I3", sheet)["values"]["texts"]] == ["1", "2", "3"]
+    # Medido en Excel: con ese permiso tampoco se ponen ni se quitan las flechas.
+    refused = client.post(f"{sheet}/filter/toggle", json={"area": "I3"})
+    assert refused.status_code == 423 and "flechas" in refused.json()["detail"]
 
 
 def test_a_protected_sheet_sorts_only_with_its_permission():

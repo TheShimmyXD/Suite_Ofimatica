@@ -30,11 +30,12 @@ class ListRequest(BaseModel):
 
 
 class ButtonRequest(ListRequest):
-    """Un botón de ordenar, con la celda activa."""
+    """Un botón de ordenar, con la celda activa y la respuesta a si se ordena la lista entera."""
 
     row: int
     column: int
     descends: bool = False
+    widens: bool | None = None
 
 
 class KeyRequest(BaseModel):
@@ -107,10 +108,19 @@ def lists_router(desk: WorkbookDesk) -> APIRouter:
 
     @router.post("/sort/cell")
     def sort_by_cell(index: int, body: ButtonRequest) -> dict:
-        active = body.row, body.column
-        return asdict(
-            lists.sort_by_cell(index, read_area(body.area), active, descends=body.descends)
+        done = lists.sort_by_cell(
+            index,
+            read_area(body.area),
+            (body.row, body.column),
+            descends=body.descends,
+            widens=body.widens,
         )
+        return asdict(done)
+
+    @router.get("/filter")
+    def column_values(index: int, area: str, column: int) -> dict:
+        """Lo que muestra la flecha de esa columna."""
+        return asdict(lists.column_values(index, read_area(area), column))
 
     @router.post("/filter")
     def filter_column(index: int, body: FilterRequest) -> dict:

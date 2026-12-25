@@ -2,18 +2,30 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from app.book_content import BookContent
 from app.line_sizes import lines_change
 from domain.sheets.cells import RowFormat, Table
 from domain.sheets.editing import EditError
-from domain.sheets.filtering import ColumnFilter, as_saved, grown_below, planned_filter
+from domain.sheets.filter_values import FilterValues, filter_values
+from domain.sheets.filtering import (
+    ColumnFilter,
+    OtherFilter,
+    Seen,
+    Test,
+    as_saved,
+    grown_below,
+    planned_filter,
+    seen_cell,
+    test_of,
+)
 from domain.sheets.history import Change, Snapshot
 from domain.sheets.lines import LineState, defaults_of
 from domain.sheets.references import Area
 from domain.sheets.sorting import list_around, with_content
+from domain.sheets.styles import CellStyle
 from services.files.workbook_files import WorkbookFileError
 from services.ooxml.package import Package, PackageError
 from services.ooxml.sheet_tail import changed_extras
@@ -38,6 +50,15 @@ class FilterPlace:
     @property
     def table_area(self) -> Area | None:
         return self.table.area if self.table else None
+
+
+@dataclass(frozen=True, slots=True)
+class ColumnValues:
+    """La lista de una columna, lo que ya la filtra y el formato de sus datos."""
+
+    values: FilterValues
+    rule: ColumnFilter | None
+    style: CellStyle
 
 
 def filter_at(content: BookContent, index: int, area: Area) -> FilterPlace:
@@ -93,6 +114,40 @@ def reapply_filter(content: BookContent, index: int, area: Area) -> Change:
     """Vuelve a filtrar: escribir en la lista no lo hace solo."""
     place = _existing(content, index, area)
     return _applied(content, index, place, place.saved)
+
+
+def column_values(content: BookContent, index: int, area: Area, column: int) -> ColumnValues:
+    """
+    Lo que muestra la flecha de esa columna: los valores de las filas que dejan pasar las otras
+    columnas, sin las ocultas a mano, y también los que ella misma esconde.
+    """
+    place, sheet, info = _existing(content, index, area), content.sheet(index), content.info
+    saved, styles = place.saved, info.styles
+    if not saved.area.left <= column <= saved.area.right:
+        raise EditError("Se filtra por una columna de la lista.")
+    area = saved.area if place.table else grown_below(sheet, saved.area)
+    rule = saved.filters.get(column)
+    others = {key: other for key, other in saved.filters.items() if key != column}
+    away = planned_filter(sheet, area, others, styles, uses_1904=info.uses_1904_dates).hidden
+    cells = [
+        (row, seen_cell(sheet, row, column, styles, info.uses_1904_dates))
+        for row in _body(area)
+        if row not in away
+    ]
+    passes = _passes(rule, [cell for _, cell in cells])
+    listed = [cell for row, cell in cells if not sheet.is_row_hidden(row) or not passes(cell)]
+    # Las condiciones se vuelven a escribir como los datos de la columna.
+    first = next((row for row, cell in cells if not cell.is_blank), area.top + 1)
+    return ColumnValues(filter_values(listed, rule), rule, styles[sheet.style_at(first, column)])
+
+
+def _passes(rule: ColumnFilter | None, cells: Sequence[Seen]) -> Test:
+    """Si la columna deja ver una celda; con un filtro que la suite no aplica no se sabe: no."""
+    if rule is None:
+        return lambda _cell: True
+    if isinstance(rule, OtherFilter):
+        return lambda _cell: False
+    return test_of(rule, cells)[0]
 
 
 def _existing(content: BookContent, index: int, area: Area) -> FilterPlace:

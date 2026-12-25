@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from app.cell_views import cell_views
@@ -11,11 +11,22 @@ from app.desk import WorkbookDesk
 from app.desk_views import Edited
 from app.sorting import SortOrder
 from app.workbooks import OpenWorkbook
-from domain.sheets.filtering import ColumnFilter, Conditions, typed_condition
+from domain.sheets.filter_values import FilterValues
+from domain.sheets.filtering import (
+    AverageSide,
+    ChosenValues,
+    ColumnFilter,
+    Comparison,
+    Conditions,
+    TopItems,
+    typed_condition,
+    written_condition,
+)
 from domain.sheets.history import Change
 from domain.sheets.protection import Permission
 from domain.sheets.references import Area
-from domain.sheets.sorting import SortKey, list_around
+from domain.sheets.sorting import SortKey, list_around, wider_list
+from domain.sheets.styles import CellStyle
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +39,48 @@ class ListView:
     area: Area
     has_heading: bool
     headings: list[str]
+
+
+@dataclass(frozen=True, slots=True)
+class ConditionView:
+    """Una condición como la escribiría el autor en esa columna."""
+
+    comparison: Comparison
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class RuleView:
+    """
+    Lo que ya filtra una columna, si no es una lista de valores: lo que el cuadro muestra al
+    abrirse. Solo viene uno; other es un filtro que la suite conserva y no sabe cambiar.
+    """
+
+    conditions: list[ConditionView] = field(default_factory=list)
+    needs_all: bool = False
+    top: TopItems | None = None
+    above_average: bool | None = None
+    other: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ColumnView:
+    """Lo que muestra la flecha de una columna. rule es None si filtra por valores o no filtra."""
+
+    values: FilterValues
+    is_filtering: bool
+    rule: RuleView | None
+
+
+@dataclass(frozen=True, slots=True)
+class Sorted:
+    """
+    Lo que hizo un botón de ordenar: el cambio o, si lo elegido es una sola columna de una lista
+    más ancha, esa lista, para preguntar si se ordena entera.
+    """
+
+    edited: Edited | None = None
+    wider: Area | None = None
 
 
 class ListDesk:
@@ -63,17 +116,50 @@ class ListDesk:
         return self._change(index, Permission.SORT, lambda book: book.sort_rows(index, order))
 
     def sort_by_cell(
-        self, index: int, area: Area, active: tuple[int, int], *, descends: bool
-    ) -> Edited:
-        """Los botones de ordenar: la lista de lo elegido, por la columna de la celda activa."""
-        return self._change(
+        self,
+        index: int,
+        area: Area,
+        active: tuple[int, int],
+        *,
+        descends: bool,
+        widens: bool | None = None,
+    ) -> Sorted:
+        """
+        Los botones de ordenar: la lista de lo elegido, por la columna de la celda activa. widens
+        es la respuesta a si se ordena la lista entera; None, que aún no se ha preguntado.
+        """
+
+        def look(book: OpenWorkbook) -> Area | None:
+            self._desk.protection.check_allowed(book, index, Permission.SORT)
+            return wider_list(book.sheet(index), area)
+
+        wider = None if widens is False else self._desk.read(index, look)
+        if wider is not None and widens is None:
+            return Sorted(wider=wider)
+        edited = self._change(
             index,
             Permission.SORT,
-            lambda book: book.sort_by_cell(index, area, active, descends=descends),
+            lambda book: book.sort_by_cell(index, wider or area, active, descends=descends),
         )
+        return Sorted(edited=edited if edited.area is None else replace(edited, area=area))
+
+    def column_values(self, index: int, area: Area, column: int) -> ColumnView:
+        """Lo que muestra la flecha de esa columna: sus valores y lo que ya la filtra."""
+
+        def look(book: OpenWorkbook) -> ColumnView:
+            self._desk.protection.check_allowed(book, index, Permission.FILTER)
+            found = book.column_values(index, area, column)
+            rule = _rule_view(found.rule, found.style, book.info.uses_1904_dates)
+            return ColumnView(found.values, found.rule is not None, rule)
+
+        return self._desk.read(index, look)
 
     def toggle_filter(self, index: int, area: Area) -> Edited:
-        return self._change(index, Permission.FILTER, lambda book: book.toggle_filter(index, area))
+        def order(book: OpenWorkbook) -> Change:
+            self._desk.protection.check_open(book, index, "poner ni quitar las flechas de filtro")
+            return book.toggle_filter(index, area)
+
+        return self._desk.change(index, order)
 
     def filter_column(
         self, index: int, area: Area, column: int, rule: ColumnFilter | None
@@ -110,3 +196,20 @@ class ListDesk:
             return order(book)
 
         return self._desk.change(index, allowed)
+
+
+def _rule_view(rule: ColumnFilter | None, style: CellStyle, uses_1904: bool) -> RuleView | None:
+    match rule:
+        case None | ChosenValues():
+            return None
+        case Conditions(tests, needs_all):
+            shown = [
+                ConditionView(test.comparison, written_condition(test, style, uses_1904=uses_1904))
+                for test in tests
+            ]
+            return RuleView(shown, needs_all)
+        case TopItems():
+            return RuleView(top=rule)
+        case AverageSide(is_above):
+            return RuleView(above_average=is_above)
+    return RuleView(other=True)

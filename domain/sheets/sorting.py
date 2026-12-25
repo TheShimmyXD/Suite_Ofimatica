@@ -88,6 +88,22 @@ def list_around(sheet: Sheet, area: Area, styles: Sequence[CellStyle]) -> tuple[
     return area, has_heading(sheet, area, styles)
 
 
+def wider_list(sheet: Sheet, area: Area) -> Area | None:
+    """
+    La lista de la que se eligió una sola columna, en varias filas: ahí Excel pregunta si se
+    ordena entera, porque el resto de cada fila se quedaría atrás. Con dos columnas ya no pregunta.
+    """
+    area = with_content(sheet, area)
+    if area.left != area.right or area.top == area.bottom or area in sheet.merged:
+        return None
+    if any(table.area.contains(area) for table in sheet.tables):
+        return None
+    if all(cell.value is None for _, _, cell in sheet.cells_in(area)):
+        return None
+    around = surrounding_area(sheet, area)
+    return around if around.left < around.right else None
+
+
 def has_heading(sheet: Sheet, area: Area, styles: Sequence[CellStyle]) -> bool:
     """
     Si Excel toma la primera fila por encabezado: es de otro tipo (texto sobre números, por

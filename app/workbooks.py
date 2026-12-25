@@ -14,8 +14,10 @@ from app.cell_format import format_cells, merge_cells
 from app.conditional import Met, RuleBook
 from app.filter_views import filter_views
 from app.filtering import (
+    ColumnValues,
     FilterPlace,
     clear_filters,
+    column_values,
     filter_at,
     filter_column,
     reapply_filter,
@@ -211,6 +213,10 @@ class OpenWorkbook:
     ) -> Change:
         """Filtra una columna de la hoja; None quita lo que filtraba. EditError si no se puede."""
         return filter_column(self._content, index, area, column, rule)
+
+    def column_values(self, index: int, area: Area, column: int) -> ColumnValues:
+        """Lo que muestra la flecha de una columna. EditError si no hay flechas."""
+        return column_values(self._content, index, area, column)
 
     def clear_filters(self, index: int, area: Area) -> Change:
         """Muestra todas las filas y deja las flechas."""

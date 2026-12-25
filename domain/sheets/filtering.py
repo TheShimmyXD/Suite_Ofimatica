@@ -23,7 +23,7 @@ from domain.formulas.spanish import DIGITS, ERROR_TEXTS
 from domain.sheets.cell_text import DAYS_TO_1904, cell_text, format_code, parsed_format
 from domain.sheets.cells import CellError, Sheet, Value
 from domain.sheets.editing import EditError
-from domain.sheets.entry import read_entry
+from domain.sheets.entry import entry_text, read_entry
 from domain.sheets.references import MAX_ROW, Area
 from domain.sheets.series import Moment, moment_of
 from domain.sheets.styles import CellStyle
@@ -32,6 +32,8 @@ from domain.sheets.text_order import text_order
 
 # Ancho de sobra para que un número se vea entero.
 _ROOMY = 10_000
+# Una fecha negativa, sea cual sea el ancho.
+_NOT_SHOWN = "#######"
 _DAY_S, _HOUR_S, _MINUTE_S = 24 * 60 * 60, 60 * 60, 60
 _RX_NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?", re.ASCII | re.IGNORECASE)
 _LOGICAL = {"TRUE": True, "FALSE": False}
@@ -151,8 +153,8 @@ def planned_filter(
     for column, rule in filters.items():
         if not area.left <= column <= area.right:
             raise EditError("Se filtra por una columna de la lista.")
-        cells = {row: _seen(sheet, row, column, styles, uses_1904) for row in rows}
-        test, limit = _test_of(rule, list(cells.values()))
+        cells = {row: seen_cell(sheet, row, column, styles, uses_1904) for row in rows}
+        test, limit = test_of(rule, list(cells.values()))
         shown &= {row for row, cell in cells.items() if test(cell)}
         if limit is not None:
             limits[column] = limit
@@ -174,6 +176,14 @@ def typed_condition(
         return Condition(comparison, f"{value:.{DIGITS}g}")
     # Sin nada va un espacio, como lo escribe Excel.
     return Condition(comparison, text or " ")
+
+
+def written_condition(rule: Condition, style: CellStyle, *, uses_1904: bool = False) -> str:
+    """Lo contrario de typed_condition: el valor de una condición como se escribe en ese formato."""
+    if rule.comparison is Comparison.EQUAL or has_wildcards(rule.text):
+        return rule.text
+    value = _typed(rule.text)
+    return value if isinstance(value, str) else entry_text(value, style, uses_1904)
 
 
 def as_saved(rule: ColumnFilter) -> ColumnFilter:
@@ -201,17 +211,21 @@ def grown_below(sheet: Sheet, area: Area) -> Area:
 
 
 @dataclass(frozen=True, slots=True)
-class _Seen:
-    """Una celda: su valor, el texto que se ve y, si es una fecha, sus partes."""
+class Seen:
+    """
+    Una celda: su valor, el texto que se ve, como se compara (text) y como se muestra (shown), y
+    sus partes si es una fecha.
+    """
 
     value: Value
     text: str
     date: tuple[int, ...] | None = None
+    shown: str = ""
 
     @property
     def is_blank(self) -> bool:
-        """También una fórmula que da "" o solo espacios."""
-        return self.value is None or (isinstance(self.value, str) and not self.value.strip())
+        """También una fórmula que da "" o solo espacios, y un número que su formato no muestra."""
+        return not self.text
 
     @property
     def number(self) -> float | None:
@@ -220,18 +234,20 @@ class _Seen:
         return value if is_number else None
 
 
-type _Test = Callable[[_Seen], bool]
+type Test = Callable[[Seen], bool]
 
 
-def _seen(
+def seen_cell(
     sheet: Sheet, row: int, column: int, styles: Sequence[CellStyle], uses_1904: bool
-) -> _Seen:
+) -> Seen:
     cell = sheet.cell(row, column)
     if cell is None or cell.value is None:
-        return _Seen(None, "")
+        return Seen(None, "")
     style = styles[cell.style]
-    text = cell_text(cell.value, style, _ROOMY, uses_1904).text
-    return _Seen(cell.value, _plain(text), _date_of(cell.value, style, uses_1904))
+    text = cell_text(cell.value, style, _ROOMY, uses_1904).text.strip()
+    if text and not text.strip("#"):
+        text = _NOT_SHOWN
+    return Seen(cell.value, _plain(text), _date_of(cell.value, style, uses_1904), text)
 
 
 def _plain(text: str) -> str:
@@ -255,7 +271,7 @@ def _date_of(value: Value, style: CellStyle, uses_1904: bool) -> tuple[int, ...]
     return *from_serial(day), hour, *divmod(left, _MINUTE_S)
 
 
-def _test_of(rule: ColumnFilter, cells: Sequence[_Seen]) -> tuple[_Test, float | None]:
+def test_of(rule: ColumnFilter, cells: Sequence[Seen]) -> tuple[Test, float | None]:
     """Lo que debe cumplir una celda, y el límite que sale de las de su columna, si lo hay."""
     match rule:
         case ChosenValues():
@@ -278,10 +294,10 @@ def _test_of(rule: ColumnFilter, cells: Sequence[_Seen]) -> tuple[_Test, float |
     )
 
 
-def _chosen(rule: ChosenValues) -> _Test:
+def _chosen(rule: ChosenValues) -> Test:
     texts = {_plain(text) for text in rule.texts}
 
-    def test(cell: _Seen) -> bool:
+    def test(cell: Seen) -> bool:
         if cell.is_blank:
             return rule.has_blanks
         if rule.dates and cell.date is not None:
@@ -292,7 +308,7 @@ def _chosen(rule: ChosenValues) -> _Test:
     return test
 
 
-def _condition(rule: Condition) -> _Test:
+def _condition(rule: Condition) -> Test:
     if rule.comparison in _ORDERS:
         return _ordered(_ORDERS[rule.comparison], _typed(rule.text))
     equals = _equals(rule)
@@ -301,7 +317,7 @@ def _condition(rule: Condition) -> _Test:
     return equals
 
 
-def _equals(rule: Condition) -> _Test:
+def _equals(rule: Condition) -> Test:
     wanted = _plain(rule.text)
     if not wanted:
         return lambda cell: cell.is_blank
@@ -316,10 +332,10 @@ def _equals(rule: Condition) -> _Test:
     return lambda cell: _key(cell.value) == key
 
 
-def _ordered(compare: Callable[[object, object], bool], limit: Value) -> _Test:
+def _ordered(compare: Callable[[object, object], bool], limit: Value) -> Test:
     kind, wanted = _key(limit)
 
-    def test(cell: _Seen) -> bool:
+    def test(cell: Seen) -> bool:
         found, value = _key(cell.value)
         if found != kind or kind == "error":
             return False
@@ -353,7 +369,7 @@ def _typed(text: str) -> Value:
     return float(clean) if _RX_NUMBER.fullmatch(clean) else clean
 
 
-def _numbers(cells: Sequence[_Seen]) -> list[float]:
+def _numbers(cells: Sequence[Seen]) -> list[float]:
     """Los de la columna. Excel no filtra por ellos si no hay ninguno, o si hay un error."""
     if any(isinstance(cell.value, CellError) for cell in cells):
         raise EditError(
@@ -371,5 +387,5 @@ def _top_limit(rule: TopItems, numbers: list[float]) -> float:
     return ordered[min(max(count, 1), len(ordered)) - 1]
 
 
-def _beyond(compare: Callable[[object, object], bool], limit: float) -> _Test:
+def _beyond(compare: Callable[[object, object], bool], limit: float) -> Test:
     return lambda cell: cell.number is not None and compare(cell.number, limit)

@@ -100,6 +100,11 @@ class ProtectionBook:
         if why := self.why_not(book, index, permission):
             raise ProtectedSheetError(why)
 
+    def check_open(self, book: OpenWorkbook, index: int, what: str) -> None:
+        """ProtectedSheetError si la hoja está protegida: hay cosas que ningún permiso deja."""
+        if self.of_sheet(book, index) is not None:
+            raise ProtectedSheetError(f"La hoja está protegida y no deja {what}. {_HOW}")
+
     def check_shift(self, book: OpenWorkbook, index: int, shift: Shift) -> None:
         """Insertar solo pide el permiso; borrar, además, que todas esas celdas sean libres."""
         rows, columns = (

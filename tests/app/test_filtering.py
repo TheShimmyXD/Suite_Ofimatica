@@ -7,10 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from app.line_sizes import LineSize
 from app.workbooks import OpenWorkbook, open_workbook
 from domain.sheets.editing import EditError
 from domain.sheets.filtering import Comparison, Condition, Conditions
-from domain.sheets.references import Area
+from domain.sheets.references import MAX_COLUMN, Area
 from paths import FIXTURES_DIR
 from services.files.workbook_files import WorkbookFileError
 from services.ooxml.package import read_package
@@ -82,6 +83,23 @@ def test_the_filtered_range_is_the_one_of_the_arrows(book):
     hidden = book.sheet(0).row_formats[4]
     book.sheet(0).row_formats[4] = replace(hidden, hidden=True)
     assert book.filtered_areas(0) == []
+
+
+def test_a_filter_that_is_not_applied_still_shows_the_values_it_hides(tmp_path):
+    part, old = "xl/worksheets/sheet1.xml", b'<autoFilter ref="H2:I5"/>'
+    new = (
+        b'<autoFilter ref="H2:I5"><filterColumn colId="1"><colorFilter dxfId="0"/>'
+        b"</filterColumn></autoFilter>"
+    )
+    book = changed_book(tmp_path, "protected.xlsx", part, old, new)
+    row = Area(3, 1, 3, MAX_COLUMN)
+    book.resize_lines(0, row, LineSize(hidden=True, of_rows=True))
+    found = book.column_values(0, Area.parse("I3"), 9).values
+    assert [(item.text, item.is_marked) for item in found.texts] == [
+        ("1", False),
+        ("2", False),
+        ("3", False),
+    ]
 
 
 def test_saving_keeps_the_filter(book, tmp_path):
