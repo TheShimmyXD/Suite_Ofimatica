@@ -4,16 +4,38 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.desk import WorkbookDesk
 from app.file_desk import FileDesk
+from app.text_books import Encoding, TextFormat
 
 
-class PathRequest(BaseModel):
+class TextRequest(BaseModel):
+    """Con qué está escrito un CSV."""
+
+    delimiter: str = Field(pattern=r'^[^"\r\n]$')
+    decimal: Literal[",", "."]
+    encoding: Encoding
+
+    def format(self) -> TextFormat:
+        return TextFormat(self.delimiter, self.decimal, self.encoding)
+
+
+class OpenRequest(BaseModel):
+    """Sin text, cómo está escrito un CSV lo busca la suite."""
+
     path: str
+    text: TextRequest | None = None
+
+
+class SaveAsRequest(OpenRequest):
+    """sheet es la hoja a la vista, la única que va a un CSV."""
+
+    sheet: int = 0
 
 
 class LostRequest(BaseModel):
@@ -36,12 +58,13 @@ def files_router(desk: WorkbookDesk, files: FileDesk) -> APIRouter:
         return asdict(files.new())
 
     @router.post("/api/workbook/open")
-    def open_book(body: PathRequest) -> dict:
-        return asdict(files.open(Path(body.path)))
+    def open_book(body: OpenRequest) -> dict:
+        return asdict(files.open(Path(body.path), body.text and body.text.format()))
 
     @router.post("/api/workbook/save-as")
-    def save_as(body: PathRequest) -> dict:
-        return asdict(files.save_as(Path(body.path)))
+    def save_as(body: SaveAsRequest) -> dict:
+        text = body.text and body.text.format()
+        return asdict(files.save_as(Path(body.path), body.sheet, text))
 
     @router.post("/api/files/recover")
     def recover(body: LostRequest) -> dict:

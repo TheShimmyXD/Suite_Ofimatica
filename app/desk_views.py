@@ -36,10 +36,19 @@ class EditState:
 
 
 @dataclass(frozen=True, slots=True)
+class TextView:
+    """Con qué está escrito un CSV. encoding es como la llama Python."""
+
+    delimiter: str
+    decimal: str
+    encoding: str
+
+
+@dataclass(frozen=True, slots=True)
 class BookView:
     """
     is_new: aún no tiene archivo, y path es solo el nombre que se propone. tabs son las hojas a
-    la vista; hidden, las que se pueden volver a mostrar.
+    la vista; hidden, las que se pueden volver a mostrar. text es None si no es un CSV.
     """
 
     name: str
@@ -48,6 +57,7 @@ class BookView:
     tabs: list[SheetTab]
     hidden: list[SheetTab]
     state: EditState
+    text: TextView | None = None
 
 
 @dataclass(frozen=True, slots=True)

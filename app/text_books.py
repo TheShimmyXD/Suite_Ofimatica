@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.book_content import BookContent
 from domain.delimited.sheet_rows import TooBigError, rows_of, sheet_name_for
+from services.delimited.encoding import Encoding
 from services.delimited.text_book import text_book
 from services.delimited.text_files import (
     SUFFIX,
@@ -25,6 +26,17 @@ from services.files.workbook_files import (
 )
 from services.ooxml.blank_book import FIRST_SHEET
 from services.ooxml.package import Package
+
+__all__ = [
+    "Encoding",
+    "TextFormat",
+    "package_of",
+    "read_book",
+    "save_elsewhere",
+    "save_over",
+    "text_of",
+    "text_path",
+]
 
 
 def read_book(path: Path, wanted: TextFormat | None = None) -> tuple[Package, TextFile | None]:

@@ -10,7 +10,8 @@ from pathlib import Path
 from app.desk import WorkbookDesk
 from app.desk_views import BookView
 from app.recovery import RecoveryKeeper
-from app.workbooks import OpenWorkbook, WorkbookFileError
+from app.workbooks import OpenWorkbook, TextFormat, WorkbookFileError
+from services.delimited.text_files import TextFile, lost_text_file, read_text_file
 from services.files.recent_files import RecentFiles
 from services.files.recovery_store import CopyDetails, RecoveryStore
 from services.files.workbook_files import read_workbook
@@ -88,14 +89,18 @@ class FileDesk:
         path = Path(f"Libro{self._made}.xlsx")
         return self._desk.show(OpenWorkbook(blank_book(datetime.now()), path), is_new=True)
 
-    def open(self, path: Path) -> BookView:
-        view = self._desk.open(path)
+    def open(self, path: Path, text: TextFormat | None = None) -> BookView:
+        """text es con qué está escrito, si es un CSV y no se quiere que la suite lo busque."""
+        view = self._desk.open(path, text)
         self._remember(view)
         return view
 
-    def save_as(self, path: Path) -> BookView:
-        """El diálogo de guardar ya preguntó si se pisa el archivo que haya en path."""
-        view = self._desk.save_as(path)
+    def save_as(self, path: Path, sheet: int = 0, text: TextFormat | None = None) -> BookView:
+        """
+        El diálogo de guardar ya preguntó si se pisa el archivo que haya en path. Con text, o con
+        nombre de CSV, guarda solo esa hoja.
+        """
+        view = self._desk.save_as(path, sheet, text)
         self._remember(view)
         return view
 
@@ -146,16 +151,26 @@ def _recovered(package: Package, details: CopyDetails) -> OpenWorkbook:
     mensaje y queda Guardar como.
     """
     path = Path(details.path)
-    on_disk = Package({})
-    if not _was_new(details.path):
+    on_disk, text = Package({}), None
+    if details.text is not None:
+        text = _text_on_disk(path, details.text, details.disk)
+    elif not _was_new(details.path):
         with suppress(WorkbookFileError):
             on_disk = read_workbook(path)
-    if on_disk.digest() != details.disk:
-        on_disk = Package({})
+        if on_disk.digest() != details.disk:
+            on_disk = Package({})
     try:
-        return OpenWorkbook(package, path, on_disk)
+        return OpenWorkbook(package, path, on_disk, text)
     except PackageError as exc:
         raise WorkbookFileError(f"No se pudo recuperar {path.name}: {exc}.") from exc
+
+
+def _text_on_disk(path: Path, written: TextFormat, disk: str) -> TextFile:
+    with suppress(WorkbookFileError):
+        found = read_text_file(path, written)
+        if found is not None and found.digest() == disk:
+            return found
+    return lost_text_file(written)
 
 
 def _was_new(path: str) -> bool:

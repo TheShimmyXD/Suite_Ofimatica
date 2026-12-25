@@ -144,3 +144,34 @@ def test_new_book(tmp_path):
     saved = client.post("/api/workbook/save-as", json={"path": str(tmp_path / "a.xlsx")}).json()
     assert (saved["name"], saved["is_new"]) == ("a.xlsx", False)
     files.close()
+
+
+def test_a_csv_through_the_api(tmp_path) -> None:
+    path = tmp_path / "datos.csv"
+    path.write_bytes(b"007;1,5\r\n")
+    desk = WorkbookDesk()
+    client = TestClient(
+        create_api("secret", desk, files=FileDesk(desk)),
+        base_url="http://127.0.0.1",
+        headers=HEADERS,
+    )
+    opened = client.post("/api/workbook/open", json={"path": str(path)}).json()
+    assert opened["text"] == {"delimiter": ";", "decimal": ",", "encoding": "cp1252"}
+    text = {"delimiter": ",", "decimal": ".", "encoding": "utf-8"}
+    saved = {"path": str(tmp_path / "otro.csv"), "sheet": 0, "text": text}
+    assert client.post("/api/workbook/save-as", json=saved).json()["text"] == text
+    assert (tmp_path / "otro.csv").read_bytes() == b"007,1.5\r\n"
+    assert client.post("/api/workbook/save?sheet=0", json={}).json()["unsaved"] is False
+    comma = client.post("/api/workbook/open", json={"path": str(path), "text": text}).json()
+    assert comma["text"] == text
+    desk.add_sheet(1)
+    desk.edit(1, 1, 1, "otra")
+    second = {"path": str(tmp_path / "segunda.csv"), "sheet": 1, "text": text}
+    assert client.post("/api/workbook/save-as", json=second).status_code == 200
+    assert (tmp_path / "segunda.csv").read_bytes() == b"otra\r\n"
+    desk.edit(1, 1, 1, "nueva")
+    assert client.post("/api/workbook/save?sheet=1", json={}).status_code == 200
+    assert (tmp_path / "segunda.csv").read_bytes() == b"nueva\r\n"
+    for wrong in ({"delimiter": '"'}, {"delimiter": ""}, {"decimal": "x"}, {"encoding": "nada"}):
+        body = {"path": str(path), "text": text | wrong}
+        assert client.post("/api/workbook/open", json=body).status_code == 422

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.desk_views import BookView, EditState, SheetTab
+from app.desk_views import BookView, EditState, SheetTab, TextView
 from app.protection import ProtectionBook
 from app.workbooks import OpenWorkbook
 from domain.sheets.workbook import Visibility
@@ -26,4 +26,6 @@ def book_view(
     # Las ocultas del todo solo se ven desde las macros: Excel tampoco las ofrece.
     visible, hidden = tabs(Visibility.VISIBLE), tabs(Visibility.HIDDEN)
     name = book.path.stem if is_new else book.path.name
-    return BookView(name, str(book.path), is_new, visible, hidden, state)
+    written = book.text and book.text.format
+    text = written and TextView(written.delimiter, written.decimal, written.encoding.value)
+    return BookView(name, str(book.path), is_new, visible, hidden, state, text)

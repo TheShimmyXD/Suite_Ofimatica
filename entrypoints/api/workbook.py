@@ -235,8 +235,9 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
         return asdict(desk.redo())
 
     @router.post("/api/workbook/save")
-    def save() -> dict:
-        return asdict(desk.save())
+    def save(sheet: int = 0) -> dict:
+        """sheet es la hoja a la vista: un CSV solo guarda esa."""
+        return asdict(desk.save(sheet))
 
     return router
 

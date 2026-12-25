@@ -47,7 +47,7 @@ from app.structure import (
     step_back,
     step_forward,
 )
-from app.workbooks import OpenWorkbook, WorkbookFileError, open_workbook
+from app.workbooks import OpenWorkbook, TextFormat, WorkbookFileError, open_workbook
 from domain.formats.decimals import with_decimals
 from domain.formats.gallery import NUMBER_CHOICES
 from domain.formulas.auto_sum import adds_the_same
@@ -68,7 +68,7 @@ from domain.sheets.shifting import Shift
 from domain.sheets.summary import summarize, summary_text
 from domain.sheets.workbook import Visibility
 from services.desktop.system import open_address, user_name
-from services.files.workbook_files import backup_path, read_workbook
+from services.files.workbook_files import backup_path
 from services.ooxml.images import image_type
 
 logger = logging.getLogger(__name__)
@@ -108,9 +108,9 @@ class WorkbookDesk:
         """
         self._on_change = on_change
 
-    def open(self, path: Path) -> BookView:
+    def open(self, path: Path, text: TextFormat | None = None) -> BookView:
         """WorkbookFileError si no se puede; el libro que estaba abierto sigue abierto."""
-        return self.show(open_workbook(path))
+        return self.show(open_workbook(path, text))
 
     def show(self, book: OpenWorkbook, *, is_new: bool = False) -> BookView:
         """Pone ese libro en lugar del que estaba abierto. is_new: todavía no tiene archivo."""
@@ -431,20 +431,21 @@ class WorkbookDesk:
             history.done.append(history.undone.pop())
             return self._edited(book, edited, change)
 
-    def save(self) -> EditState:
+    def save(self, index: int = 0) -> EditState:
         with self._lock:
             book = self._open_book()
             if self._is_new:
                 raise DeskError(f"{book.path.stem} aún no tiene archivo. Usa Guardar como.")
-            book.save()
+            self._sheet(index)
+            book.save(index)
             self._on_change(book.has_changes)
             return self._state(book)
 
-    def save_as(self, path: Path) -> BookView:
+    def save_as(self, path: Path, index: int = 0, text: TextFormat | None = None) -> BookView:
         """El libro abierto pasa a ser el de path. Lo que se podía deshacer sigue ahí."""
         with self._lock:
             book = self._open_book()
-            book.save_as(path, overwrite=True)
+            book.save_as(path, overwrite=True, index=index, wanted=text)
             self._is_new = False
             self._on_change(book.has_changes)
             return self._view(book)
@@ -478,8 +479,7 @@ class WorkbookDesk:
             book = self._open_book()
             if self._is_new:
                 raise DeskError("El libro aún no tiene respaldo: se crea al guardar cambios.")
-            package = read_workbook(backup_path(book.path.resolve()))
-            return self._restructure(*restore(book, package, index))
+            return self._restructure(*restore(book, book.read_backup(), index))
 
     def _format(self, index: int, area: Area, change: FormatChange) -> Edited:
         is_whole = has_whole_columns(area) or has_whole_rows(area)
