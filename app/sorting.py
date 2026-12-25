@@ -10,7 +10,7 @@ from app.annotations import Annotations
 from app.book_content import BookContent
 from app.pasted_notes import copied_notes, with_notes
 from app.pasting import put_plan
-from domain.sheets.cells import Cell, Sheet
+from domain.sheets.cells import Cell, Sheet, Table
 from domain.sheets.editing import EditError
 from domain.sheets.history import Change, Snapshot
 from domain.sheets.pasting import Extra, Landing, PasteKind, PastePlan
@@ -19,7 +19,7 @@ from domain.sheets.sorting import SortKey, SortPlan, list_around, planned_sort
 from services.files.workbook_files import WorkbookFileError
 from services.ooxml.package import Package, PackageError
 from services.ooxml.structure.pasted_parts import Carrying, carry_parts
-from services.ooxml.structure.sort_state import SavedSort, filter_area, with_sort
+from services.ooxml.structure.sort_state import SavedSort, filter_area, with_sort, with_table_sort
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,14 +55,21 @@ def sort_by_cell(
 ) -> Change:
     """
     Los botones de ordenar: busca la lista de lo elegido y la ordena por la columna de la celda
-    activa. Si es la del filtro de la hoja, queda anotado en él.
+    activa. Si es la del filtro de la hoja, queda anotado en él. Dentro de una tabla, son todos
+    sus datos.
     """
     content.check_has_cells(index)
     sheet = content.sheet(index)
+    row, column = active
+    table = next((table for table in sheet.tables if table.area.contains(area)), None)
+    if table is not None:
+        order = SortOrder(table.body, [SortKey(column, descends)], has_heading=False)
+        first = min(row, table.body.bottom)
+        made = _sorted(content, annotations, index, order, first=first, table=table)
+        return replace(made, area=area)
     found, has_heading = list_around(sheet, area, content.info.styles)
     if not any(cell.value is not None for _, _, cell in sheet.cells_in(found)):
         raise EditError("Aquí no hay una lista para ordenar: elige una celda con datos.")
-    row, column = active
     in_filter = found == filter_area(content.package, content.info.sheets[index].part)
     order = SortOrder(found, [SortKey(column, descends)], has_heading, in_filter=in_filter)
     return replace(_sorted(content, annotations, index, order, first=row), area=area)
@@ -75,10 +82,11 @@ def _sorted(
     order: SortOrder,
     *,
     first: int | None = None,
+    table: Table | None = None,
 ) -> Change:
     """
     first es desde qué fila anota Excel cada columna: la activa con el botón, y si no, la primera
-    de la lista.
+    de la lista. table es la tabla en la que queda anotado, y no en la hoja.
     """
     sheet, info = content.sheet(index), content.info
     plan = planned_sort(
@@ -98,15 +106,16 @@ def _sorted(
     part = info.sheets[index].part
     try:
         package = _with_links(content.package, part, landings)
-        # Dónde anota Excel el orden de una tabla está sin medir: no se anota.
-        if not any(table.area.overlaps(body) for table in sheet.tables):
+        if table is None:
             package = with_sort(package, part, saved, in_filter=order.in_filter)
+        else:
+            package = with_table_sort(package, part, table.area, saved)
     except PackageError as exc:
         name = info.sheets[index].name
         raise WorkbookFileError(f"No se pudo ordenar en {name}: {exc}.") from exc
     pasted = PastePlan(order.area, list(sheet.merged), _styled(content, sheet, plan))
     add_notes = partial(with_notes, annotations, index, notes=notes) if notes else None
-    return put_plan(content, index, pasted, PasteKind.ALL, package, add_notes, moves_arrays=True)
+    return put_plan(content, index, pasted, PasteKind.ALL, package, add_notes, is_sort=True)
 
 
 def _with_links(package: Package, part: str, landings: Sequence[Landing]) -> Package:

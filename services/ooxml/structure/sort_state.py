@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from domain.sheets.references import Area
 from services.ooxml.package import Package
 from services.ooxml.sheet_tail import put_tail, read_tail
+from services.ooxml.structure.parts import put_tree, related, tree_of
 from services.ooxml.structure.sheet_order import insert_in_order
 from services.ooxml.xml_names import MAIN
 from services.ooxml.xml_tree import Node, new_node
@@ -54,6 +55,22 @@ def with_sort(
     else:
         holder.append(node)
     return Package({**package.parts, sheet_part: replace(part, data=put_tail(part.data, tail))})
+
+
+def with_table_sort(package: Package, sheet_part: str, area: Area, saved: SavedSort) -> Package:
+    """El libro con ese orden anotado en la tabla de esa área, donde lo guarda Excel."""
+    made = Package(dict(package.parts))
+    for name in related(package, sheet_part, "table"):
+        tree = tree_of(package, name)
+        if Area.parse(tree.root.get("ref")) != area:
+            continue
+        old, node = tree.root.find("sortState"), _written(saved, tree.root.prefix)
+        if old is not None:
+            tree.root.remove(old)
+        columns = tree.root.find("tableColumns")
+        tree.root.replace(columns, [node, columns])
+        put_tree(made, name, tree)
+    return made
 
 
 def _written(saved: SavedSort, prefix: str) -> Node:

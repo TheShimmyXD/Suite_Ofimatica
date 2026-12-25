@@ -18,6 +18,7 @@ from services.ooxml.package import Package, read_package
 
 BOOK = FIXTURES_DIR / "sorting.xlsx"
 SHEET = "xl/worksheets/sheet1.xml"
+TABLE = "xl/tables/table1.xml"
 LIST = Area.parse("A1:G9")
 
 
@@ -124,7 +125,42 @@ def test_what_cannot_be_written_leaves_the_list_as_it_was(book):
     assert sheet.merged == merged
 
 
-def test_the_rows_of_a_table_are_sorted_without_a_note():
+# Medido en Excel sobre table.xlsx: qué se elige, la celda activa y qué anota en la tabla.
+TABLE_SORTS = [
+    ("C5", (5, 3), "C5:C7"),
+    ("B4:D6", (4, 2), "B4:B7"),
+    ("C4:C6", (4, 3), "C4:C7"),
+]
+
+
+@pytest.mark.parametrize(("place", "active", "noted"), TABLE_SORTS)
+def test_the_button_sorts_the_whole_table_and_notes_it_there(place, active, noted):
+    book = open_workbook(FIXTURES_DIR / "table.xlsx")
+    book.recalculate()
+    before = book.current_package()
+    change = book.sort_by_cell(0, Area.parse(place), active, descends=True)
+    assert [book.sheet(0).cell(row, 3).value for row in range(4, 8)] == [700, 600, 500, 400]
+    assert book.sheet(0).cell(8, 2).value == "Total"
+    after = book.current_package()
+    text = after.parts[TABLE].data.decode()
+    order = f'<sortState ref="B4:D7"><sortCondition descending="1" ref="{noted}"/></sortState>'
+    assert f"{order}<tableColumns" in text
+    assert b"sortState" not in after.parts[SHEET].data
+    again = book.sort_by_cell(0, Area.parse("B4"), (4, 2), descends=False)
+    assert book.current_package().parts[TABLE].data.decode().count("<sortState") == 1
+    book.put_back(0, again.before)
+    book.put_back(0, change.before)
+    assert book.current_package().parts[TABLE] == before.parts[TABLE]
+
+
+def test_no_row_changes_its_height(book):
+    # El texto que se parte está en la fila 7 y va a otra; Excel no vuelve a medir ninguna.
+    before = dict(book.sheet(0).row_formats)
+    book.sort_rows(0, SortOrder(LIST, [SortKey(1)], has_heading=True))
+    assert book.sheet(0).row_formats == before
+
+
+def test_sorting_a_table_with_the_box_notes_it_in_the_sheet():
     book = open_workbook(FIXTURES_DIR / "table.xlsx")
     book.recalculate()
     package = book.current_package()
@@ -134,9 +170,8 @@ def test_the_rows_of_a_table_are_sorted_without_a_note():
     amounts = [book.sheet(0).cell(row, 3).value for row in range(4, 8)]
     assert amounts == sorted(amounts, reverse=True)
     assert not change.is_empty
-    assert b"sortState" not in book.current_package().parts[SHEET].data
-    table = "xl/tables/table1.xml"
-    assert book.current_package().parts[table] == package.parts[table]
+    assert b'<sortState ref="B4:D7">' in book.current_package().parts[SHEET].data
+    assert book.current_package().parts[TABLE] == package.parts[TABLE]
 
 
 def test_there_must_be_something_to_sort(book):
@@ -153,3 +188,12 @@ def test_the_button_notes_the_order_in_the_filter_of_that_list(tmp_path, place, 
     noted = '<sortState ref="A2:G9"><sortCondition ref="B4:B9"/></sortState>'
     filtered = f'<autoFilter ref="{place}">{noted}</autoFilter>'
     assert (filtered if inside else f'<autoFilter ref="{place}"/>{noted}') in text
+
+
+def test_from_the_totals_row_the_note_stays_in_the_data():
+    book = open_workbook(FIXTURES_DIR / "table.xlsx")
+    book.recalculate()
+    book.sort_by_cell(0, Area.parse("C8"), (8, 3), descends=True)
+    assert [book.sheet(0).cell(row, 3).value for row in range(4, 8)] == [700, 600, 500, 400]
+    # Sin medir en Excel: aquí basta con que el rango exista.
+    assert b'descending="1" ref="C7"/>' in book.current_package().parts[TABLE].data

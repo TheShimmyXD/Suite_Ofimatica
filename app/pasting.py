@@ -133,13 +133,13 @@ def put_plan(
     package: Package,
     add_notes: Callable[[Package], Package] | None = None,
     *,
-    moves_arrays: bool = False,
+    is_sort: bool = False,
 ) -> Change:
     """
     Escribe lo planeado, todo o nada, y mide otra vez las filas que cambian de alto. package es
     el del libro con las reglas, las validaciones y los enlaces ya puestos. add_notes pone las
-    notas, que van al final: el sitio de sus cajas depende de esos altos. moves_arrays es que las
-    matrices de una celda también cambian de sitio, y donde estaban queda otra cosa.
+    notas, que van al final: el sitio de sus cajas depende de esos altos. is_sort es que las filas
+    cambian de orden: las matrices de una celda van con la suya, y ningún alto cambia.
     """
     sheet = content.sheet(index)
     old_merged, styles = tuple(sheet.merged), content.info.styles
@@ -151,7 +151,7 @@ def put_plan(
         content.set_merged(index, [])
         cleared: Cells = {}
         try:
-            if moves_arrays:
+            if is_sort:
                 arrays = {spot: (None, None) for spot in plan.cells if _is_array(sheet, spot)}
                 cleared = content.write_cells(index, arrays)
             content.write_cells(index, {s: _written(cell) for s, cell in plan.cells.items()})
@@ -165,7 +165,7 @@ def put_plan(
     fitted = {spot[0] for spot, old in before.items() if _changes_font(content, sheet, spot, old)}
     if kind is not PasteKind.FORMATS:
         fitted |= {*content.fitting_rows(sheet, before)}
-    heights = content.refit(index, sorted(fitted))
+    heights = {} if is_sort else content.refit(index, sorted(fitted))
     borders = {row: pixels for row, pixels in borders.items() if row not in heights}
     heights = {**heights, **content.shift_rows(index, borders)}
     made = content.made(index, before, after, heights)
