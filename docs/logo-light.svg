@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Suite Ofimática</title>
+  <circle cx="32" cy="32" r="29" fill="none" stroke="#A8802F" stroke-width="3"/>
+  <circle cx="32" cy="32" r="23.5" fill="none" stroke="#A8802F" stroke-width="2" stroke-dasharray="4.259 1.42" transform="rotate(-95.192 32 32)"/>
+  <path fill="#1F5266" d="M21.7 18.5h20.6a3.2 3.2 0 0 1 3.2 3.2v3a1.3 1.3 0 0 1-1.3 1.3H27.3a1.3 1.3 0 0 0-1.3 1.3v16.9a1.3 1.3 0 0 1-1.3 1.3h-3a3.2 3.2 0 0 1-3.2-3.2V21.7a3.2 3.2 0 0 1 3.2-3.2z"/>
+  <rect x="27.9" y="27.9" width="7.85" height="7.85" rx="1.3" fill="#A8802F"/>
+  <rect x="37.65" y="27.9" width="7.85" height="7.85" rx="1.3" fill="#1F5266"/>
+  <rect x="27.9" y="37.65" width="7.85" height="7.85" rx="1.3" fill="#1F5266"/>
+  <rect x="37.65" y="37.65" width="7.85" height="7.85" rx="1.3" fill="#1F5266"/>
+</svg>

@@ -86,7 +86,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   que se elijan, sin perder los ceros a la izquierda. Al guardar, las filas que no se editaron quedan
   idénticas. Un libro se guarda como CSV desde la flecha de Guardar.
 
+- Instalador para Linux (`install.sh`) y acceso en el menú de aplicaciones: `main.py acceso`.
+- Logo de la suite, licencia MIT y pruebas en cada push.
+
 ### Cambiado
+- El repositorio trae todo lo que necesita: la librería propia de la ventana va en `vendor/`.
 - Al escribir una fórmula, las flechas señalan o dejan lo escrito, como en Excel; para mover el cursor
   dentro, F2 o un clic.
 

@@ -1,88 +1,168 @@
-# Suite Ofimática
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/cabecera-dark.png">
+    <img src="docs/cabecera-light.png" alt="Suite Ofimática: abre, edita y guarda archivos de Excel en tu equipo, sin Office ni nube">
+  </picture>
+</p>
 
-Suite de ofimática de escritorio propia. Empieza por las hojas de cálculo de Excel: abrir,
-editar y guardar un libro sin dañar lo que no se editó. Después, Word y PowerPoint.
+<p align="center">
+  <a href="https://github.com/TheShimmyXD/Suite_Ofimatica/actions/workflows/ci.yml"><img src="https://github.com/TheShimmyXD/Suite_Ofimatica/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-1F5266" alt="Licencia MIT"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.12%2B-1F5266" alt="Python 3.12 o superior"></a>
+</p>
 
-Estado: la ventana abre un libro, lo muestra como Excel (formatos, también los condicionales, combinadas,
-paneles fijos, imágenes y formas), recalcula sus fórmulas y permite editarlo, deshacer y guardar. Los botones de formato
-cambian letra, colores, bordes, alineación, número y combinadas. Con clic derecho se insertan y eliminan
-filas, columnas y hojas, y se ocultan o se les da medida, también arrastrando su borde; en las pestañas se cambia el nombre, el orden y el color de una hoja, y se
-duplica, se oculta o se muestra. Tiene barra de estado, cuadro de nombres y zoom. Al escribir
-una fórmula ofrece funciones y nombres, muestra los argumentos y señala celdas con el teclado. Guarda con
-otro nombre, recuerda los libros recientes, recupera lo que no se guardó si se cierra de golpe y vuelve al
-respaldo. Los resultados recalculados quedan en el archivo. Las notas se ven al pasar el ratón y se
-crean, editan y eliminan con clic derecho; Ctrl+clic abre un enlace tras mostrar a dónde va. También
-empieza un libro nuevo, con estilos sobrios. Copia, corta y pega con las fórmulas como en Excel, también
-desde y hacia otros programas, copia formatos y rellena al arrastrar la esquina de lo elegido. Las celdas con
-validación ofrecen su lista y avisan si lo escrito no cumple. Una hoja protegida solo deja editar sus
-celdas libres, dice por qué en las demás, y se desprotege desde su pestaña, con su clave si la tiene.
-Ordena y filtra listas con las flechas de cada columna, y busca y reemplaza sin tapar la hoja.
-Imprime y exporta a PDF con vista previa, con los mismos cortes de página que Excel.
-Todavía no muestra gráficos.
+Una suite de ofimática de escritorio propia, hecha en Python y React, sin LibreOffice por debajo.
+Empieza por las hojas de cálculo: abre un libro de Excel, lo muestra como Excel, lo edita y lo
+guarda. Si el libro trae algo que la suite todavía no muestra, como un gráfico o una macro, no lo
+borra: al volver a Excel sigue ahí.
 
-## Requisitos
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/formula-dark.png">
+        <img src="docs/capturas/formula-light.png" alt="Una fórmula SUMAR.SI a medio escribir, con la ayuda de sus argumentos debajo">
+      </picture>
+      Fórmulas en español, con la ayuda de sus argumentos
+    </td>
+    <td width="50%" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/buscar-dark.png">
+        <img src="docs/capturas/buscar-light.png" alt="El cuadro de buscar y reemplazar con la lista de celdas encontradas">
+      </picture>
+      Buscar y reemplazar sin tapar la hoja
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/imprimir-dark.png">
+        <img src="docs/capturas/imprimir-light.png" alt="La pantalla de imprimir con papel, márgenes, escala y vista previa">
+      </picture>
+      Vista previa, impresión y PDF
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/comparar-dark.png">
+        <img src="docs/capturas/comparar-light.png" alt="Dos versiones de un libro lado a lado y la lista de sus cambios">
+      </picture>
+      Comparar un libro con su respaldo, celda por celda
+    </td>
+  </tr>
+</table>
 
-- Python 3.12 o superior
-- `jacck_common` en la carpeta hermana `../jacck_common`
-- Para compilar la ventana: Node (npm) y Rust (cargo)
+*El libro de las capturas es inventado.*
+
+## Qué hace y qué no, todavía
+
+| | Hoy | Todavía no |
+|---|---|---|
+| **Ver** | Formatos de número y de celda, combinadas, paneles fijos, formato condicional (reglas de comparar, de fórmula, repetidos y barras), imágenes, formas y notas | Gráficos, escalas de color y conjuntos de iconos: se conservan en el archivo |
+| **Editar** | Valores y fórmulas, en español o en inglés, formato, filas, columnas y hojas, copiar, pegar y rellenar, notas y enlaces, deshacer y rehacer | Crear tablas, reglas de formato condicional y validaciones |
+| **Datos** | Ordenar, filtrar, buscar y reemplazar, listas de validación, hojas protegidas, abrir y guardar CSV | Tablas dinámicas: se conservan en el archivo |
+| **Archivo** | Respaldo al guardar, recuperación tras un cierre inesperado, comparar versiones, imprimir y exportar a PDF | Archivos `.xls` y libros con contraseña |
+| **Suite** | Hojas de cálculo, en Linux | Word, PowerPoint y Windows 11 |
+
+## Cifras medidas
+
+Con seis libros reales, el 2026-12-22. El detalle y cómo repetirlas, en
+[`bench/resultados/`](bench/resultados/).
+
+| Medida | Valor |
+|---|---|
+| Fórmulas con el mismo resultado que guardó Excel | 3 470 de 3 471 (la otra es la fecha de hoy) |
+| Leer un libro de 127 727 celdas en 21 hojas | 0,55 s (con openpyxl, 1,40 s) |
+| Recorrer ese libro en la ventana | 16 ms por cuadro (mediana) |
+| Editar una celda y recalcular, con 2 323 fórmulas en el libro | 2,2 ms |
+
+Para parecerse a Excel, los casos se repiten en Excel 2024 y se guarda lo que hizo. Esos casos están en `tests/fixtures/` y las pruebas los comparan uno por uno.
+
+## Qué no toca
+
+- **Tus libros no salen del equipo.** La ventana habla con un proceso local, en un puerto al azar y
+  con una clave nueva cada vez. No hay cuenta, ni telemetría, ni nube.
+- **No ejecuta macros.** Las conserva en el archivo, sin correrlas.
+- **Lo que no editas queda como estaba.** Solo se reescriben las partes del archivo que cambiaron, y
+  antes de guardar encima queda un respaldo al lado.
 
 ## Instalación
 
+En Linux. Hace falta Python 3.12 o superior, [Node](https://nodejs.org) (npm),
+[Rust](https://rustup.rs) (cargo) y WebKitGTK. En Debian, Ubuntu o Mint:
+
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -e "../jacck_common[webapi]"
-.venv/bin/pip install -e ".[dev]"
-# La ventana; la primera vez tarda más
-cd web && npm ci && npm run tauri build -- --no-bundle
+sudo apt install python3-venv build-essential pkg-config libwebkit2gtk-4.1-dev
 ```
 
-## Ejecución
+Después, sin `sudo`:
 
 ```bash
-.venv/bin/python main.py --version
+git clone https://github.com/TheShimmyXD/Suite_Ofimatica.git
+cd Suite_Ofimatica
+./install.sh
+```
+
+`install.sh` crea `.venv/` en la carpeta, compila la ventana y deja **Suite Ofimática** en el menú de
+aplicaciones y en "Abrir con", sin cambiar tu programa predeterminado. Si mueves la carpeta, vuelve a
+correrlo.
+
+En Windows 11 todavía no se ha probado la ventana.
+
+### Desinstalar
+
+Borra la carpeta, `~/.local/share/applications/suite-ofimatica.desktop` y
+`~/.local/share/icons/hicolor/256x256/apps/suite-ofimatica.png`.
+
+## Uso
+
+```bash
 # Abre la ventana, vacía o con un libro
 .venv/bin/python main.py ventana libro.xlsx
-# Abre un libro y lo guarda sin cambios en un archivo nuevo
-.venv/bin/python main.py copiar libro.xlsx copia.xlsx
-# Muestra los valores de un rango de la segunda hoja
+# Muestra los valores de un rango de la segunda hoja, en la terminal
 .venv/bin/python main.py ver libro.xlsx --hoja 2 --rango A1:F20
+# Cuenta las fórmulas que se pueden calcular y las que no
+.venv/bin/python main.py formulas libro.xlsx
 ```
 
-## Carpetas
+Los atajos son los de Excel en español: `Ctrl+B` busca, `Ctrl+L` reemplaza, `Ctrl+J` rellena a la
+derecha y `Alt+Enter` parte la línea dentro de la celda.
+
+## Cómo está hecha
 
 | Carpeta | Qué tiene |
 |---|---|
-| `domain/` | Lógica pura: celdas, fórmulas y deshacer |
-| `services/` | Lectura y escritura de los archivos de Office, y respaldos |
+| `domain/` | Lógica pura: celdas, fórmulas, formatos, impresión y comparación |
+| `services/` | Lectura y escritura de los archivos de Office, motor de fórmulas y PDF |
 | `app/` | Casos de uso |
-| `entrypoints/` | Puertas de entrada, como la API local de la ventana |
-| `web/` | Interfaz de la ventana (React y TypeScript) |
-| `desktop/` | Ventana de Tauri: abre la interfaz y lanza la API |
-| `tests/fixtures/xlsx/` | Libros de prueba propios, sin datos de nadie |
-| `bench/resultados/` | Medidas de tiempo |
-| `libros/`, `salida/` | Copias de libros reales y lo que se escribe con ellas; Git las ignora |
+| `entrypoints/` | La API local de la ventana |
+| `web/` | La interfaz (React y TypeScript), con cuadrícula propia sobre canvas |
+| `desktop/` | La ventana de Tauri: abre la interfaz y lanza la API |
+| `tests/` | Pruebas, libros de muestra propios y lo medido en Excel |
+| `vendor/` | Copia de `jacck_common`, una librería propia: la API local y el arranque de la ventana |
+
+Las fórmulas las calcula [Formualizer](https://pypi.org/project/formualizer/) con las reglas de Excel
+puestas encima, y los PDF salen con [ReportLab](https://pypi.org/project/reportlab/).
 
 ## Desarrollo
 
 ```bash
-.venv/bin/ruff format .
-.venv/bin/ruff check .
-.venv/bin/pytest
+python3 -m venv .venv
+.venv/bin/pip install "./vendor/jacck_common[webapi]"
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/ruff check . && .venv/bin/pytest
 # Interfaz: tipos, estilo y pruebas
-cd web && npm run typecheck && npm run lint && npm test
+cd web && npm ci && npm run typecheck && npm run lint && npm test
+# La ventana
+npm run tauri build -- --no-bundle
 ```
 
-## Glosario de dominio
+En el código los nombres van en inglés y los comentarios en español: libro es `workbook`, hoja es
+`sheet`, celda es `cell`, y cada archivo dentro del `.xlsx` es una `part`. Los cambios de cada versión,
+en [`CHANGELOG.md`](CHANGELOG.md).
 
-Términos de negocio y su nombre en el código (el código va en inglés).
+## Licencia
 
-| Español (negocio) | Inglés (código) |
-|---|---|
-| libro | workbook |
-| hoja | sheet |
-| celda | cell |
-| fórmula | formula |
-| celdas combinadas | merged cells |
-| formato condicional | conditional format |
-| validación de datos | data validation |
-| parte (archivo dentro del .xlsx) | part |
+[MIT](LICENSE). Las letras Carlito van con su licencia OFL, junto a sus archivos.
+
+Excel, Word, PowerPoint y Windows son marcas de Microsoft. Este proyecto es independiente y no tiene
+relación con Microsoft.
