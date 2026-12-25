@@ -46,7 +46,7 @@ def test_sheet_without_drawings():
     assert read_drawings(read_workbook(FIXTURES_DIR / "cells.xlsx"), SHEET) == ()
 
 
-def test_a_chart_is_not_drawn_yet():
+def test_a_chart_is_not_a_shape():
     assert read_drawings(read_workbook(FIXTURES_DIR / "charts.xlsx"), SHEET) == ()
 
 

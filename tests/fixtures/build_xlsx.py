@@ -13,6 +13,7 @@ import uuid
 
 from paths import FIXTURES_DIR
 from tests.fixtures.annotated_book import annotated
+from tests.fixtures.charted_book import charted
 from tests.fixtures.copying_book import copying
 from tests.fixtures.drawn_book import drawn, png
 from tests.fixtures.formatted_book import formatted
@@ -434,6 +435,7 @@ def main() -> None:
     FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
     for name, make in BOOKS.items():
         write_book(FIXTURES_DIR / f"{name}.xlsx", build_parts(make()))
+    write_book(FIXTURES_DIR / "charted.xlsx", charted())
 
 
 if __name__ == "__main__":

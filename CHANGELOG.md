@@ -9,6 +9,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Agregado
 - Estructura inicial del proyecto.
 - Libros de prueba propios, uno por característica, con su generador.
+- Gráficos nativos de Excel (columnas, barras, líneas, áreas, circular y anillo): se leen y se
+  escriben, con el estilo de la suite. Aún no se ven ni se crean desde la ventana.
 - Abrir un libro `.xlsx` o `.xlsm` y guardarlo sin cambios en un archivo nuevo: `main.py copiar`.
 - Lectura de celdas, textos, fórmulas, estilos, combinadas, anchos y altos: `main.py ver`.
 - Edición de celdas (valor, fórmula o borrar) que cambia solo su hoja y lo que depende de ella.

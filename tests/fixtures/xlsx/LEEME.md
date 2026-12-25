@@ -18,6 +18,7 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `formulas.xlsx` | Fórmulas con otra hoja, nombres, una tabla, una matriz, otro libro y una función sin soporte |
 | `formats.xlsx` | Celdas con y sin formato, una con todo puesto y sin bloqueo, una combinada y un alto fijo |
 | `drawings.xlsx` | Imágenes, un grupo, formas y cuadros de texto, con tema propio y una columna oculta |
+| `charted.xlsx` | Seis gráficos hechos por la suite: columnas, barras, líneas, áreas, circular y anillo. Excel 2024 lo abre sin reparar (2026-12-25) |
 | `structure.xlsx` | Todo lo que se corre al insertar o borrar: 35 formas de referencia, nombres, reglas, validaciones, notas, saltos, dibujos, gráfico y tres tablas |
 | `table.xlsx` | Una sola tabla con totales y columna calculada, y las fórmulas que la usan |
 | `reading.xlsx` | Rangos con filas y columnas ocultas, un filtro, nombres, zoom guardado y textos con varios formatos |

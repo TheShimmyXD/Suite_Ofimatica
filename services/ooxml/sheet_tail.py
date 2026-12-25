@@ -24,6 +24,7 @@ _AFTER_LEGACY = frozenset(
     ("legacyDrawingHF", "drawingHF", "picture", "oleObjects", "controls", "webPublishItems")
     + ("tableParts", "extLst", "AlternateContent")
 )
+AFTER_DRAWING = _AFTER_LEGACY | {"legacyDrawing"}
 
 
 def read_tail(data: bytes) -> Tree:
