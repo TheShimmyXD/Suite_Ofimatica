@@ -51,6 +51,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   para cambiar de hoja.
 - Pestañas como en Excel: doble clic para el nombre, arrastrar para el orden, y con clic derecho
   duplicar, ocultar, mostrar y color. Las fórmulas y los nombres del libro quedan al día, y se deshace.
+- Imprimir con Ctrl+P, como en Excel: vista previa de cada página, impresora, copias, la hoja o todo el
+  libro, orientación, papel, márgenes y escala, que se guardan con el libro, y exportar a PDF. Las
+  páginas se cortan donde las corta Excel. Imprimir, por ahora solo en Linux; exportar, también sin
+  impresora.
 - Comparar el libro con su respaldo o con otro archivo, desde la flecha de Guardar: las dos versiones
   lado a lado y la lista de lo que cambió, celda por celda.
 - Formato condicional a la vista y al día tras cada cambio: comparaciones, fórmulas, valores repetidos y

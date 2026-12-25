@@ -83,7 +83,7 @@ def printing_router(desk: WorkbookDesk) -> APIRouter:
     def settings(index: int) -> dict:
         return asdict(desk.read(index, lambda book: book.page_settings(index)))
 
-    @router.put("/api/printing/sheets/{index}/settings")
+    @router.post("/api/printing/sheets/{index}/settings")
     def set_settings(index: int, body: SettingsRequest) -> dict:
         return asdict(desk.change(index, lambda book: book.set_page(index, body.settings())))
 

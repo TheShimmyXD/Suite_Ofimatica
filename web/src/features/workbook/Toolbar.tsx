@@ -10,6 +10,8 @@ interface Props {
   ready: boolean;
   book: BookView | null;
   state: EditState;
+  /** Si hay una hoja a la vista. */
+  canPrint: boolean;
   /** Con el editor abierto: hay algo que guardar, y deshacer es del texto. */
   isTyping: boolean;
   theme: Theme;
@@ -23,12 +25,14 @@ interface Props {
   onSaveAsText: () => void;
   onCompareBackup: () => void;
   onCompareFile: () => void;
+  onPrint: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleTheme: () => void;
 }
 
-export function Toolbar({ ready, book, state, isTyping, theme, files, ...on }: Props) {
+export function Toolbar(props: Props) {
+  const { ready, book, state, canPrint, isTyping, theme, files, ...on } = props;
   const themeName = theme === "dark" ? "Tema claro" : "Tema oscuro";
   const unsaved = state.unsaved || isTyping;
   return (
@@ -89,6 +93,10 @@ export function Toolbar({ ready, book, state, isTyping, theme, files, ...on }: P
           )}
         </Menu>
       </span>
+      <button className="tool" disabled={!canPrint} title="Imprimir (Ctrl+P)" onClick={on.onPrint}>
+        <Icon name="print" />
+        Imprimir
+      </button>
       <span className="separator" />
       <button
         className="tool"

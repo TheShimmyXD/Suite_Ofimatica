@@ -35,7 +35,7 @@ def pages(client: TestClient) -> dict:
 def test_the_settings_change_the_pages_and_are_undone(client):
     old, count = client.get(URL).json(), pages(client)
     wanted = {**old, "paper": 9, "is_landscape": True, "fit": [1, 1]}
-    edited = client.put(URL, json=wanted).json()
+    edited = client.post(URL, json=wanted).json()
     assert (edited["sheet"], edited["area"], edited["state"]["unsaved"]) == (0, None, True)
     assert client.get(URL).json() == wanted
     assert pages(client)["pages"] == 1
@@ -48,7 +48,7 @@ def test_the_settings_change_the_pages_and_are_undone(client):
 
 
 def test_the_same_settings_are_not_a_change(client):
-    edited = client.put(URL, json=client.get(URL).json()).json()
+    edited = client.post(URL, json=client.get(URL).json()).json()
     assert edited["state"] == {"unsaved": False, "can_undo": False, "can_redo": False}
 
 
@@ -56,7 +56,7 @@ def test_they_are_saved_and_can_be_undone_after(client, tmp_path):
     old = client.get(URL).json()
     edit = {"row": 1, "column": 1, "text": "otra cosa"}
     client.post("/api/workbook/sheets/0/edit", json=edit)
-    client.put(URL, json={**old, "fit": [1, 0]})
+    client.post(URL, json={**old, "fit": [1, 0]})
     assert client.post("/api/workbook/save", json={"sheet": 0}).status_code == 200
     saved = tmp_path / "copia.xlsx"
     shutil.copyfile(tmp_path / "libro.xlsx", saved)
@@ -69,7 +69,7 @@ def test_they_are_saved_and_can_be_undone_after(client, tmp_path):
 
 def test_what_is_refused(client):
     old = client.get(URL).json()
-    answer = client.put(URL, json={**old, "scale": 5})
+    answer = client.post(URL, json={**old, "scale": 5})
     assert (answer.status_code, answer.json()["detail"]) == (400, "La escala va de 10 a 400 %.")
     missing = client.get(f"/api/printing/sheets/{len(SHEETS)}/settings")
     assert "no tiene esa hoja" in missing.json()["detail"]
@@ -78,5 +78,5 @@ def test_what_is_refused(client):
 def test_a_protected_sheet_also_changes(tmp_path):
     client = opened(tmp_path, "protected.xlsx")
     old = client.get(URL).json()
-    assert client.put(URL, json={**old, "is_landscape": True}).status_code == 200
+    assert client.post(URL, json={**old, "is_landscape": True}).status_code == 200
     assert client.get(URL).json()["is_landscape"] is True

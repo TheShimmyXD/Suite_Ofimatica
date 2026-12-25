@@ -101,6 +101,16 @@ export async function request<T>(
   return (await (await send(session, path, body, base)).json()) as T;
 }
 
+/** Lo mismo cuando la respuesta es un archivo. */
+export async function requestBytes(
+  session: ApiSession,
+  path: string,
+  body: unknown,
+  base: string,
+): Promise<Uint8Array> {
+  return new Uint8Array(await (await send(session, path, body, base)).arrayBuffer());
+}
+
 export const rangeName = (area: Area) =>
   `${cellName(area.top, area.left)}:${cellName(area.bottom, area.right)}`;
 

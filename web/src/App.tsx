@@ -16,6 +16,8 @@ import { tabOf } from "./features/finding/findTabs";
 import { useFinding } from "./features/finding/useFinding";
 import { ComparisonScreen } from "./features/comparing/ComparisonScreen";
 import { useComparison } from "./features/comparing/useComparison";
+import { PrintScreen } from "./features/printing/PrintScreen";
+import { usePrinting } from "./features/printing/usePrinting";
 import { SortQuestions } from "./features/lists/SortDialogs";
 import { useLists } from "./features/lists/useLists";
 import { AlertDialog } from "./features/validation/AlertDialog";
@@ -62,6 +64,7 @@ export default function App() {
   const [zoom, setZoom] = useZoom(workbook);
   const saving = useSaving(workbook, editing);
   const comparison = useComparison(workbook);
+  const printing = usePrinting(workbook, editing);
 
   /** Si se puede dejar el libro: no hay cambios, o el autor dijo qué hacer con ellos. */
   const mayLeave = async (): Promise<boolean> => {
@@ -110,8 +113,8 @@ export default function App() {
   };
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (comparison.view !== null) {
-      // Un cambio en el libro dejaría vieja la comparación que está a la vista.
+    if (comparison.view !== null || printing.shown !== null) {
+      // Un cambio en el libro dejaría viejo lo que está a la vista.
       return;
     }
     const key = event.key.toLowerCase();
@@ -130,6 +133,8 @@ export default function App() {
       void files.create();
     } else if (key === "o" && !event.shiftKey) {
       void openFile();
+    } else if (key === "p" && !event.shiftKey) {
+      void printing.open();
     } else if (editing.draft !== null) {
       // Con el editor abierto, Ctrl+Z y Ctrl+Y son del texto.
       return;
@@ -158,12 +163,20 @@ export default function App() {
       </div>
     );
   }
+  if (printing.shown !== null) {
+    return (
+      <div className="shell">
+        <PrintScreen printing={printing} error={error} />
+      </div>
+    );
+  }
   return (
     <div className="shell">
       <Toolbar
         ready={ready}
         book={book}
         state={state}
+        canPrint={sheet !== null}
         isTyping={editing.draft !== null}
         theme={theme}
         files={files}
@@ -173,6 +186,7 @@ export default function App() {
         onRestore={structure.restoreBackup}
         onCompareBackup={() => void compareBackup()}
         onCompareFile={() => void compareFile()}
+        onPrint={() => void printing.open()}
         onSave={() => void saving.save()}
         onSaveAs={() => void saving.saveAs()}
         onSaveAsText={text.askToSave}
@@ -254,6 +268,9 @@ export default function App() {
       {alerts.asked && <AlertDialog alert={alerts.asked.alert} onAnswer={alerts.asked.answer} />}
       {structure.isBusy && <div className="veil" role="status" aria-label="Cambiando el libro…" />}
       {comparison.isBusy && <div className="veil" role="status" aria-label="Comparando" />}
+      {printing.isBusy && (
+        <div className="veil" role="status" aria-label="Preparando las páginas" />
+      )}
     </div>
   );
 }
