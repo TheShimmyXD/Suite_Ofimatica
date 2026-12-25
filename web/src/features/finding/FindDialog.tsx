@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from "react";
 import { KEEPS_FOCUS } from "../../shared/focus";
 import { useDragged } from "../../shared/useDragged";
 import "./finding.css";
+import { FoundList } from "./FoundList";
 import { tabOf, type Tab } from "./findTabs";
 import type { Finding } from "./useFinding";
 
@@ -19,7 +20,8 @@ const keepField = (event: MouseEvent) => {
 
 /** Buscar y reemplazar. No tapa la hoja con un velo: se puede seguir trabajando en ella. */
 export function FindDialog({ finding, tab }: { finding: Finding; tab: Tab }) {
-  const { asked, report, open, close, ask, findNext, replaceOne, replaceAll } = finding;
+  const { asked, report, active, cells, open, close, ask } = finding;
+  const { findNext, listAll, goTo, replaceOne, replaceAll } = finding;
   const { shift, handle } = useDragged();
   const what = useRef<HTMLInputElement>(null);
   const isBlank = asked.what === "";
@@ -140,6 +142,9 @@ export function FindDialog({ finding, tab }: { finding: Finding; tab: Tab }) {
             </button>
           </>
         )}
+        <button type="button" disabled={isBlank} onClick={() => void listAll()}>
+          Buscar todos
+        </button>
         <button
           type="button"
           className="find-next"
@@ -153,6 +158,7 @@ export function FindDialog({ finding, tab }: { finding: Finding; tab: Tab }) {
           Cerrar
         </button>
       </div>
+      {cells && <FoundList cells={cells} active={active} onGo={goTo} />}
     </div>
   );
 }

@@ -65,6 +65,24 @@ def find_destination(
     return Destination(sheet, *place)
 
 
+def cell_names(
+    sheets: Sequence[str], names: Sequence[DefinedName], current: int
+) -> dict[tuple[int, int], str]:
+    """Las celdas de la hoja current que tienen nombre propio; con varios, el primero."""
+    found: dict[tuple[int, int], str] = {}
+    for item in names:
+        if item.hidden or item.sheet not in (None, current):
+            continue
+        sheet, rest = _split_sheet(item.text, sheets)
+        place = _place(rest)
+        if sheet != current or place is None:
+            continue
+        area, _ = place
+        if (area.top, area.left) == (area.bottom, area.right):
+            found.setdefault((area.top, area.left), item.name)
+    return found
+
+
 def _split_sheet(text: str, sheets: Sequence[str]) -> tuple[int | None, str]:
     """La hoja que nombra el texto, si nombra alguna que exista, y lo que le sigue."""
     match = _RX_SHEET.fullmatch(text)

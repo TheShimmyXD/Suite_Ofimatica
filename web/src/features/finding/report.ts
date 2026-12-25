@@ -1,5 +1,5 @@
 // Lo que dice el cuadro de buscar después de cada orden. Sin React.
-import type { Found, Replaced } from "../../api/finding";
+import type { Found, Listed, Replaced } from "../../api/finding";
 import { cellName } from "../../shared/references";
 
 export const NOTHING = "No se encontró nada con esas opciones.";
@@ -13,6 +13,17 @@ export const foundText = ({ count, position }: Found): string =>
   count === 0
     ? NOTHING
     : `${position.toLocaleString("es-CO")} de ${counted(count, "celda", "celdas")}`;
+
+/** Cuántas hay y, si no caben todas en la lista, cuántas se ven. */
+export function listedText({ count, cells }: Listed): string {
+  if (count === 0) {
+    return NOTHING;
+  }
+  const text = counted(count, "celda encontrada", "celdas encontradas");
+  return cells.length === count
+    ? text
+    : `${text}. Se muestran las primeras ${cells.length.toLocaleString("es-CO")}.`;
+}
 
 /** Lo que no dejó reemplazar todo; null si nada lo impidió. */
 export function obstacleText({ stopped_at: at, arrays }: Replaced): string | null {

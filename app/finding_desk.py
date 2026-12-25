@@ -3,15 +3,42 @@
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.desk import WorkbookDesk
 from app.desk_views import Edited, Spot
 from app.finding import Replaced
 from app.workbooks import OpenWorkbook
+from domain.sheets.destination import cell_names
+from domain.sheets.editing import group_firsts, own_formula
+from domain.sheets.entry import formula_text
+from domain.sheets.filtering import seen_cell
 from domain.sheets.finding import Search
 from domain.sheets.history import Change, Snapshot
 from domain.sheets.references import Area
+
+# Las que se muestran; con más, la ventana dice cuántas son en total.
+MAX_LISTED = 1000
+
+
+@dataclass(frozen=True, slots=True)
+class FoundCell:
+    """Una celda encontrada, con lo que se ve en ella y su fórmula, si tiene."""
+
+    row: int
+    column: int
+    name: str | None
+    value: str
+    formula: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ListedView:
+    """Todas las que hay, y las primeras, por filas desde el comienzo de la hoja."""
+
+    count: int
+    cells: list[FoundCell]
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +89,15 @@ class FindingDesk:
         place %= len(spots)
         return FoundView(len(spots), place + 1, Spot(*spots[place]))
 
+    def find_all(
+        self, index: int, search: Search, *, in_values: bool = False, area: Area | None = None
+    ) -> ListedView:
+        def look(book: OpenWorkbook) -> ListedView:
+            spots = _inside(book.find_cells(index, search, in_values=in_values), area)
+            return ListedView(len(spots), _described(book, index, spots[:MAX_LISTED]))
+
+        return self._desk.read(index, look)
+
     def replace(
         self, index: int, search: Search, new: str, area: Area | None = None
     ) -> ReplacedView:
@@ -77,6 +113,19 @@ class FindingDesk:
         done = made[0]
         stopped_at = done.stopped_at and Spot(*done.stopped_at)
         return ReplacedView(edited, done.count, stopped_at, len(done.arrays))
+
+
+def _described(book: OpenWorkbook, index: int, spots: Sequence[tuple[int, int]]) -> list[FoundCell]:
+    sheet, info = book.sheet(index), book.info
+    firsts = group_firsts(sheet)
+    names = cell_names([item.name for item in info.sheets], book.names(), index)
+    cells = []
+    for row, column in spots:
+        formula = own_formula(sheet, row, column, firsts)
+        text = formula_text(formula.text) if formula is not None and formula.text else None
+        seen = seen_cell(sheet, row, column, info.styles, info.uses_1904_dates)
+        cells.append(FoundCell(row, column, names.get((row, column)), seen.shown, text))
+    return cells
 
 
 def _inside(spots: list[tuple[int, int]], area: Area | None) -> list[tuple[int, int]]:

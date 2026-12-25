@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { workbookApi } from "./api/client";
-import { findingApi, type Replaced } from "./api/finding";
+import { findingApi, type Listed, type Replaced } from "./api/finding";
 import { bookOf, edited, LAYOUT, STYLE } from "./test/sampleBook";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), message: vi.fn() }));
@@ -133,6 +133,43 @@ describe("buscar", () => {
     found(2, 1);
     await press("Enter");
     expect(grid.scrollTop).toBe(20);
+  });
+
+  it("todos: los lista, va al primero de la hoja y suelta lo elegido, como en Excel", async () => {
+    const cell = (row: number, column: number) => ({
+      ...{ row, column, name: null, value: "pera", formula: null },
+    });
+    let respond: (found: Listed) => void = () => {};
+    vi.spyOn(findingApi, "findAll").mockReturnValue(
+      new Promise((resolve) => {
+        respond = resolve;
+      }),
+    );
+    await press("ArrowDown", { shiftKey: true });
+    await press("ArrowRight", { shiftKey: true });
+    // Lo que se escribe en la hoja se termina antes de buscar, y la lista sale igual.
+    await press("b", { ctrlKey: true });
+    write("Buscar:", "pera");
+    fireEvent.change(editor(), { target: { value: "5" } });
+    await pick("Buscar todos");
+    // La respuesta llega con lo escrito ya en pantalla, como por la red.
+    respond({ count: 2, cells: [cell(1, 2), cell(2, 1)] });
+    await settle();
+    expect(vi.mocked(findingApi.findAll).mock.lastCall?.slice(1)).toEqual([
+      ...[0, PERA, false, area(1, 1, 2, 2)],
+    ]);
+    expect(screen.getByText("2 celdas encontradas")).toBeInTheDocument();
+    expect(place()).toBe("B1");
+    await press("ArrowDown");
+    expect(place()).toBe("A2");
+    expect(screen.getByRole("listbox")).toHaveFocus();
+    // Lo elegido ya es una sola celda: el siguiente se busca en toda la hoja.
+    await pick("Buscar siguiente");
+    expect(calls("find")[0][4]).toBeNull();
+    // Un cambio en el libro deja vieja la lista.
+    fireEvent.change(editor(), { target: { value: "6" } });
+    await pick("Buscar siguiente");
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 
   it("si no hay, lo dice y no se mueve; al cambiar lo buscado, lo dicho se borra", async () => {

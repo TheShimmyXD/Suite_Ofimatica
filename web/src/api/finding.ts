@@ -16,6 +16,19 @@ export interface Found {
   spot: Spot | null;
 }
 
+/** Una de la lista: lo que se ve en ella y, si la tiene, su fórmula. */
+export interface FoundCell extends Spot {
+  name: string | null;
+  value: string;
+  formula: string | null;
+}
+
+/** Todas las que hay y, por filas, las primeras. */
+export interface Listed {
+  count: number;
+  cells: FoundCell[];
+}
+
 export interface Replaced {
   edited: Edited;
   /** En cuántas celdas se reemplazó. */
@@ -50,6 +63,19 @@ export const findingApi = {
       ...way,
       row,
       column,
+      area: named(area),
+    }),
+  /** Todas, con in_values en lo que se ve. */
+  findAll: (
+    session: ApiSession,
+    sheet: number,
+    search: Search,
+    in_values: boolean,
+    area: Area | null,
+  ) =>
+    request<Listed>(session, `/sheets/${sheet}/find/all`, {
+      ...search,
+      in_values,
       area: named(area),
     }),
   replace: (session: ApiSession, sheet: number, search: Search, text: string, area: Area | null) =>

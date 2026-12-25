@@ -117,3 +117,35 @@ def test_a_locked_cell_is_not_replaced():
     assert refused.status_code == 423
     done = client.post(f"{sheet}/replace", json={"what": "Nombre", "new": "x"})
     assert done.json()["count"] == 1
+
+
+def find_all(client: TestClient, what: str, **more) -> dict:
+    return client.post(f"{SHEET}/find/all", json={"what": what, **more}).json()
+
+
+def test_the_list_says_the_name_the_value_and_the_formula_of_each_cell(client):
+    found = find_all(client, "20", area="A1:G4")
+    places = [(cell["row"], cell["column"]) for cell in found["cells"]]
+    assert found["count"] == len(places) and places == sorted(places)
+    by_place = {(cell["row"], cell["column"]): cell for cell in found["cells"]}
+    # El nombre es el que lleva a esa sola celda, y el valor va con su formato.
+    assert by_place[4, 2]["name"] == "Celda" and by_place[4, 2]["value"] == "$20,00"
+    assert by_place[4, 2]["formula"] is None
+    assert [cell["name"] for place, cell in by_place.items() if place != (4, 2)] == [None] * (
+        len(places) - 1
+    )
+    client.post(f"{SHEET}/edit", json={"row": 4, "column": 2, "text": "21"})
+    doubled = find_all(client, "=", area="D4")["cells"]
+    assert [(cell["value"], cell["formula"][0]) for cell in doubled] == [("42", "=")]
+
+
+def test_the_list_looks_where_it_is_told(client):
+    assert find_all(client, "kiwi") == {"count": 0, "cells": []}
+    shown = find_all(client, "$20,00", area="B4", in_values=True)
+    assert (shown["count"], find_all(client, "$20,00", area="B4")["count"]) == (1, 0)
+
+
+def test_a_long_list_is_cut_and_says_how_many_there_are(client, monkeypatch):
+    monkeypatch.setattr("app.finding_desk.MAX_LISTED", 2)
+    found = find_all(client, "an")
+    assert found["count"] == 4 and len(found["cells"]) == 2

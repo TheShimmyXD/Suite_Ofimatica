@@ -29,13 +29,18 @@ class SearchRequest(BaseModel):
         return None if self.area is None else read_area(self.area)
 
 
-class FindRequest(SearchRequest):
-    """La siguiente desde esa celda; in_values busca en lo que se ve y no en la barra."""
+class ListRequest(SearchRequest):
+    """in_values busca en lo que se ve y no en la barra."""
+
+    in_values: bool = False
+
+
+class FindRequest(ListRequest):
+    """La siguiente desde esa celda."""
 
     row: int
     column: int
     backwards: bool = False
-    in_values: bool = False
 
 
 class ReplaceRequest(SearchRequest):
@@ -55,6 +60,11 @@ def finding_router(desk: WorkbookDesk) -> APIRouter:
             in_values=body.in_values,
             area=body.inside(),
         )
+        return asdict(found)
+
+    @router.post("/api/workbook/sheets/{index}/find/all")
+    def find_all(index: int, body: ListRequest) -> dict:
+        found = finder.find_all(index, body.search(), in_values=body.in_values, area=body.inside())
         return asdict(found)
 
     @router.post("/api/workbook/sheets/{index}/replace")

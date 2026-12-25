@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from domain.sheets.destination import DefinedName, DestinationError, find_destination
+from domain.sheets.destination import (
+    DefinedName,
+    DestinationError,
+    cell_names,
+    find_destination,
+)
 from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
 from paths import FIXTURES_DIR
 from services.ooxml.package import read_package
@@ -67,3 +72,17 @@ def test_the_message_names_what_was_written():
 def test_excel_names_are_not_offered():
     assert {item.name for item in NAMES} >= {"Total", "Local", "Oculto"}
     assert not [item for item in NAMES if item.name.startswith("_xlnm.")]
+
+
+def test_only_a_name_for_one_cell_of_that_sheet_is_the_name_of_a_cell():
+    names = [
+        DefinedName("Celda", "Hoja1!$B$4"),
+        DefinedName("Otra", "Hoja1!$B$4"),
+        DefinedName("Rango", "Hoja1!$C$1:$C$3"),
+        DefinedName("Constante", "3"),
+        DefinedName("Lejos", "Hoja2!$D$1"),
+        DefinedName("Propio", "Hoja1!$E$1", sheet=0),
+        DefinedName("Ajeno", "Hoja1!$F$1", sheet=1),
+        DefinedName("Oculto", "Hoja1!$G$1", hidden=True),
+    ]
+    assert cell_names(["Hoja1", "Hoja2"], names, 0) == {(4, 2): "Celda", (1, 5): "Propio"}

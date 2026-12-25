@@ -4,8 +4,8 @@
   z-index: 25;
   top: 150px;
   right: 32px;
-  width: 530px;
-  max-width: 530px;
+  width: 620px;
+  max-width: 620px;
 }
 
 .find-box h2 {
@@ -115,4 +115,45 @@
 
 .find-box .find-next:not(:disabled) {
   border-color: var(--color-accent);
+}
+
+/* Lo que encuentra "Buscar todos". Caben seis; con más, se desplaza. */
+.found {
+  margin-top: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.found-cells {
+  height: 144px;
+  overflow-y: auto;
+}
+
+.found-cells:focus {
+  outline: 2px solid var(--color-accent);
+}
+
+.found-row {
+  display: grid;
+  grid-template-columns: 100px 76px 1fr 1fr;
+  gap: 8px;
+  padding: 0 8px;
+  line-height: 24px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.found-heads {
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.found-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.found-row[aria-selected="true"] {
+  background: var(--color-accent-soft);
 }

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Replaced } from "../../api/finding";
 import { edited } from "../../test/sampleBook";
-import { foundText, NOTHING, replacedText } from "./report";
+import { foundText, listedText, NOTHING, replacedText } from "./report";
 
 const done = (count: number, rest: Partial<Replaced> = {}): Replaced => ({
   edited: edited({ top: 1, left: 1, bottom: 1, right: 1 }),
@@ -17,6 +17,15 @@ it("dice cuál es de cuántas, o que no hay", () => {
   expect(foundText({ count: 1, position: 1, spot })).toBe("1 de 1 celda");
   expect(foundText({ count: 12_500, position: 3, spot })).toBe("3 de 12.500 celdas");
   expect(foundText({ count: 0, position: 0, spot: null })).toBe(NOTHING);
+});
+
+it("dice cuántas hay en la lista, y si no caben todas", () => {
+  const cell = { ...C5, name: null, value: "x", formula: null };
+  expect(listedText({ count: 0, cells: [] })).toBe(NOTHING);
+  expect(listedText({ count: 1, cells: [cell] })).toBe("1 celda encontrada");
+  expect(listedText({ count: 1500, cells: [cell, cell] })).toBe(
+    "1.500 celdas encontradas. Se muestran las primeras 2.",
+  );
 });
 
 it.each([
