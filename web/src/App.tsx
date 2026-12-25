@@ -11,6 +11,8 @@ import { useSaving } from "./features/files/useSaving";
 import { useTextFormat } from "./features/files/useTextFormat";
 import { useAnnotations } from "./features/annotations/useAnnotations";
 import { useClipboard } from "./features/clipboard/useClipboard";
+import { ComparisonScreen } from "./features/comparing/ComparisonScreen";
+import { useComparison } from "./features/comparing/useComparison";
 import { SortQuestions } from "./features/lists/SortDialogs";
 import { useLists } from "./features/lists/useLists";
 import { AlertDialog } from "./features/validation/AlertDialog";
@@ -55,6 +57,7 @@ export default function App() {
   const notes = useAnnotations(workbook, editing);
   const [zoom, setZoom] = useZoom(workbook);
   const saving = useSaving(workbook, editing);
+  const comparison = useComparison(workbook);
 
   /** Si se puede dejar el libro: no hay cambios, o el autor dijo qué hacer con ellos. */
   const mayLeave = async (): Promise<boolean> => {
@@ -88,7 +91,25 @@ export default function App() {
     }
   };
 
+  /** Compara el libro, con lo que se esté escribiendo, con el archivo elegido como el de antes. */
+  const compareFile = async () => {
+    const title = "Comparar con...";
+    const path = await askForFile({ title, multiple: false, filters: BOOK_FILES });
+    if (path !== null && (await editing.finish())) {
+      await comparison.withFile(path);
+    }
+  };
+  const compareBackup = async () => {
+    if (await editing.finish()) {
+      await comparison.withBackup();
+    }
+  };
+
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (comparison.view !== null) {
+      // Un cambio en el libro dejaría vieja la comparación que está a la vista.
+      return;
+    }
     const key = event.key.toLowerCase();
     if (key === "f12") {
       event.preventDefault();
@@ -122,6 +143,14 @@ export default function App() {
     return () => window.removeEventListener("keydown", listen);
   }, []);
 
+  if (comparison.view !== null) {
+    const name = book?.name ?? "";
+    return (
+      <div className="shell">
+        <ComparisonScreen comparison={comparison} name={name} zoom={zoom} theme={theme} />
+      </div>
+    );
+  }
   return (
     <div className="shell">
       <Toolbar
@@ -135,6 +164,8 @@ export default function App() {
         onOpen={() => void openFile()}
         onOpenRecent={(path) => void openPath(path)}
         onRestore={structure.restoreBackup}
+        onCompareBackup={() => void compareBackup()}
+        onCompareFile={() => void compareFile()}
         onSave={() => void saving.save()}
         onSaveAs={() => void saving.saveAs()}
         onSaveAsText={text.askToSave}
@@ -207,6 +238,7 @@ export default function App() {
       {text.dialog && <TextFormatDialog {...text.dialog} />}
       {alerts.asked && <AlertDialog alert={alerts.asked.alert} onAnswer={alerts.asked.answer} />}
       {structure.isBusy && <div className="veil" role="status" aria-label="Cambiando el libro…" />}
+      {comparison.isBusy && <div className="veil" role="status" aria-label="Comparando" />}
     </div>
   );
 }

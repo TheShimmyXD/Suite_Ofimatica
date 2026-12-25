@@ -21,6 +21,8 @@ interface Props {
   onSave: () => void;
   onSaveAs: () => void;
   onSaveAsText: () => void;
+  onCompareBackup: () => void;
+  onCompareFile: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleTheme: () => void;
@@ -80,6 +82,8 @@ export function Toolbar({ ready, book, state, isTyping, theme, files, ...on }: P
               onSaveAs={on.onSaveAs}
               onSaveAsText={on.onSaveAsText}
               onRestore={on.onRestore}
+              onCompareBackup={on.onCompareBackup}
+              onCompareFile={on.onCompareFile}
               close={close}
             />
           )}
