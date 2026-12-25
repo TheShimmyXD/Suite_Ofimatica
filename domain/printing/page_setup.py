@@ -81,6 +81,8 @@ class PageSetup:
     goes_across_first: bool = False
     first_page: int | None = None
     is_black_and_white: bool = False
+    # Calidad de borrador: sin imágenes ni formas.
+    is_draft: bool = False
     header_footer: HeaderFooter = field(default_factory=HeaderFooter)
     row_breaks: frozenset[int] = frozenset()
     column_breaks: frozenset[int] = frozenset()

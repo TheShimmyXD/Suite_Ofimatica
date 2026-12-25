@@ -9,9 +9,7 @@ import pytest
 
 from domain.printing.header_text import HeaderParts, PageFacts, header_parts, texts_of
 from domain.printing.paging import Layout, Page, lay_out
-from domain.printing.print_area import printed_lines, used_to_print
-from domain.printing.printer_metrics import printer_metrics
-from domain.sheets.fonts import measure
+from domain.printing.print_area import LineSizes, printed_lines, used_to_print
 from paths import FIXTURES_DIR
 from services.ooxml.package import read_package
 from services.ooxml.page_reader import read_page_setup
@@ -36,9 +34,8 @@ def layout_of(name: str) -> Layout:
     sheet = read_sheet(PACKAGE.parts[part].data, [])
     setup = read_page_setup(PACKAGE, part, index)
     normal = INFO.normal_font
-    used = used_to_print(sheet, INFO.styles)
-    lines = printed_lines(sheet, setup, used, measure(normal), printer_metrics(normal))
-    return lay_out(setup, lines)
+    used = used_to_print(sheet, INFO.styles, normal)
+    return lay_out(setup, printed_lines(setup, used, LineSizes(sheet, normal)))
 
 
 def labels(name: str, page: Page) -> set[tuple[int, int]]:

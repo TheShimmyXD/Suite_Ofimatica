@@ -19,6 +19,7 @@ from tests.fixtures.drawn_book import drawn, png
 from tests.fixtures.formatted_book import formatted
 from tests.fixtures.helping_book import helping
 from tests.fixtures.printed_book import printed
+from tests.fixtures.printed_drawings import printed_drawings
 from tests.fixtures.protected_book import protected
 from tests.fixtures.reading_book import reading
 from tests.fixtures.ruled_book import ruled
@@ -430,6 +431,7 @@ BOOKS = {
     "sorting": sorting,
     "validated": validated,
     "printing": printed,
+    "printed_drawings": printed_drawings,
 }
 
 

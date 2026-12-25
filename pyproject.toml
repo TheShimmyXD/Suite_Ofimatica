@@ -12,6 +12,9 @@ dependencies = [
     "jacck_common[webapi]>=0.4.0",
     # Motor de fórmulas. Versión exacta: cada cambio se compara antes con lo que guardó Excel.
     "formualizer==0.18.0",
+    # Escribe el PDF. Pillow, que ReportLab ya trae, lee las imágenes de los libros.
+    "reportlab>=5.2",
+    "pillow>=13",
 ]
 
 [project.optional-dependencies]

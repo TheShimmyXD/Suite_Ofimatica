@@ -6,6 +6,7 @@ from datetime import datetime
 
 import pytest
 
+from domain.printing.axis import Axis
 from domain.printing.header_text import HeaderFont, PageFacts, header_parts
 from domain.printing.page_setup import Margins, PageSetup, paper_dots
 from domain.printing.paging import Line, Lines, lay_out
@@ -70,6 +71,16 @@ def test_paper_size(setup, size):
 def test_metrics_follow_the_normal_font(name, size, line, width):
     metrics = printer_metrics(Font(name=name, size=size))
     assert (metrics.printed_line, metrics.width(64)) == (line, width)
+
+
+def test_an_axis_counts_both_ways():
+    axis = Axis(5, 100, lambda line: 0 if line == 6 else 10 * line)
+    assert [axis.start(line) for line in (3, 5, 6, 7, 8)] == [30, 100, 150, 150, 220]
+
+
+@pytest.mark.parametrize(("point", "line"), [(99.5, 1), (100, 2), (199.5, 2), (900, 4)])
+def test_a_point_on_the_start_of_a_line_is_in_it(point, line):
+    assert Axis(1, 0, lambda _: 100).reaching(1, point, 4) == line
 
 
 def test_a_line_exactly_as_long_as_the_page_fits():

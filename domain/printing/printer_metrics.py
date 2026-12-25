@@ -33,7 +33,7 @@ class PrinterMetrics:
     def width(self, pixels: int) -> int:
         return _round(pixels * self.printed_digit / self.shown_digit)
 
-    def height(self, pixels: int) -> int:
+    def height(self, pixels: float) -> int:
         return int(pixels * self.printed_line / self.shown_line + _NUDGE)
 
 

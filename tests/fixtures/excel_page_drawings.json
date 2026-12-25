@@ -1,0 +1,21 @@
+{"source": "Excel 2024 16.0.17932, juez/impresion.py --dibujos",
+"sheets": {
+"used_exact": {"last": [10, 5], "pages": [[[1023, 692, 1290, 968]]]},
+"used_past": {"last": [10, 5], "pages": [[[1023, 692, 1297, 974]]]},
+"used_outline": {"last": [10, 5], "pages": [[[1023, 692, 1290, 968]]]},
+"used_turned": {"last": [12, 5], "pages": [[]]},
+"used_one_cell": {"last": [10, 4], "pages": [[[1023, 692, 1200, 1000]]]},
+"used_one_past": {"last": [10, 4], "pages": [[[1023, 692, 1206, 1006]]]},
+"used_alone": {"last": [10, 7], "pages": [[[1883, 1055, 1357, 666]]]},
+"place": {"last": null, "pages": [[[917, 601, 1357, 999], [3000, 571, 750, 500]]]},
+"place_half": {"last": null, "pages": [[[668, 526, 678, 504], [1710, 511, 375, 250]]]},
+"place_double": {"last": null, "pages": [[[1414, 752, 1854, 1998], [1280, 3354, 1500, 1000]]]},
+"place_centered": {"last": null, "pages": [[[1964, 2838, 1357, 999]]]},
+"place_headings": {"last": [10, 5], "pages": [[[593, 571, 1854, 1150]]]},
+"corner": {"last": null, "pages": [[[420, 450, 1720, 1089]]]},
+"titles": {"last": null, "pages": [[[850, 450, 860, 182]], [[850, 450, 860, 182]], [[850, 450, 860, 182]]]},
+"cut": {"last": null, "pages": [[[850, 5169, 860, 2420]], [[850, -518, 860, 2420]]]},
+"not_printed": {"last": [3, 1], "pages": [[]]},
+"black": {"last": null, "pages": [[[850, 571, 1290, 968]]]},
+"draft": {"last": null, "pages": [[]]}
+}}

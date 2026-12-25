@@ -47,12 +47,16 @@ class Strip:
 
 @dataclass(frozen=True, slots=True)
 class Page:
-    """Una página: qué filas y columnas lleva y dónde empieza la primera celda en el papel."""
+    """
+    Una página: qué filas y columnas lleva y dónde empieza la primera celda en el papel. heads es
+    el ancho y el alto de las franjas con los números de fila y las letras de columna; 0 sin ellas.
+    """
 
     rows: Strip
     columns: Strip
     left: int
     top: int
+    heads: tuple[int, int] = (0, 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,10 +76,19 @@ class Layout:
     scale: int
 
 
-def lay_out(setup: PageSetup, areas: Sequence[tuple[Lines, Lines]]) -> Layout:
-    """areas lleva las filas y las columnas de cada área de impresión, en su orden."""
-    width, height = _room(setup)
-    scale = _scale(setup, areas, width, height)
+def lay_out(
+    setup: PageSetup, areas: Sequence[tuple[Lines, Lines]], heads: tuple[int, int] = (0, 0)
+) -> Layout:
+    """
+    areas lleva las filas y las columnas de cada área de impresión, en su orden. heads es lo que
+    miden al 100 % las franjas de números y letras, que quitan sitio en todas las páginas.
+    """
+    if not setup.shows_headings:
+        heads = (0, 0)
+    room = _room(setup)
+    scale = _scale(setup, areas, room, heads)
+    heads = scaled(heads[0], scale), scaled(heads[1], scale)
+    width, height = room[0] - heads[0], room[1] - heads[1]
     # Con un número fijo de páginas, los saltos puestos a mano en ese sentido no cuentan.
     across, down = setup.fit or (0, 0)
     pages: list[Page] = []
@@ -86,7 +99,7 @@ def lay_out(setup: PageSetup, areas: Sequence[tuple[Lines, Lines]]) -> Layout:
             pairs = [(row, column) for row in row_strips for column in column_strips]
         else:
             pairs = [(row, column) for column in column_strips for row in row_strips]
-        pages += [_page(setup, row, column) for row, column in pairs]
+        pages += [_page(setup, row, column, heads) for row, column in pairs]
     return Layout(tuple(pages), scale)
 
 
@@ -103,13 +116,19 @@ def _room(setup: PageSetup) -> tuple[int, int]:
     )
 
 
-def _scale(setup: PageSetup, areas: Sequence[tuple[Lines, Lines]], width: int, height: int) -> int:
+def _scale(
+    setup: PageSetup,
+    areas: Sequence[tuple[Lines, Lines]],
+    room: tuple[int, int],
+    heads: tuple[int, int],
+) -> int:
     """La escala de la hoja, o la mayor con que cabe en las páginas pedidas, sin agrandar."""
     if setup.fit is None:
         return setup.scale
     across, down = setup.fit
 
     def fits(scale: int) -> bool:
+        width, height = (side - scaled(head, scale) for side, head in zip(room, heads, strict=True))
         return all(
             (not down or len(_strips(rows, scale, height, uses_breaks=False)) <= down)
             and (not across or len(_strips(columns, scale, width, uses_breaks=False)) <= across)
@@ -163,16 +182,12 @@ def _strips(source: Lines, scale: int, room: int, *, uses_breaks: bool) -> list[
     return strips
 
 
-def _page(setup: PageSetup, rows: Strip, columns: Strip) -> Page:
+def _page(setup: PageSetup, rows: Strip, columns: Strip, heads: tuple[int, int]) -> Page:
     (width, height), margins = paper_dots(setup), setup.margins
-    return Page(
-        rows,
-        columns,
-        _start(
-            width, dots(margins.left), dots(margins.right), columns.length, setup.centers_across
-        ),
-        _start(height, dots(margins.top), dots(margins.bottom), rows.length, setup.centers_down),
-    )
+    across, down = columns.length + heads[0], rows.length + heads[1]
+    left = _start(width, dots(margins.left), dots(margins.right), across, setup.centers_across)
+    top = _start(height, dots(margins.top), dots(margins.bottom), down, setup.centers_down)
+    return Page(rows, columns, left + heads[0], top + heads[1], heads)
 
 
 def _start(paper: int, before: int, after: int, length: int, is_centered: bool) -> int:

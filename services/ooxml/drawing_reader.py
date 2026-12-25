@@ -53,7 +53,7 @@ class _DrawingReader:
 
     def anchored(self, anchor: Element) -> Drawing | None:
         start, end = anchor.find(f"{_XDR}from"), anchor.find(f"{_XDR}to")
-        size = anchor.find(f"{_XDR}ext")
+        size, data = anchor.find(f"{_XDR}ext"), anchor.find(f"{_XDR}clientData")
         if start is None or (end is None and size is None):
             # Los controles van en mc:AlternateContent; un ancla absoluta no tiene muestra.
             logger.info("Objeto de dibujo sin soporte: %s", anchor.tag.rpartition("}")[2])
@@ -66,6 +66,7 @@ class _DrawingReader:
             end=_corner(end) if end is not None else None,
             size=None if end is not None else (pixels(size.get("cx")), pixels(size.get("cy"))),
             shapes=tuple(shapes),
+            is_printed=data is None or is_true(data.get("fPrintsWithSheet"), default=True),
         )
 
     def _shapes(self, item: Element, frame: Frame) -> list[Shape]:

@@ -45,6 +45,7 @@ def read_page_setup(package: Package, sheet_part: str, index: int) -> PageSetup:
         if is_true(setup.get("useFirstPageNumber"))
         else None,
         is_black_and_white=is_true(setup.get("blackAndWhite")),
+        is_draft=is_true(setup.get("draft")),
         header_footer=_header_footer(_child(root, "headerFooter")),
         row_breaks=_breaks(root, "rowBreaks"),
         column_breaks=_breaks(root, "colBreaks"),
