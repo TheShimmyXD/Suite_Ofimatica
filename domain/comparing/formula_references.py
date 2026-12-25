@@ -142,6 +142,13 @@ def _reference(sheets: tuple[str, ...], text: str) -> Reference | None:
         return None
     return Reference(
         sheets,
-        Lines(min(rows), max(rows), len(rows) == 1, tuple(corner[2] for corner in corners)),
-        Lines(min(columns), max(columns), len(rows) == 1, tuple(corner[0] for corner in corners)),
+        _lines(rows, [corner[2] for corner in corners], MAX_ROW),
+        _lines(columns, [corner[0] for corner in corners], MAX_COLUMN),
     )
+
+
+def _lines(numbers: Sequence[int], fixed: Sequence[str], size: int) -> Lines:
+    if (min(numbers), max(numbers)) == (1, size):
+        # Al correr B1:B1048576, Excel la escribe como B:B.
+        return Lines(is_single=False, fixed=("", ""))
+    return Lines(min(numbers), max(numbers), len(numbers) == 1, tuple(fixed))

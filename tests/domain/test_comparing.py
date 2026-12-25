@@ -301,6 +301,13 @@ def test_formulas_of_other_sheets_move_with_the_line():
     assert changes_of(version(*old), version(*new), 1) == []
 
 
+def test_a_whole_column_written_in_two_ways_is_the_same():
+    old = {"A1": ("=SUM(B$1:B$1048576)", 0.0), "A2": ("=SUM($A3:$XFD3)", 0.0)}
+    new = {"A1": ("=SUM(B:B)", 0.0), "A2": ("=SUM(3:3)", 0.0)}
+    assert compared(old, new) == []
+    assert compared(old, {**new, "A1": ("=SUM(C:C)", 0.0)}) == ["formula A1>A1"]
+
+
 def test_a_reference_to_several_sheets_does_not_move():
     old = [sheet_of({**LEDGER, "G1": ("=SUM(Hoja1:Hoja2!C10)", 0.0)}), sheet_of({"A1": 1})]
     new = [sheet_of(shifted(LEDGER, Shift(5, 1)) | {"G1": old[0].rows[1][7]}), old[1]]

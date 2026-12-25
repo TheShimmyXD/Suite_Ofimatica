@@ -17,6 +17,7 @@ from app.desk import WorkbookDesk
 from app.file_desk import FileDesk
 from entrypoints.api.annotations import annotations_router
 from entrypoints.api.clipboard import clipboard_router
+from entrypoints.api.comparing import comparing_router
 from entrypoints.api.files import files_router
 from entrypoints.api.finding import finding_router
 from entrypoints.api.line_sizes import line_sizes_router
@@ -45,6 +46,7 @@ def create_api(
     api.include_router(workbook_router(desk))
     api.include_router(annotations_router(desk))
     api.include_router(clipboard_router(desk))
+    api.include_router(comparing_router(desk))
     api.include_router(line_sizes_router(desk))
     api.include_router(lists_router(desk))
     api.include_router(finding_router(desk))

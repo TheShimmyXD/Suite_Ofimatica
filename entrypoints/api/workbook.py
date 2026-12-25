@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from typing import Literal
 
 from fastapi import APIRouter, FastAPI, Request
@@ -14,8 +14,8 @@ from app.validation_desk import ValidationDesk
 from app.workbooks import EditError, WorkbookFileError
 from domain.sheets.formatting import BorderChange, Edge, FormatChange
 from domain.sheets.merging import Merge
-from domain.sheets.references import Area
 from domain.sheets.shifting import Shift
+from entrypoints.api.reading import add_reading_routes, read_area
 
 
 class CellRequest(BaseModel):
@@ -129,10 +129,6 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     def recalculate() -> dict:
         return {"sheets": desk.recalculate()}
 
-    @router.get("/api/workbook/styles")
-    def styles() -> dict:
-        return {"styles": [asdict(style) for style in desk.styles()]}
-
     @router.get("/api/workbook/format-choices")
     def format_choices() -> dict:
         return asdict(desk.format_choices())
@@ -141,28 +137,7 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
     def helps() -> dict:
         return asdict(desk.helps())
 
-    @router.get("/api/workbook/sheets/{index}")
-    def layout(index: int) -> dict:
-        return asdict(desk.layout(index))
-
-    @router.get("/api/workbook/images")
-    def image(part: str) -> Response:
-        data, kind = desk.image(part)
-        return Response(data, media_type=kind)
-
-    @router.get("/api/workbook/sheets/{index}/cells")
-    def cells(index: int, area: str) -> dict:
-        """look es el sitio de su estilo en looks: así no viaja repetido en cada celda."""
-        cells, places = desk.cells(index, read_area(area)), {}
-        for cell in cells:
-            if cell.look is not None:
-                places.setdefault(cell.look, len(places))
-        return {
-            "cells": [
-                asdict(replace(cell, look=None)) | {"look": places.get(cell.look)} for cell in cells
-            ],
-            "looks": [asdict(look) for look in places],
-        }
+    add_reading_routes(router, "/api/workbook", lambda: desk)
 
     @router.get("/api/workbook/sheets/{index}/entry")
     def entry(index: int, cell: str) -> dict:
@@ -264,13 +239,6 @@ def workbook_router(desk: WorkbookDesk) -> APIRouter:
         return asdict(desk.save())
 
     return router
-
-
-def read_area(text: str) -> Area:
-    try:
-        return Area.parse(text)
-    except ValueError as exc:
-        raise DeskError("El rango pedido no es válido.") from exc
 
 
 def add_error_answers(api: FastAPI) -> None:
