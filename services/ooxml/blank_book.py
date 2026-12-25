@@ -68,14 +68,14 @@ _STYLES = (
 )
 
 
-def blank_book(now: datetime) -> Package:
+def blank_book(now: datetime, sheet_name: str = FIRST_SHEET) -> Package:
     """Un libro de una hoja, sin nada escrito. Sin zona, now es la hora de aquí."""
     texts = {
         CONTENT_TYPES: _content_types(),
         "_rels/.rels": _relations(
             (f"{_OFFICE}/officeDocument", "xl/workbook.xml"), (_CORE_KIND, "docProps/core.xml")
         ),
-        "xl/workbook.xml": _workbook(),
+        "xl/workbook.xml": _workbook(sheet_name),
         "xl/_rels/workbook.xml.rels": _relations(
             (f"{_OFFICE}/worksheet", "worksheets/sheet1.xml"),
             (f"{_OFFICE}/theme", "theme/theme1.xml"),
@@ -121,11 +121,11 @@ def _relations(*targets: tuple[str, str]) -> str:
     return f'<Relationships xmlns="{_RELATIONS}">{items}</Relationships>'
 
 
-def _workbook() -> str:
+def _workbook(sheet_name: str) -> str:
     return (
         f'<workbook xmlns="{_MAIN}" xmlns:r="{_OFFICE}"><workbookPr/>'
         '<bookViews><workbookView windowWidth="29040" windowHeight="15720"/></bookViews>'
-        f'<sheets><sheet name="{FIRST_SHEET}" sheetId="1" r:id="rId1"/></sheets>'
+        f'<sheets><sheet name={quoteattr(sheet_name)} sheetId="1" r:id="rId1"/></sheets>'
         '<calcPr calcId="191029"/></workbook>'
     )
 

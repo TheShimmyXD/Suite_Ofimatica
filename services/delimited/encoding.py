@@ -54,6 +54,9 @@ def _guess(raw: bytes) -> Encoding:
         return Encoding.UTF8_MARKED
     if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
         return Encoding.UTF16
+    if raw.isascii():
+        # Sirve cualquiera: con la de Excel, una tilde que se escriba después se ve bien en él.
+        return Encoding.WINDOWS
     try:
         raw.decode("utf-8")
     except UnicodeDecodeError:

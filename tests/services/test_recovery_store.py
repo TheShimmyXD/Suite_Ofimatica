@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 
 from paths import FIXTURES_DIR
+from services.delimited.encoding import Encoding
+from services.delimited.text_files import TextFormat
 from services.files.recent_files import MAX_RECENT, RecentFiles
 from services.files.recovery_store import CopyDetails, RecoveryStore
 from services.files.workbook_files import WorkbookFileError
@@ -108,3 +110,11 @@ def test_a_damaged_recent_list_is_empty_and_usable(tmp_path, text):
     assert recent.read() == []
     recent.add(Path("/a.xlsx"), datetime(2026, 1, 1))
     assert len(recent.read()) == 1
+
+
+def test_a_copy_remembers_how_its_csv_is_written() -> None:
+    text = TextFormat("\t", ".", Encoding.UTF16)
+    details = CopyDetails("/datos/a.csv", "huella", text)
+    assert CopyDetails.from_json(details.to_json()) == details
+    # Las copias de antes no lo decían.
+    assert CopyDetails.from_json('{"path": "a", "disk": "b"}') == CopyDetails("a", "b")

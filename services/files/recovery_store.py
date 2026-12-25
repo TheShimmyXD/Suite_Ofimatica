@@ -14,10 +14,12 @@ import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 
+from services.delimited.encoding import Encoding
+from services.delimited.text_files import TextFormat
 from services.files.folder_lock import FolderLock
 from services.files.safe_write import replace_file
 from services.files.workbook_files import WorkbookFileError, read_workbook
@@ -37,11 +39,26 @@ _GONE = "Esa copia de recuperación ya no está."
 class CopyDetails:
     """
     De qué libro es la copia: una ruta absoluta, o solo el nombre si aún no tenía archivo. disk
-    es la huella del archivo sobre el que se editaba.
+    es la huella del archivo sobre el que se editaba, y text, con qué está escrito si es un CSV.
     """
 
     path: str
     disk: str
+    text: TextFormat | None = None
+
+    def to_json(self) -> str:
+        text = self.text and {**asdict(self.text), "encoding": self.text.encoding.value}
+        return json.dumps({"path": self.path, "disk": self.disk, "text": text}, ensure_ascii=False)
+
+    @classmethod
+    def from_json(cls, raw: str) -> CopyDetails:
+        """ValueError, TypeError o KeyError si no lo escribió la suite."""
+        data = json.loads(raw)
+        text = data.get("text")
+        if text is not None:
+            encoding = Encoding(text["encoding"])
+            text = TextFormat(str(text["delimiter"]), str(text["decimal"]), encoding)
+        return cls(str(data["path"]), str(data["disk"]), text)
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,9 +79,8 @@ class RecoveryStore:
     def write(self, raw: bytes, details: CopyDetails) -> None:
         """Reemplaza la copia de este proceso. OSError si el disco no deja."""
         folder = self._own_folder()
-        text = json.dumps({"path": details.path, "disk": details.disk}, ensure_ascii=False)
         # Los datos van antes: una copia sin ellos no se podría ofrecer.
-        replace_file(folder / _DETAILS_NAME, text.encode(), lambda _written: None)
+        replace_file(folder / _DETAILS_NAME, details.to_json().encode(), lambda _written: None)
         replace_file(folder / _COPY_NAME, raw, lambda _written: None)
 
     def clear(self) -> None:
@@ -165,8 +181,7 @@ def _read_copy(folder: Path) -> LostCopy | None:
     copy = folder / _COPY_NAME
     try:
         saved_at = datetime.fromtimestamp(copy.stat().st_mtime)
-        data = json.loads((folder / _DETAILS_NAME).read_text(encoding="utf-8"))
-        details = CopyDetails(str(data["path"]), str(data["disk"]))
+        details = CopyDetails.from_json((folder / _DETAILS_NAME).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
     except (OSError, ValueError, TypeError, KeyError) as exc:

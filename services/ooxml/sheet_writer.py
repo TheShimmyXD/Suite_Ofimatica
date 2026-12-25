@@ -390,16 +390,17 @@ class _Patcher:
             self._splices.append(Splice(index, index, self._new_rows(rows)))
 
     def _new_rows(self, rows: list[int]) -> bytes:
-        xml = b""
+        # En una lista: sumar a un texto que crece tarda el cuadrado de las filas.
+        pieces: list[bytes] = []
+        end = f"</{self._prefix}row>".encode()
         for row in rows:
             cells = self._pending.pop(row)
             inside = b"".join(self._new_cell(row, column, cell) for column, cell in cells.items())
             tag = f'<{self._prefix}row r="{row}">'.encode()
             tag = _with_height(tag, self._heights[row]) if row in self._heights else tag
             tag = with_row_format(tag, self._rows[row]) if row in self._rows else tag
-            xml += tag + inside
-            xml += f"</{self._prefix}row>".encode()
-        return xml
+            pieces += (tag, inside, end)
+        return b"".join(pieces)
 
     def _end_data(self, index: int) -> None:
         tag = tag_at(self._data, self._data_start)

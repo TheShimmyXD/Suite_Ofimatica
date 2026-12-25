@@ -37,6 +37,7 @@ from app.pasting import (
 )
 from app.sheet_layout import FilterView
 from app.sorting import SortOrder, sort_by_cell, sort_rows
+from app.text_books import read_book, save_elsewhere, save_over, text_of, text_path
 from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
@@ -49,8 +50,10 @@ from domain.sheets.history import Cells, Change, Snapshot
 from domain.sheets.merging import Merge
 from domain.sheets.references import Area
 from domain.sheets.workbook import WorkbookInfo
+from services.delimited.text_files import TextFile, TextFormat, has_text_name
 from services.files.workbook_files import (
     WorkbookFileError,
+    backup_path,
     named_for,
     overwrite_workbook,
     read_workbook,
@@ -69,17 +72,34 @@ from services.ooxml.sheet_writer import patch_sheet
 from services.ooxml.styles_writer import add_cell_formats
 from services.ooxml.workbook_reader import read_defined_names, styles_part
 
-__all__ = ["EditError", "OpenWorkbook", "WorkbookFileError", "copy_workbook", "open_workbook"]
+__all__ = [
+    "EditError",
+    "OpenWorkbook",
+    "TextFormat",
+    "WorkbookFileError",
+    "copy_workbook",
+    "open_workbook",
+]
 
 
 class OpenWorkbook:
     """Un libro abierto: su contenido, el motor que lo calcula y el archivo donde se guarda."""
 
-    def __init__(self, package: Package, path: Path, on_disk: Package | None = None) -> None:
-        """on_disk es lo que hay en path, si package no salió de ahí sino de una copia."""
+    def __init__(
+        self,
+        package: Package,
+        path: Path,
+        on_disk: Package | None = None,
+        text: TextFile | None = None,
+    ) -> None:
+        """
+        on_disk es lo que hay en path, si package no salió de ahí sino de una copia. text es su
+        archivo si es un CSV: en él solo cabe una hoja.
+        """
         self._content = BookContent(package)
         self.annotations = Annotations(self._content)
         self.path = path
+        self.text = text
         # El libro que hay en el disco. Al insertar o borrar, el abierto pasa a ser otro.
         self._on_disk = on_disk or package
         # El respaldo guarda el libro como estaba al abrirlo, no como quedó en cada guardado.
@@ -330,9 +350,9 @@ class OpenWorkbook:
         )
 
     @property
-    def on_disk(self) -> Package:
-        """El libro como quedó en su archivo la última vez que se abrió o se guardó."""
-        return self._on_disk
+    def on_disk(self) -> Package | TextFile:
+        """El archivo como quedó la última vez que se abrió o se guardó."""
+        return self.text or self._on_disk
 
     @property
     def has_changes(self) -> bool:
@@ -351,7 +371,7 @@ class OpenWorkbook:
         Este no cambia: si algo falla, sigue sirviendo.
         """
         try:
-            book = OpenWorkbook(package, self.path)
+            book = OpenWorkbook(package, self.path, text=self.text)
         except PackageError as exc:
             raise WorkbookFileError(f"No se pudo leer {self.path.name}: {exc}.") from exc
         book._on_disk, book._backed_up = self._on_disk, self._backed_up
@@ -359,24 +379,49 @@ class OpenWorkbook:
         book.recalculate()
         return book
 
-    def save(self) -> None:
-        """Guarda sobre el mismo archivo, con respaldo. Sin ediciones no toca el disco."""
+    def save(self, index: int = 0) -> None:
+        """
+        Guarda sobre el mismo archivo, con respaldo. Sin ediciones no toca el disco. index es la
+        hoja a la vista, la única que va a un CSV.
+        """
         if not self.has_changes:
             return
-        package = self._patched(self.path)
-        replace_workbook(self.path, self._on_disk, package, backup=not self._backed_up)
+        package, backup = self._patched(self.path), not self._backed_up
+        if self.text is None:
+            replace_workbook(self.path, self._on_disk, package, backup=backup)
+        else:
+            text = text_of(self._content, index, self.text, self.text.format, self.path)
+            save_over(self.path, self.text, text, backup=backup)
+            self.text = text
         self._backed_up = True
         self._mark_saved(package)
+
+    def read_backup(self) -> Package:
+        """El libro que hay en su respaldo. WorkbookFileError si no se puede leer."""
+        return read_book(backup_path(self.path.resolve()), self.text and self.text.format)[0]
 
     def renew_backup(self) -> None:
         """El próximo guardado vuelve a respaldar lo que haya en el disco."""
         self._backed_up = False
 
-    def save_as(self, target: Path, *, overwrite: bool = False) -> None:
+    def save_as(
+        self,
+        target: Path,
+        *,
+        overwrite: bool = False,
+        index: int = 0,
+        wanted: TextFormat | None = None,
+    ) -> None:
         """
         Guarda en otro archivo, y el libro abierto pasa a ser ese. Con overwrite puede ser uno
         que ya existe; si a target le falta la extensión, no: nadie aceptó pisar ese otro.
+
+        Con wanted o con nombre de CSV guarda solo la hoja index. Sin wanted queda escrito como el
+        CSV que estaba abierto o, si no lo era, como lo escribe Excel.
         """
+        if wanted or has_text_name(target):
+            self._save_as_text(target, index, wanted, overwrite=overwrite)
+            return
         named = named_for(self._content.package, target)
         if overwrite and named == target and target.exists():
             if self.path.exists() and target.samefile(self.path):
@@ -388,8 +433,24 @@ class OpenWorkbook:
             target = named
             package = self._patched(target)
             write_new_workbook(package, target)
-        self.path = target
+        self.path, self.text = target, None
         self._backed_up = False
+        self._mark_saved(package)
+
+    def _save_as_text(
+        self, target: Path, index: int, wanted: TextFormat | None, *, overwrite: bool
+    ) -> None:
+        named = text_path(target)
+        wanted = wanted or (self.text.format if self.text else TextFormat())
+        package = self._patched(named)
+        text = text_of(self._content, index, self.text, wanted, named)
+        is_same = named.exists() and self.path.exists() and named.samefile(self.path)
+        if self.text is not None and overwrite and is_same:
+            save_over(self.path, self.text, text, backup=not self._backed_up)
+        else:
+            save_elsewhere(named, text, overwrite=overwrite and named == target)
+        self._backed_up = is_same
+        self.path, self.text = named, text
         self._mark_saved(package)
 
     def _mark_saved(self, package: Package) -> None:
@@ -478,10 +539,11 @@ def _has_formula(cell: Cell | None) -> bool:
     return cell is not None and cell.formula is not None
 
 
-def open_workbook(path: Path) -> OpenWorkbook:
-    package = read_workbook(path)
+def open_workbook(path: Path, wanted: TextFormat | None = None) -> OpenWorkbook:
+    """wanted es con qué está escrito, si es un CSV; sin él se busca."""
+    package, text = read_book(path, wanted)
     try:
-        return OpenWorkbook(package, path)
+        return OpenWorkbook(package, path, text=text)
     except PackageError as exc:
         raise WorkbookFileError(f"No se pudo abrir {path.name}: {exc}.") from exc
 

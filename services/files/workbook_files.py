@@ -29,12 +29,7 @@ class WorkbookFileError(Exception):
 
 def read_workbook(path: Path) -> Package:
     """Lee el libro entero en memoria; el archivo queda libre al terminar."""
-    try:
-        raw = path.read_bytes()
-    except FileNotFoundError as exc:
-        raise WorkbookFileError(f"No existe el archivo {path.name}.") from exc
-    except OSError as exc:
-        raise WorkbookFileError(f"No se pudo leer {path.name}: {exc.strerror}.") from exc
+    raw = read_file(path)
     reason = _why_not_zip(raw)
     if reason:
         raise WorkbookFileError(f"{path.name} {reason}")
@@ -49,9 +44,23 @@ def read_workbook(path: Path) -> Package:
     return package
 
 
+def read_file(path: Path) -> bytes:
+    """El archivo entero, sea lo que sea. WorkbookFileError si no se puede."""
+    try:
+        return path.read_bytes()
+    except FileNotFoundError as exc:
+        raise WorkbookFileError(f"No existe el archivo {path.name}.") from exc
+    except OSError as exc:
+        raise WorkbookFileError(f"No se pudo leer {path.name}: {exc.strerror}.") from exc
+
+
 def write_new_workbook(package: Package, path: Path) -> None:
     """Escribe el libro en un archivo nuevo. Nunca pisa uno que ya existe."""
-    raw = package.to_bytes()
+    write_new_file(package.to_bytes(), path)
+
+
+def write_new_file(raw: bytes, path: Path) -> None:
+    """Lo mismo, con los bytes que sean."""
     try:
         with path.open("xb") as target:
             try:
@@ -66,7 +75,7 @@ def write_new_workbook(package: Package, path: Path) -> None:
         raise WorkbookFileError(f"Ya existe {path.name}; elige otro nombre.") from exc
     except OSError as exc:
         raise WorkbookFileError(f"No se pudo guardar {path.name}: {exc.strerror}.") from exc
-    logger.info("Libro guardado: %d partes, %d bytes", len(package.parts), len(raw))
+    logger.info("Libro guardado: %d bytes", len(raw))
 
 
 def named_for(package: Package, path: Path) -> Path:
@@ -86,8 +95,12 @@ def named_for(package: Package, path: Path) -> Path:
 
 def overwrite_workbook(package: Package, path: Path) -> None:
     """Escribe el libro sobre otro que ya existe, del que deja un respaldo."""
+    overwrite_file(package.to_bytes(), path)
+
+
+def overwrite_file(raw: bytes, path: Path) -> None:
+    """Lo mismo, con los bytes que sean."""
     path = path.resolve()
-    raw = package.to_bytes()
     try:
         if not os.access(path, os.W_OK):
             raise WorkbookFileError(f"{path.name} es de solo lectura. Elige otro nombre.")
@@ -98,7 +111,7 @@ def overwrite_workbook(package: Package, path: Path) -> None:
         raise WorkbookFileError(f"No se pudo guardar {path.name}: {exc}.") from exc
     except OSError as exc:
         raise WorkbookFileError(f"No se pudo guardar {path.name}: {exc.strerror}.") from exc
-    logger.info("Libro escrito sobre otro: %d partes, %d bytes", len(package.parts), len(raw))
+    logger.info("Libro escrito sobre otro: %d bytes", len(raw))
 
 
 def _must_be(expected: bytes) -> Callable[[bytes], None]:
@@ -121,24 +134,41 @@ def replace_workbook(path: Path, before: Package, after: Package, *, backup: boo
     Con backup deja antes una copia exacta del archivo que va a reemplazar. Ante cualquier
     fallo el libro del disco queda como estaba.
     """
-    # Con un enlace se reemplaza el libro al que apunta, no el enlace.
-    path = path.resolve()
-    raw = after.to_bytes()
 
-    def check_draft(written: bytes) -> None:
+    def is_before(current: bytes) -> bool:
+        try:
+            return read_package(current) == before
+        except PackageError:
+            return False
+
+    def check(written: bytes) -> None:
         if read_package(written) != after:
             raise PackageError("lo escrito en el disco no coincide con el libro")
 
-    def check_backup(written: bytes) -> None:
-        if written != current:
-            raise PackageError("el respaldo no coincide con el libro")
+    _replace(path, after.to_bytes(), is_before, check, backup=backup)
 
+
+def replace_known_file(path: Path, before: bytes | None, raw: bytes, *, backup: bool) -> None:
+    """Igual, con un archivo que no es un libro: before son sus bytes, o None si cambió."""
+    _replace(path, raw, lambda current: current == before, _must_be(raw), backup=backup)
+
+
+def _replace(
+    path: Path,
+    raw: bytes,
+    is_before: Callable[[bytes], bool],
+    check: Callable[[bytes], None],
+    *,
+    backup: bool,
+) -> None:
+    # Con un enlace se reemplaza el libro al que apunta, no el enlace.
+    path = path.resolve()
     try:
         current = path.read_bytes()
-        _check_replaceable(path, current, before)
+        _check_replaceable(path, is_same=is_before(current))
         if backup:
-            replace_file(backup_path(path), current, check_backup)
-        replace_file(path, raw, check_draft)
+            replace_file(backup_path(path), current, _must_be(current))
+        replace_file(path, raw, check)
     except FileNotFoundError as exc:
         raise WorkbookFileError(
             f"{path.name} ya no está en su carpeta. Guárdalo con otro nombre."
@@ -152,18 +182,14 @@ def replace_workbook(path: Path, before: Package, after: Package, *, backup: boo
         raise WorkbookFileError(f"No se pudo guardar {path.name}: {exc.strerror}.") from exc
     except PackageError as exc:
         raise WorkbookFileError(f"No se pudo guardar {path.name}: {exc}.") from exc
-    logger.info("Libro reemplazado: %d partes, %d bytes", len(after.parts), len(raw))
+    logger.info("Libro reemplazado: %d bytes", len(raw))
 
 
-def _check_replaceable(path: Path, current: bytes, before: Package) -> None:
+def _check_replaceable(path: Path, *, is_same: bool) -> None:
     """Reemplazar no respeta el permiso de solo lectura del archivo; por eso se mira aquí."""
     if not os.access(path, os.W_OK):
         raise WorkbookFileError(f"{path.name} es de solo lectura. Guárdalo con otro nombre.")
-    try:
-        same = read_package(current) == before
-    except PackageError:
-        same = False
-    if not same:
+    if not is_same:
         raise WorkbookFileError(
             f"{path.name} cambió en el disco desde que lo abriste. "
             "Guárdalo con otro nombre para no perder ninguna de las dos versiones."

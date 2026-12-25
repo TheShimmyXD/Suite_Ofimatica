@@ -47,6 +47,10 @@ def test_finds_the_encoding(raw: bytes, encoding: Encoding) -> None:
     assert (found.encoding, found.records[0].fields) == (encoding, ("año",))
 
 
+def test_without_accents_it_is_the_one_of_excel() -> None:
+    assert read_delimited(b"a;b\r\n").encoding is Encoding.WINDOWS
+
+
 def test_what_is_asked_wins() -> None:
     found = read_delimited("ab,b;c".encode("utf-16-le"), Encoding.UTF16, ";")
     assert found.records[0].fields == ("ab,b", "c")

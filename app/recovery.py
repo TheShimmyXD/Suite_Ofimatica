@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.workbooks import WorkbookFileError
+from services.delimited.text_files import TextFile
 from services.files.recovery_store import CopyDetails, RecoveryStore
 from services.ooxml.package import Package
 
@@ -32,7 +33,7 @@ class Draft:
 
     package: Package
     path: Path
-    on_disk: Package
+    on_disk: Package | TextFile
 
 
 class RecoveryKeeper:
@@ -54,7 +55,7 @@ class RecoveryKeeper:
         # Sube cada vez que lo copiado deja de servir: una copia a medio hacer no se escribe.
         self._generation = 0
         self._pause = MIN_PAUSE
-        self._known: tuple[Package, str] | None = None
+        self._known: tuple[Package | TextFile, str] | None = None
 
     def touch(self) -> None:
         now = time.monotonic()
@@ -98,7 +99,8 @@ class RecoveryKeeper:
         if draft is None:
             return
         raw = draft.package.to_bytes()
-        details = CopyDetails(str(draft.path), self._digest(draft.on_disk))
+        text = draft.on_disk.format if isinstance(draft.on_disk, TextFile) else None
+        details = CopyDetails(str(draft.path), self._digest(draft.on_disk), text)
         with self._disk:
             if generation == self._generation:
                 self._store.write(raw, details)
@@ -133,8 +135,8 @@ class RecoveryKeeper:
                 self._changed.wait(left)
             return False
 
-    def _digest(self, package: Package) -> str:
+    def _digest(self, on_disk: Package | TextFile) -> str:
         """La huella del archivo, que solo cambia al guardar o al abrir otro."""
-        if self._known is None or self._known[0] is not package:
-            self._known = package, package.digest()
+        if self._known is None or self._known[0] is not on_disk:
+            self._known = on_disk, on_disk.digest()
         return self._known[1]
