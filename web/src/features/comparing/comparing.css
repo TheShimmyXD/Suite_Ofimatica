@@ -1,0 +1,194 @@
+/* La comparación ocupa el lugar de la hoja: dos versiones lado a lado y la lista debajo. */
+.comparison {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.side-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.side-names span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-names b {
+  margin-right: 6px;
+  color: var(--color-accent);
+}
+
+.side-pair {
+  display: grid;
+  flex: 3;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  min-height: 0;
+  background: var(--color-border);
+}
+
+.side-pair .sheet {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.compared-sheets {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  border-block: 1px solid var(--color-border);
+  scrollbar-width: none;
+}
+
+.compared-sheets button {
+  flex: none;
+  padding: 5px 14px;
+  border-right: 1px solid var(--color-border);
+}
+
+.compared-sheets button:hover {
+  background: var(--color-hover);
+}
+
+.compared-sheets button[aria-selected="true"] {
+  background: var(--color-surface);
+  box-shadow: inset 0 -2px var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.compared-sheets small,
+.kind small {
+  margin-left: 6px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.found {
+  display: flex;
+  flex: 2;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-surface);
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.kinds strong {
+  margin-right: 8px;
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.kind:hover {
+  background: var(--color-hover);
+}
+
+.kind[aria-pressed="false"] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.not-compared {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.notice {
+  margin: 0;
+  padding: 0 8px 6px;
+}
+
+.sheet-changes {
+  flex: none;
+  max-height: 84px;
+  margin: 0;
+  padding: 0 8px 6px 26px;
+  overflow-y: auto;
+}
+
+.change-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.change-box {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.change-box > div {
+  box-sizing: border-box;
+}
+
+.change-row {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(130px, 1.3fr) minmax(130px, 1.5fr) 3fr 3fr;
+  align-items: center;
+  height: 26px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.change-row span {
+  overflow: hidden;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.change-row small {
+  color: var(--color-text-muted);
+}
+
+.change-head {
+  flex: none;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.change-row[role="option"]:hover {
+  background: var(--color-hover);
+}
+
+.change-row[aria-selected="true"],
+.change-row[aria-selected="true"]:hover {
+  background: var(--color-accent-soft);
+}

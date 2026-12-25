@@ -112,30 +112,41 @@ interface Source {
 
 type SentCell = Omit<CellView, "look"> & { look: number | null };
 
-export const workbookApi = {
-  current: (session: ApiSession) => request<CurrentBook>(session, ""),
-  open: (session: ApiSession, path: string) => request<BookView>(session, "/open", { path }),
-  /** Pone al día las fórmulas; devuelve en qué hojas cambió algo. */
-  recalculate: async (session: ApiSession) =>
-    (await request<{ sheets: number[] }>(session, "/recalculate", {})).sheets,
+/** Lo que hace falta para pintar un libro. base es la parte de la API que lo tiene. */
+export const readerOf = (base: string) => ({
   styles: async (session: ApiSession) =>
-    (await request<{ styles: StyleView[] }>(session, "/styles")).styles,
-  formatChoices: (session: ApiSession) => request<FormatChoices>(session, "/format-choices"),
-  layout: (session: ApiSession, sheet: number) => request<SheetLayout>(session, `/sheets/${sheet}`),
+    (await request<{ styles: StyleView[] }>(session, "/styles", undefined, base)).styles,
+  layout: (session: ApiSession, sheet: number) =>
+    request<SheetLayout>(session, `/sheets/${sheet}`, undefined, base),
   image: async (session: ApiSession, part: string) =>
-    (await send(session, `/images?part=${encodeURIComponent(part)}`)).blob(),
+    (await send(session, `/images?part=${encodeURIComponent(part)}`, undefined, base)).blob(),
   cells: async (session: ApiSession, sheet: number, area: Area) => {
     const path = `/sheets/${sheet}/cells?area=${rangeName(area)}`;
     // Cada aspecto viaja una vez y las celdas dicen cuál es el suyo.
     const { cells, looks } = await request<{ cells: SentCell[]; looks: StyleView[] }>(
       session,
       path,
+      undefined,
+      base,
     );
     return cells.map((cell): CellView => ({
       ...cell,
       look: cell.look === null ? null : looks[cell.look],
     }));
   },
+});
+
+export type BookReader = ReturnType<typeof readerOf>;
+
+export const workbookApi = {
+  ...readerOf("/workbook"),
+  current: (session: ApiSession) => request<CurrentBook>(session, ""),
+  open: (session: ApiSession, path: string) => request<BookView>(session, "/open", { path }),
+  /** Pone al día las fórmulas; devuelve en qué hojas cambió algo. */
+  recalculate: async (session: ApiSession) =>
+    (await request<{ sheets: number[] }>(session, "/recalculate", {})).sheets,
+  formatChoices: (session: ApiSession) => request<FormatChoices>(session, "/format-choices"),
+
   /** Lo que muestra la barra de una celda, listo para editarlo. */
   entry: (session: ApiSession, sheet: number, row: number, column: number) =>
     request<CellEntry>(session, `/sheets/${sheet}/entry?cell=${cellName(row, column)}`),
