@@ -60,6 +60,9 @@ export function useStructure(workbook: Workbook, editing: CellEditing) {
   };
   const run = (order: (api: ApiSession) => Promise<Edited | null>) =>
     alone(() => editing.restructure(order));
+  /** Como run, pero lo elegido no cambia: ancho, alto, ordenar y filtrar, como en Excel. */
+  const keep = (order: (api: ApiSession) => Promise<Edited | null>) =>
+    alone(async () => (await editing.finish()) && (await workbook.change(order)) !== null);
 
   const unlock = async (sheet: number, password: string) => {
     let why = "Termina antes lo que estás escribiendo en la hoja.";
@@ -89,17 +92,14 @@ export function useStructure(workbook: Workbook, editing: CellEditing) {
     isBusy,
     /** Una orden que puede tardar, con las teclas frenadas mientras tanto. */
     run,
+    keep,
     orders,
     /** Inserta antes de esas filas o columnas tantas como son, o las borra. */
     changeLines: (lines: Lines, deletes: boolean) =>
       void run((api) => workbookApi.changeLines(api, index, lines, deletes)),
-    /** Ancho, alto, autoajuste, ocultar o mostrar. Como en Excel, lo elegido no cambia. */
+    /** Ancho, alto, autoajuste, ocultar o mostrar. */
     resizeLines: (change: LineResize) =>
-      void alone(
-        async () =>
-          (await editing.finish()) &&
-          (await workbook.change((api) => workbookApi.resizeLines(api, index, change))) !== null,
-      ),
+      void keep((api) => workbookApi.resizeLines(api, index, change)),
     /** El ancho en caracteres o el alto en puntos; null si no se pudo leer. */
     readLineSize: (line: number, of_rows: boolean) =>
       workbook.command((api) => workbookApi.lineSize(api, index, line, of_rows)),

@@ -101,7 +101,7 @@ export async function request<T>(
   return (await (await send(session, path, body, base)).json()) as T;
 }
 
-const rangeName = (area: Area) =>
+export const rangeName = (area: Area) =>
   `${cellName(area.top, area.left)}:${cellName(area.bottom, area.right)}`;
 
 /** De dónde sale lo que se pega. */

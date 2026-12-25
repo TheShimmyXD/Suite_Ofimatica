@@ -1,4 +1,5 @@
 // Lo que devuelve la API. Las claves van igual que en Python (app/desk.py).
+import type { FilterView } from "./lists";
 import type { SheetProtection } from "./protection";
 import type { CellRule } from "./validation";
 
@@ -172,6 +173,8 @@ export interface SheetLayout {
   rules_note: string | null;
   /** null si no está protegida. */
   protection?: SheetProtection | null;
+  /** El filtro de la hoja y los de sus tablas. */
+  filters?: FilterView[];
 }
 
 /** Un punto de la hoja: su celda y cuánto se aleja de su esquina, en píxeles. */
