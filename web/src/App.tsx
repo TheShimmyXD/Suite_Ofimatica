@@ -8,6 +8,7 @@ import { useFiles } from "./features/files/useFiles";
 import { useSaving } from "./features/files/useSaving";
 import { useAnnotations } from "./features/annotations/useAnnotations";
 import { useClipboard } from "./features/clipboard/useClipboard";
+import { SortQuestions } from "./features/lists/SortDialogs";
 import { useLists } from "./features/lists/useLists";
 import { AlertDialog } from "./features/validation/AlertDialog";
 import { useAlert } from "./features/validation/useAlert";
@@ -130,7 +131,7 @@ export default function App() {
         onRedo={() => void editing.redo()}
         onToggleTheme={toggleTheme}
       />
-      {sheet && <FormatRibbon formatting={formatting} clipboard={clipboard} />}
+      {sheet && <FormatRibbon formatting={formatting} clipboard={clipboard} lists={lists} />}
       {sheet && <FormulaBar editing={editing} />}
       <RecoveryNotice
         lost={files.lost}
@@ -184,6 +185,7 @@ export default function App() {
         rulesNote={sheet?.layout.rules_note ?? null}
         onLeave={editing.focusSheet}
       />
+      <SortQuestions lists={lists} />
       {alerts.asked && <AlertDialog alert={alerts.asked.alert} onAnswer={alerts.asked.answer} />}
       {structure.isBusy && <div className="veil" role="status" aria-label="Cambiando el libro…" />}
     </div>

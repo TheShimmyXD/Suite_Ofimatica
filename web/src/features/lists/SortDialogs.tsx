@@ -11,6 +11,16 @@ import {
   withoutLevel,
   type Level,
 } from "./sortLevels";
+import type { Lists } from "./useLists";
+
+/** Lo que se pregunta para ordenar, si hay algo que preguntar. */
+export function SortQuestions({ lists }: { lists: Lists }) {
+  const { doubt, sorting, answer, sort, close } = lists;
+  if (doubt !== null) {
+    return <SortDoubt onAnswer={(widens) => answer(doubt, widens)} onClose={close} />;
+  }
+  return sorting && <SortDialog list={sorting} onSort={sort} onClose={close} />;
+}
 
 interface DoubtProps {
   onAnswer: (widens: boolean) => void;
