@@ -360,8 +360,12 @@ class BookContent:
             now = independent(sheet, row, column)
             olds.setdefault((row, column), sheet.cell(row, column))
             if has_same_content(now, cell):
-                # Solo cambió el formato: la fórmula sigue en su grupo y con su resultado de hoy.
-                cell = cell and replace(sheet.cell(row, column) or cell, style=cell.style)
+                # Solo cambió el formato: la fórmula sigue en su grupo y con su resultado de hoy,
+                # si lo tiene. No lo tiene si se acaba de escribir y no se alcanzó a calcular.
+                today = sheet.cell(row, column) or cell
+                if cell is not None:
+                    value = cell.value if today.value is None else today.value
+                    cell = replace(today, style=cell.style, value=value)
             else:
                 self.unsent.add((index, row, column))
                 # Las que tomaban de ella su fórmula la perderían, y Excel no abriría el libro.

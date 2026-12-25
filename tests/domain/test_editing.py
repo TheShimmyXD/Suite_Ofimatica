@@ -73,3 +73,14 @@ def test_allowed_cells_next_to_forbidden_ones(guarded, spot):
 def test_bad_content(content):
     with pytest.raises(EditError):
         set_cell(Sheet(), 1, 1, content)
+
+
+@pytest.mark.parametrize(("area", "fits"), [("B2", True), ("B3", False), ("B2:B3", False)])
+def test_only_an_array_of_its_own_cell_is_written(area, fits):
+    sheet, formula = Sheet(), Formula("SUM(A1:A2)", FormulaKind.ARRAY, Area.parse(area))
+    if fits:
+        assert set_cell(sheet, 2, 2, formula) == {(2, 2)}
+        assert sheet.cell(2, 2).formula == formula
+        return
+    with pytest.raises(EditError):
+        set_cell(sheet, 2, 2, formula)

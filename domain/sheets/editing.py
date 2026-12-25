@@ -35,13 +35,14 @@ def set_cell(
     guardaba la fórmula de un grupo compartido.
     """
     _check_position(sheet, row, column, blocks_of(sheet) if blocks is None else blocks)
-    _check_content(content)
+    _check_content(content, Area(row, column, row, column))
     old = sheet.cell(row, column)
     if old is None and content is None:
         return set()
     changed = {(row, column)}
     formula = old.formula if old is not None else None
-    if isinstance(content, Formula) and formula is not None and formula.kind is FormulaKind.ARRAY:
+    is_plain = isinstance(content, Formula) and content.kind is FormulaKind.NORMAL
+    if is_plain and formula is not None and formula.kind is FormulaKind.ARRAY:
         # Guardada como una corriente, Excel le daría otro resultado.
         raise EditError("Todavía no se puede cambiar una fórmula matricial; sí borrarla.")
     # Solo la primera celda del grupo trae el texto: sin ella, las demás lo perderían.
@@ -175,9 +176,11 @@ def blocks_of(sheet: Sheet) -> list[Area]:
     ]
 
 
-def _check_content(content: Value | Formula) -> None:
+def _check_content(content: Value | Formula, spot: Area) -> None:
     if isinstance(content, Formula):
-        if content.kind is not FormulaKind.NORMAL or not content.text.strip():
+        # Una matriz que cabe en su celda está completa: se mueve al ordenar.
+        is_whole = content.kind is FormulaKind.ARRAY and content.area == spot
+        if not (is_whole or content.kind is FormulaKind.NORMAL) or not content.text.strip():
             raise EditError("La fórmula está vacía o es de un tipo que no se puede escribir.")
         if len(content.text) >= MAX_FORMULA:
             raise EditError(f"La fórmula pasa de {MAX_FORMULA} caracteres.")

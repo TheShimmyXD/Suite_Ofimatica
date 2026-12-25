@@ -22,6 +22,7 @@ from app.pasting import (
     paste_cells,
     repeat_first,
 )
+from app.sorting import SortOrder, sort_by_cell, sort_rows
 from domain.sheets.cells import Cell, Formula, RowFormat, Sheet, Table, Value
 from domain.sheets.destination import DefinedName
 from domain.sheets.drawings import Drawing
@@ -168,6 +169,16 @@ class OpenWorkbook:
     def repeat_first(self, index: int, area: Area, *, is_down: bool) -> Change:
         """Copia la primera fila (is_down) o columna de un rango en las demás."""
         return repeat_first(self._content, index, area, is_down=is_down)
+
+    def sort_rows(self, index: int, order: SortOrder) -> Change:
+        """Ordena una lista por varias columnas. EditError si no se puede."""
+        return sort_rows(self._content, self.annotations, index, order)
+
+    def sort_by_cell(
+        self, index: int, area: Area, active: tuple[int, int], *, descends: bool
+    ) -> Change:
+        """Ordena la lista de lo elegido por la columna de la celda activa."""
+        return sort_by_cell(self._content, self.annotations, index, area, active, descends=descends)
 
     def fit_moved(self, index: int, area: Area) -> None:
         """Mide otra vez las filas a las que llegaron celdas que cambian su alto."""

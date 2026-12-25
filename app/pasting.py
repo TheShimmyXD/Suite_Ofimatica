@@ -11,10 +11,10 @@ from app.book_content import BookContent, independent
 from app.pasted_notes import copied_notes, with_notes
 from domain.formulas.areas import areas_in
 from domain.sheets.brushing import planned_brush
-from domain.sheets.cells import Cell, Sheet
+from domain.sheets.cells import Cell, FormulaKind, Sheet
 from domain.sheets.editing import EditError
 from domain.sheets.filling import FillKind, left_out, planned_fill, planned_repeat
-from domain.sheets.history import Change, Snapshot
+from domain.sheets.history import Cells, Change, Snapshot
 from domain.sheets.pasting import Copied, Extra, PasteKind, PastePlan, planned_paste
 from domain.sheets.references import Area
 from domain.sheets.row_height import border_pixels
@@ -62,10 +62,10 @@ def paste_cells(
     carrying = Carrying(plan.landings, kind.extras)
     package = _carried(content, paste.sheet, index, carrying)
     if Extra.NOTES not in kind.extras:
-        return _put(content, index, plan, kind, package)
+        return put_plan(content, index, plan, kind, package)
     notes = copied_notes(annotations, paste.sheet, index, plan.landings)
     add_notes = partial(with_notes, annotations, index, notes=notes) if notes else None
-    return _put(content, index, plan, kind, package, add_notes)
+    return put_plan(content, index, plan, kind, package, add_notes)
 
 
 def fill_cells(
@@ -78,7 +78,7 @@ def fill_cells(
     is_filtered = bool(filtered_areas(content, index))
     plan = planned_fill(sheet, source, target, styles, kind, tables, is_filtered=is_filtered)
     carrying = Carrying(plan.landings, kind.extras, is_fill=True)
-    return _put(content, index, plan, kind.pasted, _carried(content, index, index, carrying))
+    return put_plan(content, index, plan, kind.pasted, _carried(content, index, index, carrying))
 
 
 def fill_below(content: BookContent, index: int, source: Area) -> Change:
@@ -113,7 +113,7 @@ def repeat_first(content: BookContent, index: int, area: Area, *, is_down: bool)
     is_filtered = bool(filtered_areas(content, index))
     plan = planned_repeat(content.sheet(index), area, is_down=is_down, is_filtered=is_filtered)
     carrying = Carrying(plan.landings, FillKind.NORMAL.extras, is_fill=True)
-    return _put(content, index, plan, PasteKind.ALL, _carried(content, index, index, carrying))
+    return put_plan(content, index, plan, PasteKind.ALL, _carried(content, index, index, carrying))
 
 
 def _carried(content: BookContent, source: int, target: int, carrying: Carrying) -> Package:
@@ -125,18 +125,21 @@ def _carried(content: BookContent, source: int, target: int, carrying: Carrying)
         raise WorkbookFileError(f"No se pudo pegar en {sheets[target].name}: {exc}.") from exc
 
 
-def _put(
+def put_plan(
     content: BookContent,
     index: int,
     plan: PastePlan,
     kind: PasteKind,
     package: Package,
     add_notes: Callable[[Package], Package] | None = None,
+    *,
+    moves_arrays: bool = False,
 ) -> Change:
     """
     Escribe lo planeado, todo o nada, y mide otra vez las filas que cambian de alto. package es
     el del libro con las reglas, las validaciones y los enlaces ya puestos. add_notes pone las
-    notas, que van al final: el sitio de sus cajas depende de esos altos.
+    notas, que van al final: el sitio de sus cajas depende de esos altos. moves_arrays es que las
+    matrices de una celda también cambian de sitio, y donde estaban queda otra cosa.
     """
     sheet = content.sheet(index)
     old_merged, styles = tuple(sheet.merged), content.info.styles
@@ -146,10 +149,14 @@ def _put(
     if kind is not PasteKind.FORMATS:
         # Sin combinadas mientras se escribe: dentro de una no se puede.
         content.set_merged(index, [])
+        cleared: Cells = {}
         try:
+            if moves_arrays:
+                arrays = {spot: (None, None) for spot in plan.cells if _is_array(sheet, spot)}
+                cleared = content.write_cells(index, arrays)
             content.write_cells(index, {s: _written(cell) for s, cell in plan.cells.items()})
         except EditError:
-            content.set_merged(index, old_merged)
+            content.put_back(index, Snapshot(cleared, merged=old_merged))
             raise
     _finish(content, index, sheet, plan.cells)
     content.set_merged(index, plan.merged)
@@ -202,6 +209,11 @@ def _changes_font(
     was = content.info.styles[old.style if old else sheet.band_style(*spot)]
     now = content.info.styles[sheet.style_at(*spot)]
     return (was.font, was.alignment.wrap) != (now.font, now.alignment.wrap)
+
+
+def _is_array(sheet: Sheet, spot: tuple[int, int]) -> bool:
+    cell = sheet.cell(*spot)
+    return cell is not None and cell.formula is not None and cell.formula.kind is FormulaKind.ARRAY
 
 
 def _written(cell: Cell | None) -> tuple:
