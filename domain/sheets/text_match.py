@@ -10,10 +10,20 @@ _SPECIAL = {"*": ".*", "?": "."}
 
 
 @lru_cache(maxsize=1024)
-def wildcards(text: str) -> re.Pattern[str]:
-    """El texto como patrón. Distingue mayúsculas: quien no quiera, pasa las dos partes iguales."""
+def wildcards(text: str, *, shortest: bool = False) -> re.Pattern[str]:
+    """
+    El texto como patrón. Distingue mayúsculas: quien no quiera, pasa las dos partes iguales.
+    Con shortest, cada * toma lo menos que puede, menos el del final, que toma el resto.
+    """
     parts = _RX_PIECE.findall(text)
-    return re.compile("".join(_SPECIAL.get(p) or re.escape(p[-1]) for p in parts), re.DOTALL)
+    if shortest:
+        inside = "".join(".*?" if p == "*" else _as_pattern(p) for p in parts[:-1])
+        return re.compile(inside + "".join(map(_as_pattern, parts[-1:])), re.DOTALL)
+    return re.compile("".join(map(_as_pattern, parts)), re.DOTALL)
+
+
+def _as_pattern(piece: str) -> str:
+    return _SPECIAL.get(piece) or re.escape(piece[-1])
 
 
 def has_wildcards(text: str) -> bool:

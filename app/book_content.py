@@ -193,7 +193,7 @@ class BookContent:
         try:
             for (row, column), (content, style) in contents.items():
                 if isinstance(content, Formula) and content.text.strip():
-                    self._check_formula(content.text)
+                    self.check_formula(content.text)
                 old = sheet.cell(row, column)
                 own = independent(sheet, row, column)
                 olds = {**shared_group(sheet, row, column), (row, column): old}
@@ -433,7 +433,7 @@ class BookContent:
         self._origins[position] = base
         return position
 
-    def _check_formula(self, text: str) -> None:
+    def check_formula(self, text: str) -> None:
         """EditError si, con esa fórmula guardada, Excel no abriría el libro."""
         try:
             check_syntax(text)
