@@ -24,7 +24,7 @@ def test_every_formula_is_loaded_or_listed(source):
         for index, info in enumerate(book.info.sheets)
         if info.has_cells
     )
-    assert calculation.loaded + calculation.reasons().total() == total
+    assert book.count_formulas() + calculation.reasons().total() == total
     if source.parent != FIXTURES_DIR:
         assert calculation.reasons() == Counter()
 

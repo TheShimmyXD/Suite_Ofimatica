@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from itertools import takewhile
 
 from domain.sheets.cells import Cell, CellError, FormulaKind, RowFormat, Value
 from domain.sheets.references import Area, column_letters, column_number
@@ -383,7 +384,8 @@ class _Patcher:
             self._splices.append(Splice(self._row_start, self._row_start + len(tag), new_tag))
 
     def _insert_rows(self, index: int, before: int | None) -> None:
-        rows = [row for row in self._pending if before is None or row < before]
+        # Van en orden: basta mirar hasta la primera que va después.
+        rows = list(takewhile(lambda row: before is None or row < before, self._pending))
         if rows:
             self._splices.append(Splice(index, index, self._new_rows(rows)))
 

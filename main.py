@@ -64,12 +64,13 @@ def run_view(path: Path, number: int, area: Area) -> int:
 def run_formulas(path: Path) -> int:
     """Cuenta las fórmulas; de las que no se calculan, dice el motivo y cuántas son."""
     try:
-        calculation = open_workbook(path).load_formulas()
+        book = open_workbook(path)
+        calculation, loaded = book.load_formulas(), book.count_formulas()
     except WorkbookFileError as exc:
         print(exc, file=sys.stderr)
         return 1
     reasons = calculation.reasons()
-    print(f"{calculation.loaded} fórmulas cargadas, {reasons.total()} sin calcular")
+    print(f"{loaded} fórmulas cargadas, {reasons.total()} sin calcular")
     for reason, count in reasons.most_common():
         print(f"  {count}\t{reason}")
     return 0

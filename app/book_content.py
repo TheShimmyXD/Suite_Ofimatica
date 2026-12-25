@@ -85,6 +85,8 @@ class BookContent:
         self.unsaved_styles: list[AddedFormat] = []
         # Las celdas editadas que el motor de fórmulas no ha recibido.
         self.unsent: set[tuple[int, int, int]] = set()
+        # Las hojas en las que se cambiaron filas o columnas enteras desde que se abrió el libro.
+        self.changed_lines: set[int] = set()
         self.info: WorkbookInfo = read_workbook_info(package)
 
     @property
@@ -320,6 +322,7 @@ class BookContent:
         sheet = self.sheet(index)
         now = tuple(sheet.column_formats), defaults_of(sheet)
         saved = self.saved_lines.setdefault(index, now)
+        self.changed_lines.add(index)
         sheet.column_formats, defaults = list(state.columns), state.defaults
         sheet.default_row_height = defaults.row_height
         sheet.default_column_width = defaults.column_width

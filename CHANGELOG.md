@@ -25,6 +25,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Ancho de columna y alto de fila con el ratón, autoajuste con doble clic en el borde, y con clic
   derecho escribir la medida, ocultar y mostrar. Los botones de formato sirven en filas y columnas
   enteras.
+- `SUBTOTALES` y `AGREGAR` cambian al ocultar, mostrar o filtrar filas, como en Excel.
 - Hojas protegidas como en Excel: las celdas bloqueadas no se editan y un aviso dice por qué, Tab va de
   una celda libre a la siguiente, y la protección se quita con clic derecho en la pestaña, con su clave
   si la tiene. Al guardar queda intacta.

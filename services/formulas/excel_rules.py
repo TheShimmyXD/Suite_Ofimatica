@@ -211,13 +211,16 @@ _BY_ELEMENT = [
 _NO_COLUMN = 16385
 
 
-def to_engine(text: str, *, is_array: bool = False) -> str:
-    """La fórmula para el motor, sin el signo igual. Si nada cambia, el mismo texto."""
+def to_engine(text: str, *, is_array: bool = False, is_filtered: bool = False) -> str:
+    """
+    La fórmula para el motor, sin el signo igual. Si nada cambia, el mismo texto. is_filtered es
+    que lee una hoja con un filtro que tiene alguna condición.
+    """
     try:
         tree = fz.parse(f"={text}")
     except (fz.ParserError, fz.TokenizerError):
         return text
-    writer = _Writer(takes_one=not is_array)
+    writer = _Writer(takes_one=not is_array, is_filtered=is_filtered)
     written = writer.write_all(tree)
     return written if writer.changed else text
 
@@ -225,8 +228,9 @@ def to_engine(text: str, *, is_array: bool = False) -> str:
 class _Writer:
     """Escribe el árbol de una fórmula y anota si cambió algo."""
 
-    def __init__(self, *, takes_one: bool) -> None:
+    def __init__(self, *, takes_one: bool, is_filtered: bool = False) -> None:
         self.changed = False
+        self._is_filtered = is_filtered
         self._is_normal = takes_one
         # Si aquí un rango donde va un valor es una sola de sus celdas.
         self._takes_one = takes_one
@@ -337,6 +341,10 @@ class _Writer:
         ]
         if name in _LOOKUPS and len(arguments) in (3, 4) and not _is_exact(arguments[3:]):
             return self._approximate_lookup(name, arguments, written)
+        if name == "SUBTOTAL" and self._is_filtered and written:
+            # Con un filtro, de 1 a 11 da lo mismo que de 101 a 111.
+            self.changed = True
+            written[0] = f"({written[0]}+100*(({written[0]}+0)<12))"
         call = f"{name}({','.join(written)})"
         if name in _LOOKUPS and len(arguments) > 1 and not _is_plain_reference(arguments[1]):
             self.changed = True

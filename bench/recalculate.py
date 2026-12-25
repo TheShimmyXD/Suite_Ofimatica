@@ -46,8 +46,9 @@ def measure(path: Path) -> tuple[int, float, int, float]:
     for index in range(len(book.info.sheets)):
         book.sheet(index)
     start = time.perf_counter()
-    loaded = book.load_formulas().loaded
+    book.load_formulas()
     load = time.perf_counter() - start
+    loaded = book.count_formulas()
     results = []
     for spot in number_cells(book):
         try:

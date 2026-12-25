@@ -20,6 +20,7 @@ from app.filtering import (
     reapply_filter,
     toggle_filter,
 )
+from app.hidden_rows import read_row_state
 from app.line_sizes import LineSize, resize_lines
 from app.pasting import (
     Paste,
@@ -243,10 +244,16 @@ class OpenWorkbook:
             for index, row, column in self._content.unsent:
                 cell = self._content.sheet(index).cell(row, column) or Cell()
                 self._calculation.edit(index, row, column, cell)
+            if self._calculation.looks_at_rows:
+                self._reload_if_rows_changed(self._calculation)
         except (FormulaEngineError, PackageError) as exc:
             raise WorkbookFileError(f"No se pudo calcular {self.path.name}: {exc}.") from exc
         self._content.unsent.clear()
         return self._calculation
+
+    def count_formulas(self) -> int:
+        """Cuántas fórmulas calcula la suite. Es lento: solo para un informe."""
+        return self.load_formulas().count_loaded(self._content.sheets)
 
     def recalculate(self, now: datetime | None = None) -> dict[int, set[tuple[int, int]]]:
         """
@@ -273,8 +280,20 @@ class OpenWorkbook:
         reason = self._calculation.kept.get(index, {}).get((row, column))
         return reason and f"La suite no la calcula ({reason}): muestra el último valor guardado."
 
+    def _reload_if_rows_changed(self, old: Calculation) -> None:
+        """El motor solo mira las filas ocultas al cargar: con otras, se carga de nuevo."""
+        infos, package = self._content.info.sheets, self._content.package
+        # Una hoja de gráfico no tiene filas, y el motor no la conoce.
+        sheets = {i: sheet for i, sheet in self._content.sheets.items() if infos[i].has_cells}
+        if read_row_state(package, infos, sheets) == old.rows:
+            return
+        saved_at = self._content.info.saved_at
+        new = load_calculation(self._apply_changes(), infos, sheets, saved_at)
+        new.take_over(old, sheets)
+        self._calculation = new
+
     def _start_calculation(self) -> Calculation:
-        edited = {index for index, _, _ in self._content.unsent}
+        edited = {index for index, _, _ in self._content.unsent} | self._content.changed_lines
         sheets = {
             i: self._content.read(i, self._opened) if i in edited else self.sheet(i)
             for i, info in enumerate(self._content.info.sheets)

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
+from app.hidden_rows import RowState, read_row_state
+from domain.formulas.hidden_rows import looks_at_rows
 from domain.formulas.inspection import Problem, Unsupported, find_unsupported, formulas_in
-from domain.sheets.cells import Cell, CellError, FormulaKind, Sheet
+from domain.sheets.cells import Cell, CellError, FormulaKind, Sheet, Value
 from domain.sheets.references import Area
 from domain.sheets.workbook import SheetInfo
 from services.formulas.engine import FormulaEngine, SupportCheck
@@ -36,8 +39,11 @@ class Calculation:
     # Fórmulas que el motor ve como un número o un texto fijo: el último valor de Excel, o un
     # error si se acaban de escribir. La ventana debe marcarlas.
     kept: dict[int, Positions]
-    # Fórmulas en el motor al cargar el libro.
-    loaded: int
+    # Las filas ocultas y los filtros que el motor leyó al cargar: después no los puede cambiar.
+    rows: RowState
+    # Si alguna fórmula del libro mira las filas ocultas.
+    looks_at_rows: bool
+
     # Fórmulas que dependen de sí mismas: conservan su valor y la ventana debe avisar.
     circular: set[tuple[int, Position]] = field(default_factory=set)
     # Editadas desde el último cálculo: el motor calla las que dan lo mismo que había antes.
@@ -58,7 +64,11 @@ class Calculation:
         if cell.formula is not None and (reason := self.check(cell.formula.text)):
             kept[row, column] = reason
             content = cell.value if cell.value is not None else _value_until_excel(reason)
-        self.engine.edit(self.infos[index].name, row, column, content)
+        is_filtered = False
+        if cell.formula is not None and looks_at_rows(cell.formula.text):
+            self.looks_at_rows = True
+            is_filtered = self.rows.filtered.are_used(cell.formula.text, self.infos[index].name)
+        self.engine.edit(self.infos[index].name, row, column, content, is_filtered=is_filtered)
 
     def recalculate(
         self, sheets: dict[int, Sheet], now: datetime | None = None
@@ -71,10 +81,9 @@ class Calculation:
         """
         indexes = {info.name: index for index, info in enumerate(self.infos)}
         spots = {
-            (indexes[name], (row, column))
+            (indexes[name], spot)
             for name, area in self.engine.calculate(now)
-            for row in range(area.top, area.bottom + 1)
-            for column in range(area.left, area.right + 1)
+            for spot in _spots(area)
         }
         arrays: dict[int, list[Area]] = {}
         changed: dict[int, set[Position]] = {}
@@ -96,6 +105,25 @@ class Calculation:
         self._edited.clear()
         self._unchecked.clear()
         return changed
+
+    def take_over(self, old: Calculation, sheets: dict[int, Sheet]) -> None:
+        """
+        Sigue donde iba old, que cargó el mismo libro con otras filas ocultas: revisa solo lo que
+        ahora da distinto, también por lo que a old le faltaba calcular. Lo que da igual en los
+        dos conserva el valor que guardó Excel.
+        """
+        self._unchecked |= old._unchecked | {
+            (index, spot)
+            for index, spot in _formula_spots(sheets)
+            if self._value(index, spot) != old._value(index, spot)
+        }
+        for index, spot in old._edited:
+            self.edit(index, *spot, sheets[index].cell(*spot) or Cell())
+
+    def _value(self, index: int, spot: Position) -> tuple[type, Value]:
+        """Con su tipo: para Python, 1 y VERDADERO son iguales."""
+        value = self.engine.value(self.infos[index].name, *spot)
+        return type(value), value
 
     def _update(self, index: int, sheet: Sheet, row: int, column: int) -> bool:
         """Pone en su celda el resultado del motor. True si no era el que tenía."""
@@ -137,14 +165,16 @@ class Calculation:
         Hace que el próximo cálculo compare cada fórmula con su valor guardado: tras insertar o
         borrar, el archivo trae los resultados de antes y el motor cargó ya con el cambio.
         """
-        for index, sheet in sheets.items():
-            self._unchecked |= {(index, position) for position, _, _ in formulas_in(sheet)}
-            for area in array_areas(sheet):
-                self._unchecked |= {
-                    (index, (row, column))
-                    for row in range(area.top, area.bottom + 1)
-                    for column in range(area.left, area.right + 1)
-                }
+        self._unchecked.update(_formula_spots(sheets))
+
+    def count_loaded(self, sheets: dict[int, Sheet]) -> int:
+        """Cuántas fórmulas tiene el motor. Preguntarle por cada una tarda: 5 s con 10 000."""
+        return sum(
+            self.engine.has_formula(self.infos[index].name, *position)
+            for index, sheet in sheets.items()
+            for position, _, _ in formulas_in(sheet)
+            if position not in self.kept.get(index, {})
+        )
 
     def reasons(self) -> Counter[str]:
         """Cuántas fórmulas quedan sin calcular por cada motivo."""
@@ -165,24 +195,19 @@ def load_calculation(
     con la fecha en que se guardó: así el primer recalculate cambia solo lo que cambió desde ese
     día.
     """
-    check = SupportCheck()
+    check, rows = SupportCheck(), read_row_state(package, infos, sheets)
     kept = _find_kept(sheets, check)
-    engine = FormulaEngine(_for_engine(package, infos, sheets, kept))
+    engine = FormulaEngine(_for_engine(package, infos, sheets, kept, rows))
     if engine.broken_names:
         # Qué nombres fallan solo se sabe tras cargar; si alguna fórmula los usa, se repite.
         check = SupportCheck(engine.broken_names)
         again = _find_kept(sheets, check)
         if again != kept:
             kept = again
-            engine = FormulaEngine(_for_engine(package, infos, sheets, kept))
-    loaded = sum(
-        engine.has_formula(infos[index].name, *position)
-        for index, sheet in sheets.items()
-        for position, _, _ in formulas_in(sheet)
-        if position not in kept[index]
-    )
-    logger.info("Fórmulas: %d en el motor, %d sin soporte", loaded, sum(map(len, kept.values())))
-    calculation = Calculation(infos, engine, check, kept, loaded)
+            engine = FormulaEngine(_for_engine(package, infos, sheets, kept, rows))
+    logger.info("Libro en el motor, con %d fórmulas sin soporte", sum(map(len, kept.values())))
+    looks = _any_looks_at_rows(sheets)
+    calculation = Calculation(infos, engine, check, kept, rows, looks)
     engine.calculate(saved_at or _LONG_AGO)
     calculation.find_circular(sheets)
     calculation.fill_missing(sheets)
@@ -210,8 +235,37 @@ def _find_kept(sheets: dict[int, Sheet], check: SupportCheck) -> dict[int, Posit
     return {index: find_unsupported(sheet, check) for index, sheet in sheets.items()}
 
 
-def _to_engine(text: str, is_array: bool) -> str:
-    return to_engine(text, is_array=is_array)
+def _spots(area: Area) -> Iterator[Position]:
+    for row in range(area.top, area.bottom + 1):
+        for column in range(area.left, area.right + 1):
+            yield row, column
+
+
+def _formula_spots(sheets: dict[int, Sheet]) -> Iterator[tuple[int, Position]]:
+    """Las celdas con fórmula, y las que reciben un resultado de una matriz."""
+    for index, sheet in sheets.items():
+        for position, _, _ in formulas_in(sheet):
+            yield index, position
+        for area in array_areas(sheet):
+            for spot in _spots(area):
+                yield index, spot
+
+
+def _any_looks_at_rows(sheets: dict[int, Sheet]) -> bool:
+    """Sin los nombres definidos: el motor no admite estas funciones dentro de uno."""
+    return any(
+        looks_at_rows(text) for sheet in sheets.values() for _, _, text in formulas_in(sheet)
+    )
+
+
+def _to_engine(rows: RowState, own: str) -> Callable[[str, bool], str]:
+    """Pasa al motor las fórmulas de la hoja own."""
+
+    def change(text: str, is_array: bool) -> str:
+        is_filtered = looks_at_rows(text) and rows.filtered.are_used(text, own)
+        return to_engine(text, is_array=is_array, is_filtered=is_filtered)
+
+    return change
 
 
 def _for_engine(
@@ -219,6 +273,7 @@ def _for_engine(
     infos: tuple[SheetInfo, ...],
     sheets: dict[int, Sheet],
     kept: dict[int, Positions],
+    row_state: RowState,
 ) -> bytes:
     """Copia del libro con las reglas de Excel puestas y con esas fórmulas como su valor."""
     result = Package(dict(package.parts))
@@ -226,6 +281,8 @@ def _for_engine(
         name = infos[index].part
         part, rows = result.parts[name], sheets[index].rows
         cells = {(r, c): replace(rows[r][c], formula=None) for r, c in positions}
-        data = rewrite_formulas(patch_sheet(part.data, cells), _to_engine)
+        data = rewrite_formulas(
+            patch_sheet(part.data, cells), _to_engine(row_state, infos[index].name)
+        )
         result.parts[name] = replace(part, data=data)
     return result.to_bytes()

@@ -74,12 +74,24 @@ class FormulaEngine:
     def has_formula(self, sheet: str, row: int, column: int) -> bool:
         return bool(self._book.get_formula(sheet, row, column))
 
-    def edit(self, sheet: str, row: int, column: int, content: Value | Formula) -> None:
-        """Cambia una celda. Lo que depende de ella queda pendiente hasta calculate."""
+    def edit(
+        self,
+        sheet: str,
+        row: int,
+        column: int,
+        content: Value | Formula,
+        *,
+        is_filtered: bool = False,
+    ) -> None:
+        """
+        Cambia una celda. Lo que depende de ella queda pendiente hasta calculate. is_filtered es
+        que la fórmula lee una hoja filtrada.
+        """
         try:
             if isinstance(content, Formula):
                 is_array = content.kind is FormulaKind.ARRAY
-                self._set_formula(sheet, row, column, to_engine(content.text, is_array=is_array))
+                text = to_engine(content.text, is_array=is_array, is_filtered=is_filtered)
+                self._set_formula(sheet, row, column, text)
             else:
                 self._book.set_value(sheet, row, column, _to_engine(content))
         except (RuntimeError, ValueError, fz.ExcelEvaluationError) as exc:

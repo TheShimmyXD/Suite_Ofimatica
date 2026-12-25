@@ -78,3 +78,16 @@ def test_converts_where_excel_converts(text, expected):
 )
 def test_an_array_formula_works_with_the_whole_range(text, expected):
     assert to_engine(text, is_array=True) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("SUBTOTAL(9,A1:A5)", "SUBTOTAL((9+100*((9+0)<12)),A1:A5)"),
+        ("SUM(A1:A5)", "SUM(A1:A5)"),
+        ("AGGREGATE(9,4,A1:A5)", "AGGREGATE(9,4,A1:A5)"),
+    ],
+)
+def test_with_a_filter_subtotal_leaves_the_hidden_rows_out(text, expected):
+    assert to_engine(text, is_filtered=True) == expected
+    assert to_engine(text) == text
