@@ -142,7 +142,7 @@ def test_the_arrows_come_and_go_and_undoing_tells_the_window(client):
     added = client.post(f"{SHEET}/filter/toggle", json=AT).json()
     # Las flechas van con las medidas: sin esto la ventana no las volvería a pedir.
     assert added["resized"]
-    assert filters(client) == [{"area": WHOLE, "filtering": []}]
+    assert filters(client) == [{"area": WHOLE, "filtering": [], "in_table": False}]
     assert client.post("/api/workbook/undo").json()["resized"]
     assert filters(client) == []
     client.post("/api/workbook/redo")
@@ -272,6 +272,7 @@ def test_the_arrows_of_a_table_come_apart():
     client.post(f"{sheet}/filter", json={"area": "F4", "column": 6, "values": {"texts": ["1"]}})
     found = filters(client, sheet)
     assert [view["filtering"] for view in found] == [[], [6], []]
+    assert all(view["in_table"] for view in found)
     assert found[1]["area"] == {"top": 3, "left": 6, "bottom": 5, "right": 7}
     # El cuadro de ordenar toma la tabla entera, con su encabezado.
     listed = client.get(f"{sheet}/list?area=G5").json()

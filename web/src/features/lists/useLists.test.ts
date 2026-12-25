@@ -15,7 +15,7 @@ const VIEW: ColumnView = {
   is_filtering: false,
   rule: null,
 };
-const filters = [{ area: LIST, filtering: [2] }];
+const filters = [{ area: LIST, filtering: [2], in_table: false }];
 
 /** El hook sobre un libro de mentira. finish cambia el libro, como al terminar de escribir. */
 function open({ finish = () => true as boolean } = {}) {

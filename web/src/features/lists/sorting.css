@@ -1,0 +1,80 @@
+/* El cuadro de ordenar y su aviso. */
+.sort-doubt {
+  display: grid;
+  gap: 6px;
+}
+
+.sort-doubt label,
+.sort-options label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.sort-doubt input,
+.sort-options input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.sort-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.sort-tools button {
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.sort-tools button:disabled {
+  opacity: 0.5;
+}
+
+.sort-up,
+.sort-down {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: solid currentcolor;
+  border-width: 1.5px 0 0 1.5px;
+  transform: translateY(2px) rotate(45deg);
+}
+
+.sort-down {
+  transform: translateY(-2px) rotate(225deg);
+}
+
+/* Caben cuatro niveles; con más, se desplaza. */
+.sort-levels {
+  height: 152px;
+  margin: 10px 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.sort-level {
+  display: grid;
+  grid-template-columns: 82px 1fr 120px;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+}
+
+.sort-level[aria-current="true"] {
+  background: var(--color-accent-soft);
+}
+
+.form-box .sort-level select {
+  width: 100%;
+}
+
+.sort-options {
+  display: grid;
+  gap: 6px;
+}

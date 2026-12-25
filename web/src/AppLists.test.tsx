@@ -75,7 +75,7 @@ beforeEach(() => {
   vi.spyOn(workbookApi, "current").mockResolvedValue({ book: bookOf("Hoja 1"), requested: null });
   vi.spyOn(workbookApi, "styles").mockResolvedValue([]);
   vi.spyOn(workbookApi, "formatChoices").mockResolvedValue({ numbers: [], colors: [] });
-  const filters = [{ area: LIST, filtering: [2] }];
+  const filters = [{ area: LIST, filtering: [2], in_table: false }];
   vi.spyOn(workbookApi, "layout").mockResolvedValue({ ...LAYOUT, rows: 40, filters });
   const heading = { row: 1, column: 1, text: "Fruta", kind: "text", style: 0, runs: [] };
   vi.spyOn(workbookApi, "cells").mockResolvedValue([heading as unknown as CellView]);

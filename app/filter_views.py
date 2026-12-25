@@ -23,5 +23,5 @@ def filter_views(content: BookContent, index: int) -> list[FilterView]:
             logger.warning("No se pudo leer el filtro de una hoja: se muestra sin sus flechas")
             continue
         if saved is not None:
-            found.append(FilterView(saved.area, list(saved.filters)))
+            found.append(FilterView(saved.area, list(saved.filters), in_table=table is not None))
     return found

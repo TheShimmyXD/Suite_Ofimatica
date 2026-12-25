@@ -1,86 +1,12 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useState } from "react";
 import type { FilterRule, TopItems } from "../../api/lists";
-import "../validation/validation.css";
+import { FormDialog } from "../../shared/FormDialog";
 import { KIND_NAMES, KINDS } from "./conditions";
 import { ruleOf, type Draft, type DraftLine } from "./filterOptions";
 
 interface Answers {
   onFilter: (rule: FilterRule) => void;
   onClose: () => void;
-}
-
-interface FrameProps {
-  title: string;
-  canAccept: boolean;
-  onAccept: () => void;
-  onClose: () => void;
-  children: ReactNode;
-}
-
-/** Un cuadro con Aceptar y Cancelar. Mientras está, nada más atiende. */
-function Frame({ title, canAccept, onAccept, onClose, children }: FrameProps) {
-  const form = useRef<HTMLFormElement>(null);
-
-  // Al cerrarse, el teclado vuelve a la hoja.
-  useEffect(() => {
-    const before = document.activeElement;
-    form.current?.querySelector<HTMLElement>("[data-first]")?.focus();
-    return () => {
-      if (before instanceof HTMLElement) {
-        before.focus({ preventScroll: true });
-      }
-    };
-  }, []);
-
-  const accept = (event: FormEvent | KeyboardEvent) => {
-    event.preventDefault();
-    if (canAccept) {
-      onAccept();
-    }
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    // Ninguna tecla llega a la hoja ni a los atajos.
-    event.stopPropagation();
-    const isCancel = event.target instanceof HTMLButtonElement && event.target.type === "button";
-    if (event.key === "Escape" || (event.key === "Enter" && isCancel)) {
-      event.preventDefault();
-      onClose();
-    } else if (event.key === "Enter") {
-      accept(event);
-    }
-  };
-
-  return (
-    <div className="alert-veil">
-      <form
-        className="alert-box filter-box"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        ref={form}
-        onSubmit={accept}
-        onKeyDown={onKeyDown}
-      >
-        <h2>{title}</h2>
-        {children}
-        <div className="alert-buttons">
-          <button type="submit" disabled={!canAccept}>
-            Aceptar
-          </button>
-          <button type="button" onClick={onClose}>
-            Cancelar
-          </button>
-        </div>
-      </form>
-    </div>
-  );
 }
 
 /** Una o dos condiciones. draft es con lo que se abre. */
@@ -97,7 +23,7 @@ export function ConditionsDialog({
     setNow({ ...now, lines: [first, second] });
   };
   return (
-    <Frame
+    <FormDialog
       title="Autofiltro personalizado"
       canAccept={rule !== null}
       onAccept={() => rule && onFilter(rule)}
@@ -151,7 +77,7 @@ export function ConditionsDialog({
         <br />
         Use * para representar cualquier serie de caracteres
       </p>
-    </Frame>
+    </FormDialog>
   );
 }
 
@@ -165,7 +91,7 @@ export function TopDialog({ top, onFilter, onClose }: Answers & { top: TopItems 
   const count = Number(typed);
   const isGood = Number.isInteger(count) && count >= 1 && count <= MOST;
   return (
-    <Frame
+    <FormDialog
       title="Autofiltro de las diez mejores"
       canAccept={isGood}
       onAccept={() => onFilter({ top: { ...now, count } })}
@@ -199,6 +125,6 @@ export function TopDialog({ top, onFilter, onClose }: Answers & { top: TopItems 
           <option value="percent">Por ciento</option>
         </select>
       </fieldset>
-    </Frame>
+    </FormDialog>
   );
 }

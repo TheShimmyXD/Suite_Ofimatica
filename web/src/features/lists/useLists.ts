@@ -47,6 +47,14 @@ export function useLists(workbook: Workbook, editing: CellEditing, keep: Keep) {
   const index = sheet?.index ?? -1;
   const filters = sheet?.layout.filters ?? NONE;
 
+  // El filtro que cambian los botones: el de la tabla donde se está o, si no, el de la hoja.
+  const holds = ({ top, left, bottom, right }: Area) =>
+    top <= active.row && active.row <= bottom && left <= active.column && active.column <= right;
+  const own =
+    filters.find(({ area, in_table }) => in_table && holds(area)) ??
+    filters.find(({ in_table }) => !in_table) ??
+    null;
+
   // Lo que se abrió es de esta hoja y de esta versión del libro: con otra, se cierra solo.
   const now = `${revision}:${sheet?.key}`;
   // Terminar lo que se escribía ya cambia el libro: la versión se mira al llegar la respuesta.
@@ -91,6 +99,7 @@ export function useLists(workbook: Workbook, editing: CellEditing, keep: Keep) {
 
   return {
     filters,
+    own,
     arrow: current?.arrow ?? null,
     doubt: current?.doubt ?? null,
     sorting: current?.sorting ?? null,

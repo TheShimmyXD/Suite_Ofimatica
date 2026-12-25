@@ -8,6 +8,8 @@ export interface FilterView {
   area: Area;
   /** Las columnas que ya filtran. */
   filtering: number[];
+  /** Si es de una tabla y no de la hoja. */
+  in_table: boolean;
 }
 
 /** La lista que se va a ordenar, con su encabezado si has_heading. */

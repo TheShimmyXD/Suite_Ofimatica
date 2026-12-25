@@ -63,10 +63,14 @@ class ProtectionView:
 
 @dataclass(frozen=True, slots=True)
 class FilterView:
-    """Un filtro: sus flechas van en la primera fila del área. filtering, qué columnas filtran."""
+    """
+    Un filtro: sus flechas van en la primera fila del área. filtering, qué columnas filtran;
+    in_table, que es de una tabla y no de la hoja.
+    """
 
     area: Area
     filtering: list[int]
+    in_table: bool = False
 
 
 @dataclass(frozen=True, slots=True)

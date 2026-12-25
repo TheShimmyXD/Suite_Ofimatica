@@ -14,7 +14,7 @@ const viewOf = (more: Partial<View> = {}): View => ({
   height: 400,
   ...more,
 });
-const LIST = { area: { top: 3, left: 2, bottom: 9, right: 4 }, filtering: [3] };
+const LIST = { area: { top: 3, left: 2, bottom: 9, right: 4 }, filtering: [3], in_table: false };
 const columnsIn = (view: View) => arrowsIn(view, [LIST]).map(({ column }) => column);
 
 describe("las flechas de un filtro", () => {

@@ -1,0 +1,50 @@
+/* Un cuadro con campos. El velo, la caja y sus botones son los del aviso (validation.css). */
+.form-box {
+  width: 460px;
+}
+
+.form-box .alert-buttons button {
+  min-width: 88px;
+}
+
+.form-box .alert-buttons button:disabled {
+  opacity: 0.5;
+}
+
+.form-box fieldset {
+  margin: 8px 0 0;
+  padding: 4px 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.form-box legend {
+  max-width: 380px;
+  padding: 0 8px 0 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-box select,
+.form-box input[type="text"],
+.form-box input[type="number"] {
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.form-box select {
+  width: 170px;
+}
+
+.form-box select:focus,
+.form-box input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
