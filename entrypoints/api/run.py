@@ -22,6 +22,7 @@ from entrypoints.api.files import files_router
 from entrypoints.api.finding import finding_router
 from entrypoints.api.line_sizes import line_sizes_router
 from entrypoints.api.lists import lists_router
+from entrypoints.api.printing import printing_router
 from entrypoints.api.protection import add_protection_answer, protection_router
 from entrypoints.api.validation import validation_router
 from entrypoints.api.workbook import add_error_answers, workbook_router
@@ -52,6 +53,7 @@ def create_api(
     api.include_router(finding_router(desk))
     api.include_router(validation_router(desk))
     api.include_router(protection_router(desk))
+    api.include_router(printing_router(desk))
     api.include_router(files_router(desk, files or FileDesk(desk)))
     add_error_answers(api)
     add_protection_answer(api)
