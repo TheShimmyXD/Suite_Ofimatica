@@ -15,5 +15,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     // Sin aislar cada archivo, jsdom se crea una sola vez.
     isolate: false,
+    // Más que la espera de setup.ts: así falla ella, que dice qué faltó.
+    testTimeout: 30_000,
   },
 });

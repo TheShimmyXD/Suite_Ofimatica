@@ -17,6 +17,7 @@ const datesOf = (...parts: number[][]): FilterValues => ({
   texts: [],
   blanks: null,
   is_cut: false,
+  kind: "text",
 });
 const DAYS = datesOf([2026, 1, 5], [2026, 1, 9], [2026, 3, 1], [2025, 7, 4]);
 DAYS.texts.push({ text: "x", is_marked: true });

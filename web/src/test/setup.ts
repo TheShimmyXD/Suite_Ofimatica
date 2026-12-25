@@ -1,8 +1,11 @@
 // Comparadores de Testing Library y limpieza entre pruebas. La red no se usa nunca: un fetch
 // sin simular falla.
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+
+// Con el equipo cargado, abrir el libro simulado pasa del segundo que se espera por defecto.
+configure({ asyncUtilTimeout: 10_000 });
 
 vi.stubGlobal(
   "fetch",

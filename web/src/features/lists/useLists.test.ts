@@ -11,7 +11,7 @@ const API: ApiSession = { port: 1, token: "t", error: null };
 const LIST = { top: 1, left: 1, bottom: 9, right: 3 };
 const PART = { top: 2, left: 2, bottom: 5, right: 2 };
 const VIEW: ColumnView = {
-  values: { dates: [], texts: [], blanks: null, is_cut: false },
+  values: { dates: [], texts: [], blanks: null, is_cut: false, kind: "text" },
   is_filtering: false,
   rule: null,
 };

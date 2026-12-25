@@ -8,8 +8,10 @@ que lo tiene decide su sitio y su letra.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from enum import Enum
 
 from domain.sheets.cells import CellError
 from domain.sheets.filtering import (
@@ -30,6 +32,14 @@ _DAY_PARTS = 3
 _ERRORS = ("#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A")
 
 
+class ColumnKind(Enum):
+    """De qué es una columna. Con las mismas celdas de dos clases, manda la que va antes."""
+
+    TEXT = "text"
+    NUMBER = "number"
+    DATE = "date"
+
+
 @dataclass(frozen=True, slots=True)
 class ValueItem:
     """Un renglón con lo que se ve en sus celdas."""
@@ -48,12 +58,16 @@ class DateItem:
 
 @dataclass(frozen=True, slots=True)
 class FilterValues:
-    """blanks es si están marcadas las vacías; None si no hay. is_cut es que no caben todos."""
+    """
+    blanks es si están marcadas las vacías; None si no hay. is_cut es que no caben todos. kind
+    decide qué órdenes y qué condiciones ofrece el menú.
+    """
 
     dates: list[DateItem]
     texts: list[ValueItem]
     blanks: bool | None
     is_cut: bool = False
+    kind: ColumnKind = ColumnKind.TEXT
 
 
 def filter_values(cells: Sequence[Seen], rule: ColumnFilter | None) -> FilterValues:
@@ -72,7 +86,22 @@ def filter_values(cells: Sequence[Seen], rule: ColumnFilter | None) -> FilterVal
             texts.setdefault(cell.text, cell)
     days, found = _dates(dates)[:MAX_ITEMS], sorted(texts.values(), key=_place)
     items = [ValueItem(cell.shown, is_marked(cell)) for cell in found[: MAX_ITEMS - len(days)]]
-    return FilterValues(days, items, blanks, len(dates) + len(texts) > MAX_ITEMS)
+    is_cut = len(dates) + len(texts) > MAX_ITEMS
+    return FilterValues(days, items, blanks, is_cut, column_kind(cells))
+
+
+def column_kind(cells: Iterable[Seen]) -> ColumnKind:
+    """De lo que son más celdas. Los errores y las vacías no cuentan."""
+    counts = Counter(_kind(cell) for cell in cells)
+    return max(ColumnKind, key=lambda kind: counts[kind])
+
+
+def _kind(cell: Seen) -> ColumnKind | None:
+    if cell.is_blank or isinstance(cell.value, CellError):
+        return None
+    if cell.date is not None:
+        return ColumnKind.DATE
+    return ColumnKind.TEXT if isinstance(cell.value, str) else ColumnKind.NUMBER
 
 
 def _marks(rule: ColumnFilter | None) -> Test:

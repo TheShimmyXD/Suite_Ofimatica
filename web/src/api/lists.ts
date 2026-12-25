@@ -37,6 +37,9 @@ export interface TopItems {
   is_percent: boolean;
 }
 
+/** De qué son más celdas de una columna: decide los textos de su menú. */
+export type ColumnKind = "text" | "number" | "date";
+
 /** Los valores de una columna, en el orden en que se muestran. */
 export interface FilterValues {
   /** Año, mes y día y, si alguna de la columna tiene hora, hasta el segundo. */
@@ -46,6 +49,7 @@ export interface FilterValues {
   blanks: boolean | null;
   /** Si no caben todos. */
   is_cut: boolean;
+  kind: ColumnKind;
 }
 
 /** Lo que ya filtra una columna, si no es una lista de valores. */

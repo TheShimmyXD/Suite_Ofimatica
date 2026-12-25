@@ -108,6 +108,37 @@ CASES: dict[str, dict] = {
 }
 
 
+# De qué es una columna, por los textos del menú de su flecha ("Filtros de texto"...). Visto en
+# el Excel de la VM el 2026-12-25, con listas.py --foto.
+KINDS: dict[str, tuple[str, dict]] = {
+    "números": ("number", {"rows": one(1, 2, 3)}),
+    "más textos": ("text", {"rows": one("a", "b", 3)}),
+    "más números": ("number", {"rows": one(1, "b", 3)}),
+    "un texto y un número": ("text", {"rows": one("a", 3)}),
+    "un número y un texto": ("text", {"rows": one(3, "a")}),
+    "más fechas": ("date", {"rows": one([46052, DATE], [46053, DATE], 3)}),
+    "una fecha y un número": ("number", {"rows": one([46052, DATE], 3)}),
+    "un número y una fecha": ("number", {"rows": one(3, [46052, DATE])}),
+    "una fecha y un texto": ("text", {"rows": one([46052, DATE], "a")}),
+    "lógicos": ("number", {"rows": one(True, False)}),
+    "lógicos y un número": ("number", {"rows": one(True, False, 3)}),
+    "errores": ("text", {"rows": one("#N/A", "#DIV/0!")}),
+    "más errores": ("number", {"rows": one("#N/A", "#DIV/0!", 3)}),
+    "vacías": ("text", {"rows": [["x", None], ["y", None]], "column": 2}),
+    "un número repetido": ("number", {"rows": one(3, 3, 3, "a", "b")}),
+    "fecha entre dos empatados": ("text", {"rows": one(1, 2, [46052, DATE], "a", "b")}),
+    "lo que esconde otra columna": (
+        "number",
+        {
+            "rows": [["p", 1], ["q", "a"], ["q", "b"], ["q", "c"]],
+            "column": 2,
+            "filters": [[1, ["p"]]],
+        },
+    ),
+    "vacías y un número": ("number", {"rows": [["a", None], ["b", None], ["c", 3]], "column": 2}),
+}
+
+
 def book_bytes(cases: dict[str, dict]) -> bytes:
     """Un libro con una hoja por caso, con sus flechas puestas."""
     book = Workbook()

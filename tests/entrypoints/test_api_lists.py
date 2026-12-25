@@ -194,6 +194,7 @@ def test_the_list_of_an_arrow_has_its_values_and_its_marks(client):
     # La vacía está en la fila oculta a mano.
     assert whole["values"]["blanks"] is None
     assert (whole["is_filtering"], whole["rule"]) == (False, None)
+    assert [values(client, column)["values"]["kind"] for column in (2, 3)] == ["number", "date"]
     client.post(f"{SHEET}/filter", json={**AT, "column": 2, "values": {"texts": ["$10,00"]}})
     some = values(client, 2)
     marked = [item["text"] for item in some["values"]["texts"] if item["is_marked"]]

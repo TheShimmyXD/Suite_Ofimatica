@@ -26,7 +26,7 @@ const MONTHS = [
 
 /** Lo que la API manda para una de esas listas. */
 export function valuesOf(rows: Row[]): FilterValues {
-  const values: FilterValues = { dates: [], texts: [], blanks: null, is_cut: false };
+  const values: FilterValues = { dates: [], texts: [], blanks: null, is_cut: false, kind: "text" };
   const parts: number[] = [];
   rows.slice(1).forEach(([depth, text, mark], i, rest) => {
     const inner = rest[i + 1]?.[0] ?? 0;
