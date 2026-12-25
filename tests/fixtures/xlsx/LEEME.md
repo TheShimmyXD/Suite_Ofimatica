@@ -30,6 +30,7 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `protected.xlsx` | Las mismas celdas, libres y bloqueadas, en 20 hojas: con clave nueva y antigua, un permiso por hoja, sin poder elegir y con rangos editables. Las claves son de prueba y están en `protected_book.py`; su banco es `excel_protection.json` (2026-12-24) |
 | `notes.xlsx` | Cuatro notas (con formatos, larga, en una combinada y siempre a la vista), enlaces de ocho clases y una hoja sin notas |
 | `validated.xlsx` | Validación de datos: 130 reglas de todos los tipos contra 30 valores, avisos, mensajes y listas desplegables; su banco es `excel_validation.json` (2026-12-24) |
+| `printing.xlsx` | Impresión: 47 hojas, una por regla (papel, márgenes, escala, ajuste, títulos, áreas, saltos, centrado, encabezados), con la dirección escrita en sus celdas; su banco es `excel_pages.json` (2026-12-25) |
 
 Comprobado el 2026-12-22: Excel 2024 (16.0.17932) abre los 9 sin reparar nada y ve la forma, la
 imagen, el gráfico, las 2 reglas, la nota y el control.

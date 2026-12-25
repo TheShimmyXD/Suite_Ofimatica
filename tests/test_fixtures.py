@@ -41,6 +41,7 @@ FEATURES = {
     "rules": ("xl/worksheets/sheet5.xml", b"<x14:dataBar "),
     "copying": ("xl/worksheets/sheet1.xml", b"$A2+A$2+$A$2"),
     "notes": ("xl/worksheets/sheet1.xml", b"<hyperlink "),
+    "printing": ("xl/workbook.xml", b'name="_xlnm.Print_Titles"'),
 }
 
 
@@ -50,7 +51,7 @@ def read_parts(name: str) -> dict[str, bytes]:
 
 
 # Los que no llaman Hoja1 a su primera hoja.
-NAMED = {"validated": "Valores", "rules": "Comparar", "protected": "Cerrada"}
+NAMED = {"printing": "plain", "validated": "Valores", "rules": "Comparar", "protected": "Cerrada"}
 
 
 @pytest.mark.parametrize("name", BOOKS)
