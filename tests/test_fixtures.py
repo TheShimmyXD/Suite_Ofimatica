@@ -28,6 +28,7 @@ FEATURES = {
     "styles": ("xl/styles.xml", b"<gradientFill "),
     "formats": ("xl/styles.xml", b'<protection locked="0"/>'),
     "drawings": ("xl/drawings/drawing1.xml", b"<xdr:grpSp>"),
+    "sorting": ("xl/worksheets/sheet1.xml", b"Hoja1!B2+Hoja2!B2"),
     "sizes": ("xl/worksheets/sheet1.xml", b'customFormat="1"'),
     "validated": ("xl/worksheets/sheet2.xml", b'errorStyle="information"'),
     "structure": ("xl/worksheets/sheet3.xml", b'<tableParts count="3">'),

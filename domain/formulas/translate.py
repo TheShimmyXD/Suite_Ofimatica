@@ -58,17 +58,22 @@ def translate(text: str, rows: int, columns: int) -> str:
     return _RX_TOKEN.sub(move, text)
 
 
-def copy_formula(text: str, rows: int, columns: int, *, wraps: bool = False) -> str:
+def copy_formula(
+    text: str, rows: int, columns: int, *, wraps: bool = False, sorts: bool = False
+) -> str:
     """
     La fórmula al copiarla esas filas abajo y columnas a la derecha, como la escribe Excel.
 
     Lo que se sale de la hoja queda en #REF!; con wraps, como en reglas y validaciones, vuelve a
-    entrar por el otro lado. En un rango que se cruza ($A$10:A10 copiada hacia arriba) va delante
+    entrar por el otro lado. Al ordenar (sorts), lo que lleva una hoja delante no se corre, aunque
+    sea la misma. En un rango que se cruza ($A$10:A10 copiada hacia arriba) va delante
     la esquina de arriba.
     """
 
     def move(match: re.Match[str]) -> str:
         if match["word"] or match["keep"]:
+            return match.group()
+        if sorts and text[: match.start()].endswith("!"):
             return match.group()
         try:
             corners = [
