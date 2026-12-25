@@ -16,7 +16,7 @@ from domain.printing.page_setup import DOTS_PER_INCH
 from domain.printing.print_area import LineSizes
 from domain.printing.printer_metrics import PrinterMetrics
 from domain.sheets.drawings import Corner, Drawing, Frame
-from domain.sheets.references import MAX_COLUMN, MAX_ROW
+from domain.sheets.references import MAX_COLUMN
 
 # De un píxel de pantalla a puntos de impresora, para lo que no se estira con las celdas.
 DOTS_PER_PIXEL = DOTS_PER_INCH / 96
@@ -82,13 +82,14 @@ def drawn_reach(
 ) -> tuple[int, int] | None:
     """La última fila y la última columna que ocupan los dibujos que se imprimen."""
     ground = Ground(Axis(1, 0, sizes.row), Axis(1, 0, sizes.column), metrics)
-    ends = [_reach(drawing, ground) for drawing in drawings if drawing.is_printed]
+    last = sizes.last_row
+    ends = [_reach(drawing, ground, last) for drawing in drawings if drawing.is_printed]
     if not ends:
         return None
     return max(row for row, _ in ends), max(column for _, column in ends)
 
 
-def _reach(drawing: Drawing, ground: Ground) -> tuple[int, int]:
+def _reach(drawing: Drawing, ground: Ground, last_row: int) -> tuple[int, int]:
     """Cuenta la celda en que termina, aunque sea justo en su comienzo. El contorno no suma."""
     place, last = ground.place(drawing), drawing.end or drawing.start
     right, bottom = 0.0, 0.0
@@ -99,6 +100,6 @@ def _reach(drawing: Drawing, ground: Ground) -> tuple[int, int]:
         right = max(right, box.left + (box.width + box.width * across + box.height * down) / 2)
         bottom = max(bottom, box.top + (box.height + box.width * down + box.height * across) / 2)
     return (
-        ground.rows.reaching(last.row, bottom, MAX_ROW),
+        ground.rows.reaching(last.row, bottom, last_row),
         ground.columns.reaching(last.column, right, MAX_COLUMN),
     )

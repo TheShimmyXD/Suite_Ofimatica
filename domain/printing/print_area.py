@@ -11,7 +11,7 @@ from domain.sheets.cells import Cell, Sheet
 from domain.sheets.display import column_pixels, default_row_pixels
 from domain.sheets.fonts import measure
 from domain.sheets.lines import has_whole_columns, has_whole_rows
-from domain.sheets.references import MAX_COLUMN, Area
+from domain.sheets.references import MAX_COLUMN, MAX_ROW, Area
 from domain.sheets.styles import CellStyle, Font
 
 _PIXELS_PER_POINT = 96 / 72
@@ -41,6 +41,13 @@ class LineSizes:
             return self._default_row
         # Excel no pasa antes los puntos a píxeles enteros: 32 puntos miden 258 y no 260.
         return self._metrics.height(item.height * _PIXELS_PER_POINT)
+
+    @property
+    def last_row(self) -> int:
+        """Después de esta no se ve ninguna: una hoja puede esconder todas las que no nombra."""
+        if not self._sheet.rows_hidden_by_default:
+            return MAX_ROW
+        return max(self._sheet.row_formats, default=1)
 
     def column(self, number: int) -> int:
         if number not in self._columns:

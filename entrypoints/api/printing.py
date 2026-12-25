@@ -1,11 +1,11 @@
-"""Rutas para imprimir: los ajustes de página, el número de páginas y el PDF."""
+"""Rutas para imprimir: los ajustes de página, la vista previa, el PDF y la impresora."""
 
 from __future__ import annotations
 
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
 from app.desk import WorkbookDesk
@@ -19,8 +19,19 @@ class PagesRequest(BaseModel):
     sheets: list[int] | None = None
 
 
+class PreviewRequest(PagesRequest):
+    """page cuenta desde 1 entre las páginas de todas las hojas."""
+
+    page: int
+
+
 class PdfRequest(PagesRequest):
     path: str
+
+
+class PrintRequest(PagesRequest):
+    printer: str
+    copies: int = 1
 
 
 class MarginsRequest(BaseModel):
@@ -54,6 +65,19 @@ def printing_router(desk: WorkbookDesk) -> APIRouter:
     @router.post("/api/printing/pages")
     def pages(body: PagesRequest) -> dict:
         return {"sheets": [asdict(view) for view in printing.pages(body.sheets)]}
+
+    @router.post("/api/printing/preview")
+    def preview(body: PreviewRequest) -> Response:
+        """Una página, en PDF."""
+        return Response(printing.preview(body.page, body.sheets), media_type="application/pdf")
+
+    @router.get("/api/printing/printers")
+    def printers() -> dict:
+        return {"printers": [asdict(printer) for printer in printing.printers()]}
+
+    @router.post("/api/printing/print")
+    def print_(body: PrintRequest) -> dict:
+        return asdict(printing.send(body.printer, body.copies, body.sheets))
 
     @router.get("/api/printing/sheets/{index}/settings")
     def settings(index: int) -> dict:

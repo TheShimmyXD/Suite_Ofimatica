@@ -49,14 +49,23 @@ def print_sheets(book: OpenWorkbook, indexes: Sequence[int]) -> list[PrintedShee
 
 
 def export_pdf(
-    book: OpenWorkbook, indexes: Sequence[int], title: str, now: datetime | None = None
+    book: OpenWorkbook,
+    indexes: Sequence[int],
+    title: str,
+    now: datetime | None = None,
+    only: int | None = None,
 ) -> bytes:
-    """El PDF de esas hojas. now es la fecha que dicen los encabezados."""
+    """
+    El PDF de esas hojas. now es la fecha que dicen los encabezados, y only, la única página que se
+    dibuja, contando desde 1 entre todas; su número y el total siguen siendo los suyos.
+    """
     sheets = print_sheets(book, indexes)
     if not sheets:
         raise PrintError("No hay nada que imprimir: la hoja está vacía.")
     canvas, moment = PdfCanvas(title), now or datetime.now()
-    count, number = sum(len(sheet.layout.pages) for sheet in sheets), 0
+    count, number, place = sum(len(sheet.layout.pages) for sheet in sheets), 0, 0
+    if only is not None and not 1 <= only <= count:
+        raise PrintError("Esa página ya no existe: el libro cambió.")
     folder = f"{book.path.parent}{os.sep}"
     for sheet in sheets:
         painter = _SheetPainter(book, sheet, canvas)
@@ -65,6 +74,9 @@ def export_pdf(
             # La numeración sigue de una hoja a otra, salvo que la hoja diga por cuál empieza.
             is_first = position == 0 and sheet.setup.first_page is not None
             number = sheet.setup.first_page if is_first else number + 1
+            place += 1
+            if only is not None and only != place:
+                continue
             facts = PageFacts(number, count, moment, name, book.path.name, folder)
             with canvas.page(*paper_dots(sheet.setup)):
                 painter.paint(page, position, facts)
