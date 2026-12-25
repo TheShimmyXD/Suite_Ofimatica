@@ -90,12 +90,15 @@ class AutoSummed:
 class CellEntry:
     """
     Lo que muestran la barra y los botones. style es la posición en la lista de estilos; note
-    dice por qué la suite no calcula la fórmula.
+    dice por qué la suite no calcula la fórmula. locked es por qué no se puede escribir en ella:
+    se dice con la primera tecla, como Excel. is_hidden es que la barra no muestra su contenido.
     """
 
     text: str
     style: int = 0
     note: str | None = None
+    locked: str | None = None
+    is_hidden: bool = False
 
 
 @dataclass(frozen=True, slots=True)

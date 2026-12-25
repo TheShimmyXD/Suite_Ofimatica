@@ -88,3 +88,6 @@ class CellStyle:
     number_format: str = "General"
     # El archivo solo trae el número del formato, no su código.
     number_format_is_builtin: bool = True
+    # Solo cuentan con la hoja protegida: no se edita, y su fórmula no se ve en la barra.
+    is_locked: bool = True
+    is_hidden: bool = False

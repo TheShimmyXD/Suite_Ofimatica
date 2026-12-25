@@ -1,0 +1,3985 @@
+{
+"claves": [
+[
+"Cerrada",
+null,
+false,
+""
+],
+[
+"Cerrada",
+"x",
+false,
+""
+],
+[
+"Restos",
+null,
+false,
+""
+],
+[
+"Clave",
+"",
+true,
+"La contraseña es incorrecta. Compruebe que la tecla BLOQ MAYÚS está desactivada y que escribió correctamente las mayúsculas y minúsculas del texto."
+],
+[
+"Clave",
+"Clave ñ1",
+false,
+""
+],
+[
+"Clave",
+"CLAVE Ñ1",
+true,
+"La contraseña es incorrecta. Compruebe que la tecla BLOQ MAYÚS está desactivada y que escribió correctamente las mayúsculas y minúsculas del texto."
+],
+[
+"Clave",
+"Clave ñ1 ",
+true,
+"La contraseña es incorrecta. Compruebe que la tecla BLOQ MAYÚS está desactivada y que escribió correctamente las mayúsculas y minúsculas del texto."
+],
+[
+"Clave",
+"Clave n1",
+true,
+"La contraseña es incorrecta. Compruebe que la tecla BLOQ MAYÚS está desactivada y que escribió correctamente las mayúsculas y minúsculas del texto."
+],
+[
+"ClaveVieja",
+"vieja",
+false,
+""
+],
+[
+"ClaveVieja",
+"VIEJA",
+true,
+"La contraseña es incorrecta. Compruebe que la tecla BLOQ MAYÚS está desactivada y que escribió correctamente las mayúsculas y minúsculas del texto."
+],
+[
+"ClaveVieja",
+"",
+true,
+"La contraseña es incorrecta. Compruebe que la tecla BLOQ MAYÚS está desactivada y que escribió correctamente las mayúsculas y minúsculas del texto."
+],
+[
+"ClaveVieja",
+"otra",
+true,
+"La contraseña es incorrecta. Compruebe que la tecla BLOQ MAYÚS está desactivada y que escribió correctamente las mayúsculas y minúsculas del texto."
+]
+],
+"botones": {
+"commands": [
+"Bold",
+"FormatCellsDialog",
+"NumberFormatsDialog",
+"FillColorPicker",
+"BordersGallery",
+"MergeCenter",
+"WrapText",
+"ColumnWidth",
+"RowHeight",
+"ColumnsHide",
+"RowsHide",
+"ColumnWidthAutoFit",
+"SheetRowsInsert",
+"SheetColumnsInsert",
+"SheetRowsDelete",
+"SheetColumnsDelete",
+"CellsInsertDialog",
+"CellsDelete",
+"Cut",
+"Copy",
+"Paste",
+"FormatPainter",
+"FillDown",
+"ClearContents",
+"ClearFormats",
+"ClearAll",
+"SortAscendingExcel",
+"SortDescendingExcel",
+"SortDialog",
+"Filter",
+"HyperlinkInsert",
+"ReviewNewComment",
+"ReviewDeleteComment",
+"AutoSum",
+"DataValidation",
+"ConditionalFormattingMenu",
+"SheetProtect",
+"ReviewProtectWorkbook",
+"SheetRename",
+"SheetDelete"
+],
+"sheets": {
+"Cerrada": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"Clave": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"ClaveVieja": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"SinElegir": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"NadaElegir": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"SinObjetos": {
+"protected": true,
+"objects": false,
+"B2": "000?000000000000001111100000000100001111",
+"C2": "000?000000000000001111110100000101001111",
+"B2:C2": "000?000000000000001111100000000100001111",
+"H3": "000?000000000000001111110100000101001111",
+"9:9": "000?000000000000001111110100000100001111",
+"3:3": "000?000000000000001111100000000100001111",
+"K:K": "000?000000000000001111110100000100001111",
+"B:B": "000?000000000000001111100000000100001111"
+},
+"Restos": {
+"protected": false,
+"objects": false,
+"B2": "111?111111111111111111111111111101111111",
+"C2": "111?111111111111111111111111111101111111",
+"B2:C2": "111?111111111111111111111111111101111111",
+"H3": "111?111111111111111111111111111101111111",
+"9:9": "111?111111111010111111111111111101111111",
+"3:3": "111?111111111010111111111111111101111111",
+"K:K": "111?111111110101111111111111111101111111",
+"B:B": "111?111111110101111111111111111101111111"
+},
+"Todo": {
+"protected": true,
+"objects": true,
+"B2": "111?101111111100001111101011100000011111",
+"C2": "111?101111111100001111111111101001011111",
+"B2:C2": "111?101111111100001111101011100000011111",
+"H3": "111?101111111100001111111111101001011111",
+"9:9": "111?101111111010111111111111101000011111",
+"3:3": "111?101111111010111111101011100000011111",
+"K:K": "111?101111110101111111111111101000011111",
+"B:B": "111?101111110101111111101011100000011111"
+},
+"formatCells": {
+"protected": true,
+"objects": true,
+"B2": "111?101000000000001111101000000000011111",
+"C2": "111?101000000000001111111100000001011111",
+"B2:C2": "111?101000000000001111101000000000011111",
+"H3": "111?101000000000001111111100000001011111",
+"9:9": "111?101000000000001111111100000000011111",
+"3:3": "111?101000000000001111101000000000011111",
+"K:K": "111?101000000000001111111100000000011111",
+"B:B": "111?101000000000001111101000000000011111"
+},
+"formatColumns": {
+"protected": true,
+"objects": true,
+"B2": "000?000101010000001111100000000000001111",
+"C2": "000?000101010000001111110100000001001111",
+"B2:C2": "000?000101010000001111100000000000001111",
+"H3": "000?000101010000001111110100000001001111",
+"9:9": "000?000101010000001111110100000000001111",
+"3:3": "000?000101010000001111100000000000001111",
+"K:K": "000?000101010000001111110100000000001111",
+"B:B": "000?000101010000001111100000000000001111"
+},
+"formatRows": {
+"protected": true,
+"objects": true,
+"B2": "000?000010100000001111100000000000001111",
+"C2": "000?000010100000001111110100000001001111",
+"B2:C2": "000?000010100000001111100000000000001111",
+"H3": "000?000010100000001111110100000001001111",
+"9:9": "000?000010100000001111110100000000001111",
+"3:3": "000?000010100000001111100000000000001111",
+"K:K": "000?000010100000001111110100000000001111",
+"B:B": "000?000010100000001111100000000000001111"
+},
+"insertColumns": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000100001111100000000000001111",
+"C2": "000?000000000100001111110100000001001111",
+"B2:C2": "000?000000000100001111100000000000001111",
+"H3": "000?000000000100001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000100101111110100000000001111",
+"B:B": "000?000000000100101111100000000000001111"
+},
+"insertRows": {
+"protected": true,
+"objects": true,
+"B2": "000?000000001000001111100000000000001111",
+"C2": "000?000000001000001111110100000001001111",
+"B2:C2": "000?000000001000001111100000000000001111",
+"H3": "000?000000001000001111110100000001001111",
+"9:9": "000?000000001000101111110100000000001111",
+"3:3": "000?000000001000101111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"insertHyperlinks": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100001001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100001001001111",
+"9:9": "000?000000000000001111110100001000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100001000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"deleteColumns": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000001011111110100000000001111",
+"B:B": "000?000000000001011111100000000000001111"
+},
+"deleteRows": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000010011111110100000000001111",
+"3:3": "000?000000000010011111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"sort": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100011100000001111",
+"C2": "000?000000000000001111110111100001001111",
+"B2:C2": "000?000000000000001111100011100000001111",
+"H3": "000?000000000000001111110111100001001111",
+"9:9": "000?000000000000001111110111100000001111",
+"3:3": "000?000000000000001111100011100000001111",
+"K:K": "000?000000000000001111110111100000001111",
+"B:B": "000?000000000000001111100011100000001111"
+},
+"autoFilter": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"pivotTables": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111100000000000001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111100000000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+},
+"Rangos": {
+"protected": true,
+"objects": true,
+"B2": "000?000000000000001111110100000001001111",
+"C2": "000?000000000000001111110100000001001111",
+"B2:C2": "000?000000000000001111110100000000001111",
+"H3": "000?000000000000001111110100000001001111",
+"9:9": "000?000000000000001111110100000000001111",
+"3:3": "000?000000000000001111100000000000001111",
+"K:K": "000?000000000000001111110100000000001111",
+"B:B": "000?000000000000001111100000000000001111"
+}
+}
+},
+"teclas": [
+[
+"Cerrada",
+"B2",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B3",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B4",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B5",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"D2",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"A20",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"E3",
+[
+"9"
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"C2",
+[
+"9~"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "C3"
+}
+],
+[
+"Cerrada",
+"C3",
+[
+"9~"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "C4"
+}
+],
+[
+"Cerrada",
+"C4",
+[
+"9~"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "C5"
+}
+],
+[
+"Cerrada",
+"E2:F2",
+[
+"9~"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "E3:F3"
+}
+],
+[
+"Cerrada",
+"E3:F3",
+[
+"9~"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "E4"
+}
+],
+[
+"Cerrada",
+"B2",
+[
+"{F2}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"C2",
+[
+"{F2}",
+"9~"
+],
+[
+null,
+null
+],
+{
+"changed": true,
+"cell": 209.0,
+"text": "209",
+"format": "General",
+"selection": "C3"
+}
+],
+[
+"Cerrada",
+"B4",
+[
+"{F2}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B2",
+[
+"{DEL}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B5",
+[
+"{DEL}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"D2",
+[
+"{DEL}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"C2",
+[
+"{DEL}"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "C2"
+}
+],
+[
+"Cerrada",
+"B2:C2",
+[
+"{DEL}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"C2:C3",
+[
+"{DEL}"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "C2:C3"
+}
+],
+[
+"Cerrada",
+"B2",
+[
+"{BS}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"C2:C3",
+[
+"9^{ENTER}"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "C2:C3"
+}
+],
+[
+"Cerrada",
+"B2:C2",
+[
+"9^{ENTER}"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2:C2"
+}
+],
+[
+"Cerrada",
+"C2:D2",
+[
+"9^{ENTER}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B2",
+[
+"^c",
+"{RIGHT}^v"
+],
+[
+null,
+null
+],
+{
+"changed": true,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "C2"
+}
+],
+[
+"Cerrada",
+"C2",
+[
+"^c",
+"{LEFT}^v"
+],
+[
+null,
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"C2",
+[
+"^x"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 20.0,
+"text": "20",
+"format": "General",
+"selection": "C2"
+}
+],
+[
+"Cerrada",
+"C2",
+[
+"^x",
+"{DOWN}{DOWN}{DOWN}^v"
+],
+[
+null,
+null
+],
+{
+"changed": true,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "C5"
+}
+],
+[
+"Cerrada",
+"B2",
+[
+"^x"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"C2:C3",
+[
+"^j"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 20.0,
+"text": "20",
+"format": "General",
+"selection": "C2:C3"
+}
+],
+[
+"Cerrada",
+"B2:B3",
+[
+"^j"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B2:C3",
+[
+"^d"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2:C3"
+}
+],
+[
+"Cerrada",
+"B2",
+[
+"^n"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Cerrada",
+"C2",
+[
+"^n"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 20.0,
+"text": "20",
+"format": "General",
+"selection": "C2"
+}
+],
+[
+"Cerrada",
+"B2",
+[
+"^0"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Cerrada",
+"B2",
+[
+"^9"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Cerrada",
+"K:K",
+[
+"^{+}"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "K:K"
+}
+],
+[
+"Cerrada",
+"9:9",
+[
+"^{+}"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "9:9"
+}
+],
+[
+"Cerrada",
+"3:3",
+[
+"^{+}"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": "tres",
+"text": "tres",
+"format": "General",
+"selection": "3:3"
+}
+],
+[
+"Cerrada",
+"C2",
+[
+"^%k"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 20.0,
+"text": "20",
+"format": "General",
+"selection": "C2"
+}
+],
+[
+"Cerrada",
+"B2",
+[
+"^%k"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"Cerrada",
+"K:K",
+[
+"^-"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "K:K"
+}
+],
+[
+"Cerrada",
+"B:B",
+[
+"^-"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": "Bloqueada",
+"text": "Bloqueada",
+"format": "General",
+"selection": "B:B"
+}
+],
+[
+"Cerrada",
+"9:9",
+[
+"^-"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "9:9"
+}
+],
+[
+"Cerrada",
+"3:3",
+[
+"^-"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": "tres",
+"text": "tres",
+"format": "General",
+"selection": "3:3"
+}
+],
+[
+"formatCells",
+"B2",
+[
+"^n"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"formatCells",
+"C2",
+[
+"^n"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 20.0,
+"text": "20",
+"format": "General",
+"selection": "C2"
+}
+],
+[
+"formatColumns",
+"B2",
+[
+"^0"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"formatRows",
+"B2",
+[
+"^9"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"insertColumns",
+"K:K",
+[
+"^{+}"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "K:K"
+}
+],
+[
+"insertRows",
+"9:9",
+[
+"^{+}"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "9:9"
+}
+],
+[
+"insertRows",
+"3:3",
+[
+"^{+}"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "3:3"
+}
+],
+[
+"insertHyperlinks",
+"C2",
+[
+"^%k"
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"insertHyperlinks",
+"B2",
+[
+"^%k"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": 2.0,
+"text": "2",
+"format": "General",
+"selection": "B2"
+}
+],
+[
+"deleteColumns",
+"K:K",
+[
+"^-"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "K:K"
+}
+],
+[
+"deleteColumns",
+"B:B",
+[
+"^-"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"deleteRows",
+"9:9",
+[
+"^-"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "9:9"
+}
+],
+[
+"deleteRows",
+"3:3",
+[
+"^-"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B5",
+[
+"+{F2}"
+],
+[
+null
+],
+{
+"changed": false,
+"cell": null,
+"text": "",
+"format": "General",
+"selection": "B5"
+}
+],
+[
+"SinObjetos",
+"B5",
+[
+"+{F2}"
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"B5",
+[
+"%="
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Cerrada",
+"C5",
+[
+"%="
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Clave",
+"B2",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"ClaveVieja",
+"B2",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"SinElegir",
+"C2",
+[
+"9~"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "C3"
+}
+],
+[
+"Restos",
+"B2",
+[
+"9~"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Todo",
+"B2",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Todo",
+"B2",
+[
+"{DEL}"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+],
+[
+"Rangos",
+"B2",
+[
+"9~"
+],
+[
+null
+],
+{
+"changed": true,
+"cell": 9.0,
+"text": "9",
+"format": "General",
+"selection": "B3"
+}
+],
+[
+"Rangos",
+"B3",
+[
+"9"
+],
+[
+null
+],
+"escribiendo"
+],
+[
+"Rangos",
+"B5",
+[
+"9"
+],
+[
+{
+"title": "Microsoft Excel",
+"parts": [
+[
+"Button",
+"Aceptar"
+],
+[
+"Static",
+""
+],
+[
+"Static",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una contraseña."
+]
+],
+"focus": "Aceptar"
+}
+],
+"escribiendo"
+]
+],
+"etiqueta": {
+"saved": {
+"Cerrada": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\"/>",
+"Clave": "<sheetProtection algorithmName=\"SHA-512\" hashValue=\"oeiNwVqv1PplQZ2FQiXrVzC7sZ6K5i+aHdfQhKjH1ES4Xr9U/RpUGiWGC/3EXLwE7emc7mrfyxFph5qLr9PJfQ==\" saltValue=\"c3VpdGUtb2ZpbWF0aWNhMQ==\" spinCount=\"100000\" sheet=\"1\" objects=\"1\" scenarios=\"1\"/>",
+"ClaveVieja": "<sheetProtection password=\"C6AE\" sheet=\"1\" objects=\"1\" scenarios=\"1\"/>",
+"SinElegir": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" selectLockedCells=\"1\"/>",
+"NadaElegir": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" selectLockedCells=\"1\" selectUnlockedCells=\"1\"/>",
+"SinObjetos": "<sheetProtection sheet=\"1\"/>",
+"Restos": "<sheetProtection formatCells=\"0\" selectLockedCells=\"1\"/>",
+"Todo": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" formatCells=\"0\" formatColumns=\"0\" formatRows=\"0\" insertColumns=\"0\" insertRows=\"0\" insertHyperlinks=\"0\" deleteColumns=\"0\" deleteRows=\"0\" sort=\"0\" autoFilter=\"0\" pivotTables=\"0\"/>",
+"formatCells": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" formatCells=\"0\"/>",
+"formatColumns": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" formatColumns=\"0\"/>",
+"formatRows": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" formatRows=\"0\"/>",
+"insertColumns": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" insertColumns=\"0\"/>",
+"insertRows": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" insertRows=\"0\"/>",
+"insertHyperlinks": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" insertHyperlinks=\"0\"/>",
+"deleteColumns": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" deleteColumns=\"0\"/>",
+"deleteRows": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" deleteRows=\"0\"/>",
+"sort": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" sort=\"0\"/>",
+"autoFilter": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" autoFilter=\"0\"/>",
+"pivotTables": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\" pivotTables=\"0\"/>",
+"Rangos": "<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\"/><protectedRanges><protectedRange sqref=\"B2\" name=\"Abierto\"/><protectedRange algorithmName=\"SHA-512\" hashValue=\"oeiNwVqv1PplQZ2FQiXrVzC7sZ6K5i+aHdfQhKjH1ES4Xr9U/RpUGiWGC/3EXLwE7emc7mrfyxFph5qLr9PJfQ==\" saltValue=\"c3VpdGUtb2ZpbWF0aWNhMQ==\" spinCount=\"100000\" sqref=\"B3\" name=\"ConClave\"/></protectedRanges>"
+},
+"unprotected": {
+"Cerrada": "",
+"Clave": "",
+"ClaveVieja": "",
+"SinElegir": "<sheetProtection selectLockedCells=\"1\"/>",
+"NadaElegir": "<sheetProtection selectLockedCells=\"1\" selectUnlockedCells=\"1\"/>",
+"SinObjetos": "",
+"Restos": "<sheetProtection formatCells=\"0\" selectLockedCells=\"1\"/>",
+"Todo": "<sheetProtection formatCells=\"0\" formatColumns=\"0\" formatRows=\"0\" insertColumns=\"0\" insertRows=\"0\" insertHyperlinks=\"0\" deleteColumns=\"0\" deleteRows=\"0\" sort=\"0\" autoFilter=\"0\" pivotTables=\"0\"/>",
+"formatCells": "<sheetProtection formatCells=\"0\"/>",
+"formatColumns": "<sheetProtection formatColumns=\"0\"/>",
+"formatRows": "<sheetProtection formatRows=\"0\"/>",
+"insertColumns": "<sheetProtection insertColumns=\"0\"/>",
+"insertRows": "<sheetProtection insertRows=\"0\"/>",
+"insertHyperlinks": "<sheetProtection insertHyperlinks=\"0\"/>",
+"deleteColumns": "<sheetProtection deleteColumns=\"0\"/>",
+"deleteRows": "<sheetProtection deleteRows=\"0\"/>",
+"sort": "<sheetProtection sort=\"0\"/>",
+"autoFilter": "<sheetProtection autoFilter=\"0\"/>",
+"pivotTables": "<sheetProtection pivotTables=\"0\"/>",
+"Rangos": "<protectedRanges><protectedRange sqref=\"B2\" name=\"Abierto\"/><protectedRange algorithmName=\"SHA-512\" hashValue=\"oeiNwVqv1PplQZ2FQiXrVzC7sZ6K5i+aHdfQhKjH1ES4Xr9U/RpUGiWGC/3EXLwE7emc7mrfyxFph5qLr9PJfQ==\" saltValue=\"c3VpdGUtb2ZpbWF0aWNhMQ==\" spinCount=\"100000\" sqref=\"B3\" name=\"ConClave\"/></protectedRanges>"
+}
+},
+"pegado": [
+[
+"Cerrada",
+"B2",
+"C2",
+"-4104",
+"",
+"2.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"A2",
+"C2:C3",
+"-4104",
+"",
+"(('dos',), ('dos',))",
+[
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"Cerrada",
+"C2",
+"B2",
+"-4104",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"2.0",
+[
+[
+true,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"B2:C2",
+"C5:D5",
+"-4104",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"((None, None),)",
+[
+[
+false,
+false,
+false
+],
+[
+true,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"B2",
+"C2",
+"-4163",
+"",
+"2.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"B2",
+"C2",
+"-4123",
+"",
+"2.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"A1",
+"C5",
+"-4104",
+"",
+"Rótulo",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"A1",
+"C5",
+"-4122",
+"",
+"None",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"A1",
+"C5",
+"-4163",
+"",
+"Rótulo",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"A1",
+"C4",
+"-4104",
+"",
+"Rótulo",
+[
+[
+false,
+true,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"A1",
+"A1:C1",
+"relleno",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"(('Rótulo', 'Bloqueada', 'Libre'),)",
+[
+[
+true,
+false,
+true
+],
+[
+true,
+false,
+false
+],
+[
+true,
+false,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C2",
+"C3",
+"-4104",
+"",
+"20.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"Cerrada",
+"A1",
+"C3",
+"-4104",
+"",
+"Rótulo",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"Cerrada",
+"C2",
+"C3",
+"relleno",
+"Error en el método AutoFill de la clase Range.",
+"21.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"Cerrada",
+"C2",
+"C2:C3",
+"relleno",
+"",
+"((20.0,), (20.0,))",
+[
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"Cerrada",
+"C7",
+"C3",
+"cortar",
+"",
+"negrita",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C3",
+"C5",
+"cortar",
+"",
+"21.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"Cerrada",
+"C7",
+"C5",
+"cortar",
+"",
+"negrita",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C4",
+"C2",
+"cortar",
+"",
+"-2146826265",
+[
+[
+false,
+true,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C7",
+"C2",
+"-4104",
+"",
+"negrita",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C7",
+"C2",
+"-4122",
+"",
+"20.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C2",
+"C5",
+"cortar",
+"",
+"20.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C5",
+"C2",
+"cortar",
+"",
+"None",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C2",
+"B5",
+"cortar",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"None",
+[
+[
+true,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"B2",
+"C5",
+"cortar",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"None",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C9",
+"C2",
+"cortar",
+"",
+"9.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"A1",
+"B2",
+"-4122",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"2.0",
+[
+[
+true,
+false,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"B2",
+"C2",
+"-4122",
+"",
+"20.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C2",
+"C2:C6",
+"relleno",
+"",
+"((20.0,), (20.0,), (20.0,), (20.0,), (20.0,))",
+[
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+false,
+true,
+false
+],
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"C5",
+"C5:C8",
+"relleno",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"((None,), ('fin',), ('negrita',), (None,))",
+[
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+true
+],
+[
+true,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"B2",
+"B2:B4",
+"relleno",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"((2.0,), (3.0,), (4.0,))",
+[
+[
+true,
+false,
+false
+],
+[
+true,
+false,
+false
+],
+[
+true,
+true,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"B2",
+"B2:C2",
+"relleno",
+"",
+"((2.0, 2.0),)",
+[
+[
+true,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"Cerrada",
+"A2",
+"E2",
+"-4104",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"junta",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"B2",
+"C2",
+"-4104",
+"",
+"2.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"A2",
+"C2:C3",
+"-4104",
+"",
+"(('dos',), ('dos',))",
+[
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"formatCells",
+"C2",
+"B2",
+"-4104",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"2.0",
+[
+[
+true,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"B2:C2",
+"C5:D5",
+"-4104",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"((None, None),)",
+[
+[
+false,
+false,
+false
+],
+[
+true,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"B2",
+"C2",
+"-4163",
+"",
+"2.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"B2",
+"C2",
+"-4123",
+"",
+"2.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"A1",
+"C5",
+"-4104",
+"",
+"Rótulo",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 1,
+"validation": null
+}
+],
+[
+"formatCells",
+"A1",
+"C5",
+"-4122",
+"",
+"None",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 1,
+"validation": null
+}
+],
+[
+"formatCells",
+"A1",
+"C5",
+"-4163",
+"",
+"Rótulo",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"A1",
+"C4",
+"-4104",
+"",
+"Rótulo",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 1,
+"validation": null
+}
+],
+[
+"formatCells",
+"A1",
+"A1:C1",
+"relleno",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"(('Rótulo', 'Bloqueada', 'Libre'),)",
+[
+[
+true,
+false,
+true
+],
+[
+true,
+false,
+false
+],
+[
+true,
+false,
+false
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C2",
+"C3",
+"-4104",
+"",
+"20.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"formatCells",
+"A1",
+"C3",
+"-4104",
+"",
+"Rótulo",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 1,
+"validation": 2
+}
+],
+[
+"formatCells",
+"C2",
+"C3",
+"relleno",
+"Error en el método AutoFill de la clase Range.",
+"21.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"formatCells",
+"C2",
+"C2:C3",
+"relleno",
+"",
+"((20.0,), (20.0,))",
+[
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"formatCells",
+"C7",
+"C3",
+"cortar",
+"",
+"negrita",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C3",
+"C5",
+"cortar",
+"",
+"21.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": 2
+}
+],
+[
+"formatCells",
+"C7",
+"C5",
+"cortar",
+"",
+"negrita",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C4",
+"C2",
+"cortar",
+"",
+"-2146826265",
+[
+[
+false,
+true,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C7",
+"C2",
+"-4104",
+"",
+"negrita",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+false,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C7",
+"C2",
+"-4122",
+"",
+"20.0",
+[
+[
+false,
+false,
+true
+],
+[
+"origen",
+false,
+true
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C2",
+"C5",
+"cortar",
+"",
+"20.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C5",
+"C2",
+"cortar",
+"",
+"None",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C2",
+"B5",
+"cortar",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"None",
+[
+[
+true,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"B2",
+"C5",
+"cortar",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"None",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C9",
+"C2",
+"cortar",
+"",
+"9.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"A1",
+"B2",
+"-4122",
+"",
+"2.0",
+[
+[
+true,
+false,
+true
+],
+[
+"origen",
+true,
+true
+]
+],
+{
+"rules": 1,
+"validation": null
+}
+],
+[
+"formatCells",
+"B2",
+"C2",
+"-4122",
+"",
+"20.0",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C2",
+"C2:C6",
+"relleno",
+"",
+"((20.0,), (20.0,), (20.0,), (20.0,), (20.0,))",
+[
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"C5",
+"C5:C8",
+"relleno",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"((None,), ('fin',), ('negrita',), (None,))",
+[
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+false,
+false,
+true
+],
+[
+true,
+false,
+false
+],
+[
+"origen",
+false,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"B2",
+"B2:B4",
+"relleno",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"((2.0,), (3.0,), (4.0,))",
+[
+[
+true,
+false,
+false
+],
+[
+true,
+false,
+false
+],
+[
+true,
+true,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"B2",
+"B2:C2",
+"relleno",
+"",
+"((2.0, 2.0),)",
+[
+[
+true,
+false,
+false
+],
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+],
+[
+"formatCells",
+"A2",
+"E2",
+"-4104",
+"La celda o el gráfico que intenta cambiar están en una hoja protegida. Para realizar un cambio, desproteja la hoja. Es posible que se le pida que escriba una co",
+"junta",
+[
+[
+false,
+false,
+false
+],
+[
+"origen",
+true,
+false
+]
+],
+{
+"rules": 0,
+"validation": null
+}
+]
+],
+"mover": [
+[
+"SinElegir",
+"C2",
+[
+"{RIGHT}"
+],
+"E2:F2"
+],
+[
+"SinElegir",
+"C2",
+[
+"{LEFT}"
+],
+"K1"
+],
+[
+"SinElegir",
+"C2",
+[
+"{DOWN}"
+],
+"C3"
+],
+[
+"SinElegir",
+"C2",
+[
+"{UP}"
+],
+"B9"
+],
+[
+"SinElegir",
+"C2",
+[
+"{TAB}"
+],
+"E2:F2"
+],
+[
+"SinElegir",
+"C2",
+[
+"+{TAB}"
+],
+"K1"
+],
+[
+"SinElegir",
+"C2",
+[
+"~"
+],
+"C3"
+],
+[
+"SinElegir",
+"C2",
+[
+"^{DOWN}"
+],
+"C4"
+],
+[
+"SinElegir",
+"C2",
+[
+"^{RIGHT}"
+],
+"E2:F2"
+],
+[
+"SinElegir",
+"C2",
+[
+"^{HOME}"
+],
+"C2"
+],
+[
+"SinElegir",
+"C2",
+[
+"{HOME}"
+],
+"K1"
+],
+[
+"SinElegir",
+"C6",
+[
+"{RIGHT}"
+],
+"K6"
+],
+[
+"SinElegir",
+"C6",
+[
+"{LEFT}"
+],
+"K5"
+],
+[
+"SinElegir",
+"C6",
+[
+"{DOWN}"
+],
+"C7"
+],
+[
+"SinElegir",
+"C6",
+[
+"{UP}"
+],
+"C5"
+],
+[
+"SinElegir",
+"C6",
+[
+"{TAB}"
+],
+"K6"
+],
+[
+"SinElegir",
+"C6",
+[
+"+{TAB}"
+],
+"K5"
+],
+[
+"SinElegir",
+"C6",
+[
+"~"
+],
+"C7"
+],
+[
+"SinElegir",
+"I5",
+[
+"{RIGHT}"
+],
+"K5"
+],
+[
+"SinElegir",
+"I5",
+[
+"{LEFT}"
+],
+"H5"
+],
+[
+"SinElegir",
+"I5",
+[
+"{DOWN}"
+],
+"I9"
+],
+[
+"SinElegir",
+"I5",
+[
+"{UP}"
+],
+"I4"
+],
+[
+"SinElegir",
+"I5",
+[
+"{TAB}"
+],
+"K5"
+],
+[
+"SinElegir",
+"I5",
+[
+"+{TAB}"
+],
+"H5"
+],
+[
+"SinElegir",
+"I5",
+[
+"~"
+],
+"I9"
+],
+[
+"Cerrada",
+"C2",
+[
+"{TAB}"
+],
+"E2:F2"
+],
+[
+"Cerrada",
+"C2",
+[
+"+{TAB}"
+],
+"K1"
+],
+[
+"Cerrada",
+"C2",
+[
+"~"
+],
+"C3"
+],
+[
+"Cerrada",
+"C2",
+[
+"{RIGHT}"
+],
+"D2"
+],
+[
+"Cerrada",
+"C6",
+[
+"{TAB}"
+],
+"K6"
+],
+[
+"Cerrada",
+"C6",
+[
+"+{TAB}"
+],
+"K5"
+],
+[
+"Cerrada",
+"C6",
+[
+"~"
+],
+"C7"
+],
+[
+"Cerrada",
+"C6",
+[
+"{RIGHT}"
+],
+"D6"
+],
+[
+"Cerrada",
+"B2",
+[
+"{TAB}"
+],
+"C2"
+],
+[
+"Cerrada",
+"B2",
+[
+"+{TAB}"
+],
+"K1"
+],
+[
+"Cerrada",
+"B2",
+[
+"~"
+],
+"B3"
+],
+[
+"Cerrada",
+"B2",
+[
+"{RIGHT}"
+],
+"C2"
+],
+[
+"SinElegir",
+"C2",
+[
+"+{RIGHT}"
+],
+"C2"
+],
+[
+"SinElegir",
+"C2",
+[
+"+{DOWN}"
+],
+"C2:C3"
+],
+[
+"SinElegir",
+"C2",
+[
+"^e"
+],
+"C2"
+],
+[
+"SinElegir",
+"C2",
+[
+"9{TAB}"
+],
+"E2:F2"
+],
+[
+"Cerrada",
+"C2",
+[
+"9{TAB}"
+],
+"E2:F2"
+],
+[
+"NadaElegir",
+"C2",
+[
+"{RIGHT}"
+],
+"C2"
+],
+[
+"NadaElegir",
+"C2",
+[
+"{TAB}"
+],
+"E2:F2"
+],
+[
+"NadaElegir",
+"C2",
+[
+"9~"
+],
+"C3"
+]
+]
+}

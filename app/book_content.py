@@ -412,6 +412,10 @@ class BookContent:
         old = self.info.styles[style]
         return self.add_style(style, replace(old, alignment=replace(old.alignment, wrap=True)))
 
+    def style_with_lock(self, style: int, is_locked: bool) -> int:
+        """Posición de un estilo igual a ese, bloqueado o libre."""
+        return self.add_style(style, replace(self.info.styles[style], is_locked=is_locked))
+
     def add_style(self, base: int, style: CellStyle) -> int:
         """
         El que ya se ve así, o uno nuevo. Sin parte de estilos queda el que había. Se cuenta

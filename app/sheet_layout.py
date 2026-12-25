@@ -49,6 +49,15 @@ class StyleBand:
 
 
 @dataclass(frozen=True, slots=True)
+class ProtectionView:
+    """Lo que la ventana sabe de una hoja protegida. asks_key es que al quitarla pide la clave."""
+
+    asks_key: bool
+    selects_locked: bool
+    selects_free: bool
+
+
+@dataclass(frozen=True, slots=True)
 class SheetLayout:
     """
     Medidas de una hoja, en píxeles. rows y columns son la última fila y columna usadas;
@@ -73,6 +82,8 @@ class SheetLayout:
     zoom: int
     # Qué formato condicional tiene que no se ve; None si se ve todo.
     rules_note: str | None = None
+    # None si la hoja no está protegida.
+    protection: ProtectionView | None = None
 
 
 def sheet_layout(sheet: Sheet, font: FontMeasure, drawings: tuple[Drawing, ...]) -> SheetLayout:

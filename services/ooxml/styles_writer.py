@@ -56,7 +56,7 @@ class AddedFormat:
 def add_cell_formats(data: bytes, added: list[AddedFormat]) -> bytes:
     """
     Agrega las copias al final, en su orden. Solo cambia lo que old y new tienen distinto: lo
-    que la suite no lee (protección, familia de la letra, diagonales) sigue como en la base.
+    que la suite no lee (familia de la letra, diagonales) sigue como en la base.
     """
     if not added:
         return data
@@ -94,6 +94,9 @@ class _StyleSheet:
         if old.alignment != new.alignment:
             xf = _with_alignment(xf, new.alignment)
             attributes["applyAlignment"] = "1"
+        if (old.is_locked, old.is_hidden) != (new.is_locked, new.is_hidden):
+            xf = _with_protection(xf, new)
+            attributes["applyProtection"] = "1"
         self._new["cellXfs"].append(xf.with_attributes(attributes).to_bytes())
 
     def splices(self) -> list[Splice]:
@@ -242,3 +245,9 @@ def _with_alignment(xf: Element, new: Alignment) -> Element:
     for name, value in attributes.items():
         tag = set_attribute(tag, name, value)
     return xf.with_child("alignment", tag, _FORMAT)
+
+
+def _with_protection(xf: Element, new: CellStyle) -> Element:
+    # Sin atributos, la norma da la celda por bloqueada y con la fórmula a la vista.
+    marks = ' locked="0"' * (not new.is_locked) + ' hidden="1"' * new.is_hidden
+    return xf.with_child("protection", f"<{xf.prefix}protection{marks}/>".encode(), _FORMAT)

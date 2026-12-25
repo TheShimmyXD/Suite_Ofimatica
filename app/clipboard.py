@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date
 
 from app.desk import WorkbookDesk
 from app.desk_views import Edited
 from app.pasting import Paste
-from app.structure import cut_cells
+from app.structure import StructureChange, cut_cells
 from app.workbooks import OpenWorkbook
 from domain.sheets.cell_text import cell_text
 from domain.sheets.cells import Formula
@@ -39,22 +40,30 @@ class ClipboardDesk:
     def paste(self, index: int, target: Area, paste: Paste) -> Edited:
         """Pega en target lo copiado de una hoja del libro. EditError si no se puede."""
         self._desk.check_sheet(paste.sheet)
-        return self._desk.change(index, lambda book: book.paste_cells(index, target, paste))
+        return self._change(index, lambda book: book.paste_cells(index, target, paste))
 
     def cut(self, index: int, source: Area, to: int, target: Area) -> Edited:
         """Lleva las celdas de source, de la hoja index, a la hoja to."""
         self._desk.check_sheet(to)
-        return self._desk.restructure(
-            index, lambda book: cut_cells(book, index, source, to, target)
-        )
+
+        def order(book: OpenWorkbook) -> tuple[OpenWorkbook, StructureChange | None]:
+            protection = self._desk.protection
+            protection.check_cells(book, index, source)
+            found, change = cut_cells(book, index, source, to, target)
+            if change is not None:
+                protection.check_cells(book, to, change.area)
+                protection.keep_free(book, found, index, source)
+            return found, change
+
+        return self._desk.restructure(index, order)
 
     def fill(self, index: int, source: Area, target: Area, kind: FillKind) -> Edited:
         """Lo que deja arrastrar el controlador de source hasta target."""
-        return self._desk.change(index, lambda book: book.fill_cells(index, source, target, kind))
+        return self._change(index, lambda book: book.fill_cells(index, source, target, kind))
 
     def fill_below(self, index: int, source: Area) -> Edited:
         """Doble clic en el controlador. Sin cambio si no hay hasta dónde rellenar."""
-        return self._desk.change(index, lambda book: book.fill_below(index, source))
+        return self._change(index, lambda book: book.fill_below(index, source))
 
     def shrink(self, index: int, source: Area, kept: Area) -> Edited:
         """Lo que borra arrastrar el controlador hacia adentro, de source hasta dejar kept."""
@@ -62,13 +71,16 @@ class ClipboardDesk:
 
     def repeat(self, index: int, area: Area, *, is_down: bool) -> Edited:
         """Ctrl+D, o Ctrl+J sin is_down."""
-        return self._desk.change(
-            index, lambda book: book.repeat_first(index, area, is_down=is_down)
-        )
+        return self._change(index, lambda book: book.repeat_first(index, area, is_down=is_down))
 
     def paste_text(self, index: int, target: Area, text: str) -> Edited:
         """Escribe un texto de otro programa desde la primera celda de target."""
         return self._desk.change(index, lambda book: paste_text(book, index, target, text))
+
+    def _change(self, index: int, order: Callable[[OpenWorkbook], Change]) -> Edited:
+        """En una hoja protegida, lo pegado no cambia qué celdas son libres."""
+        protection = self._desk.protection
+        return self._desk.change(index, lambda book: protection.keep_formats(book, order(book)))
 
 
 def copied_text(book: OpenWorkbook, index: int, area: Area) -> str:

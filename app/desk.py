@@ -10,7 +10,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 from app.annotation_views import AnnotationsView, address_to_open, annotations_view
-from app.annotations import NoteChange
+from app.annotations import Annotations, NoteChange
+from app.book_view import book_view
 from app.cell_look import StyleView, style_views
 from app.cell_views import cell_views, typed_text
 from app.desk_views import (
@@ -24,11 +25,11 @@ from app.desk_views import (
     EditState,
     FormatChoices,
     Place,
-    SheetTab,
     Spot,
     SummaryView,
 )
 from app.formula_helps import HelpsView, auto_sum_of, helps_of, sum_draft
+from app.protection import LOCKED, ProtectionBook
 from app.recovery import Draft
 from app.sheet_layout import SheetLayout, rules_note, sheet_layout
 from app.structure import (
@@ -61,6 +62,7 @@ from domain.sheets.history import Change, History, Snapshot
 from domain.sheets.lines import has_whole_columns, has_whole_rows
 from domain.sheets.merging import Merge
 from domain.sheets.navigation import edge_of_data
+from domain.sheets.protection import Permission
 from domain.sheets.references import Area
 from domain.sheets.shifting import Shift
 from domain.sheets.summary import summarize, summary_text
@@ -97,6 +99,7 @@ class WorkbookDesk:
         self._history: History[Change | StructureChange | NoteChange] = History()
         self._lock = threading.Lock()
         self._on_change: Callable[[bool], None] = lambda _unsaved: None
+        self.protection = ProtectionBook()
 
     def watch(self, on_change: Callable[[bool], None]) -> None:
         """
@@ -119,18 +122,20 @@ class WorkbookDesk:
             # Lo que quedara del anterior ya no se quiere, aunque este también traiga cambios.
             self._on_change(False)
             self._on_change(book.has_changes)
-            return self._view(book)
+            return book_view(book, self._state(book), is_new=is_new)
 
     def current(self) -> BookView | None:
         with self._lock:
-            return self._view(self._book) if self._book else None
+            book = self._book
+            return book and book_view(book, self._state(book), is_new=self._is_new)
 
     def layout(self, index: int) -> SheetLayout:
         with self._lock:
             sheet = self._sheet(index)
             book = self._open_book()
             layout = sheet_layout(sheet, measure(book.info.normal_font), book.drawings(index))
-            return replace(layout, rules_note=rules_note(book.rules_not_shown(index)))
+            note = rules_note(book.rules_not_shown(index))
+            return replace(layout, rules_note=note, protection=self.protection.view(book, index))
 
     def image(self, part: str) -> tuple[bytes, str]:
         """Una imagen del libro y su tipo. DeskError si la ventana no la puede pintar."""
@@ -166,9 +171,12 @@ class WorkbookDesk:
         """Lo que muestra la barra de una celda, listo para editarlo."""
         with self._lock:
             book, sheet = self._open_book(), self._sheet(index)
-            text = typed_text(book, sheet, row, column)
+            is_hidden = self.protection.hides_formula(book, index, (row, column))
+            text = "" if is_hidden else typed_text(book, sheet, row, column)
             note = book.why_not_calculated(index, row, column)
-            return CellEntry(text, sheet.style_at(row, column), note)
+            is_locked = self.protection.is_locked(book, index, Area(row, column, row, column))
+            style, locked = sheet.style_at(row, column), LOCKED if is_locked else None
+            return CellEntry(text, style, note, locked, is_hidden)
 
     def edge(self, index: int, row: int, column: int, down: int, right: int) -> Spot:
         """A dónde lleva Ctrl+flecha desde una celda: la ventana no tiene toda la hoja."""
@@ -214,6 +222,7 @@ class WorkbookDesk:
             book, sheet = self._open_book(), self._sheet(index)
             found = auto_sum_of(book, index, area, (active.row, active.column))
             if found.is_draft:
+                self.protection.check_cells(book, index, found.selection)
                 return AutoSummed(found.selection, draft=sum_draft(found.totals[0]))
             contents = {
                 (total.row, total.column): (Formula(total.text), None)
@@ -225,12 +234,10 @@ class WorkbookDesk:
     def edit(
         self, index: int, row: int, column: int, text: str, check: Check | None = None
     ) -> Edited:
-        """
-        Escribe en una celda y recalcula. EditError si Excel no admitiría lo escrito, o si lo da
-        check al ver el resultado: entonces no queda nada escrito.
-        """
+        """EditError si Excel no lo admitiría, o si lo da check al verlo: no queda nada escrito."""
         with self._lock:
             book, sheet = self._open_book(), self._sheet(index)
+            self.protection.check_cells(book, index, Area(row, column, row, column))
             if text == typed_text(book, sheet, row, column):
                 # Volver a guardar una fórmula igual podría cambiar cómo está escrita.
                 if check is not None:
@@ -250,6 +257,7 @@ class WorkbookDesk:
         """Borra el contenido del área; los estilos quedan."""
         with self._lock:
             book, sheet = self._open_book(), self._sheet(index)
+            self.protection.check_cells(book, index, area)
             filled = {
                 (row, column): (None, None)
                 for row, column, cell in sheet.cells_in(area)
@@ -293,7 +301,12 @@ class WorkbookDesk:
 
     def change_lines(self, index: int, shift: Shift) -> Edited:
         """Inserta o borra filas o columnas. EditError si Excel no lo dejaría."""
-        return self.restructure(index, lambda book: change_lines(book, index, shift))
+
+        def order(book: OpenWorkbook) -> tuple[OpenWorkbook, StructureChange]:
+            self.protection.check_shift(book, index, shift)
+            return change_lines(book, index, shift)
+
+        return self.restructure(index, order)
 
     def add_sheet(self, index: int) -> Edited:
         """Pone una hoja vacía antes de la que está en index, o al final."""
@@ -338,14 +351,12 @@ class WorkbookDesk:
     def write_note(self, index: int, spot: Spot, text: str) -> Edited:
         """Pone ese texto en la nota de una celda; si no tiene, le hace una."""
         with self._lock:
-            self._sheet(index)
-            notes = self._open_book().annotations
+            notes = self._notes_to_change(index)
             return self._annotate(notes.write(index, (spot.row, spot.column), text, self._author))
 
     def remove_notes(self, index: int, area: Area) -> Edited:
         with self._lock:
-            self._sheet(index)
-            return self._annotate(self._open_book().annotations.remove(index, area))
+            return self._annotate(self._notes_to_change(index).remove(index, area))
 
     def open_link(self, index: int, spot: Spot, shown: str) -> None:
         """Abre con el sistema el enlace de una celda, si aún es la dirección que se mostró."""
@@ -437,7 +448,7 @@ class WorkbookDesk:
             book.save_as(path, overwrite=True)
             self._is_new = False
             self._on_change(book.has_changes)
-            return self._view(book)
+            return book_view(book, self._state(book), is_new=False)
 
     def draft(self) -> Draft | None:
         """El libro con sus cambios, o None si no hay nada sin guardar."""
@@ -477,6 +488,7 @@ class WorkbookDesk:
             raise DeskError("Son demasiadas celdas: el formato se cambia hasta en 100 000.")
         book = self._open_book()
         self._sheet(index)
+        self.protection.check_allowed(book, index, Permission.FORMAT_CELLS)
         made = book.format_cells(index, area, change)
         if made.is_empty:
             return self._edited(book, [], None)
@@ -490,6 +502,7 @@ class WorkbookDesk:
         """Recalcula lo que depende de un cambio, lo comprueba y lo anota para deshacer."""
         if change.is_empty:
             return self._edited(book, [], None)
+        self.protection.check_change(book, change)
         try:
             sheets = _changed_sheets(book, change.sheet)
         except WorkbookFileError:
@@ -516,9 +529,15 @@ class WorkbookDesk:
     def _restructured(self, index: int, area: Area | None) -> Edited:
         book = self._open_book()
         sheets = [i for i, sheet in enumerate(book.info.sheets) if sheet.has_cells]
-        styles, view = len(book.info.styles), self._view(book)
+        styles = len(book.info.styles)
+        view = book_view(book, self._state(book), is_new=self._is_new)
         self._on_change(book.has_changes)
         return Edited(sheets, index, area, styles, True, view.state, view)
+
+    def _notes_to_change(self, index: int) -> Annotations:
+        self._sheet(index)
+        self.protection.check_allowed(self._open_book(), index, Permission.OBJECTS)
+        return self._open_book().annotations
 
     def _annotate(self, change: NoteChange | None) -> Edited:
         book = self._open_book()
@@ -554,19 +573,6 @@ class WorkbookDesk:
     def _state(self, book: OpenWorkbook) -> EditState:
         history = self._history
         return EditState(book.has_changes, bool(history.done), bool(history.undone))
-
-    def _view(self, book: OpenWorkbook) -> BookView:
-        def tabs(visibility: Visibility) -> list[SheetTab]:
-            return [
-                SheetTab(index, sheet.name, sheet.has_cells, book.tab_color(index))
-                for index, sheet in enumerate(book.info.sheets)
-                if sheet.visibility is visibility
-            ]
-
-        # Las ocultas del todo solo se ven desde las macros: Excel tampoco las ofrece.
-        visible, hidden = tabs(Visibility.VISIBLE), tabs(Visibility.HIDDEN)
-        name, state = book.path.stem if self._is_new else book.path.name, self._state(book)
-        return BookView(name, str(book.path), self._is_new, visible, hidden, state)
 
     def _open_book(self) -> OpenWorkbook:
         if self._book is None:

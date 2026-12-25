@@ -26,6 +26,7 @@ libro real. No se editan a mano; se cambia el generador y se corre
 | `rules.xlsx` | Formato condicional: comparaciones, fórmulas, repetidos, aspecto y barras; su banco es `excel_rules.json` (2026-12-23) |
 | `sizes.xlsx` | Anchos y altos propios, filas y columnas ocultas, con estilo y agrupadas; su banco es `excel_sizes.json` (2026-12-24) |
 | `sorting.xlsx` | Una lista con textos, fechas, fórmulas, formatos, nota, enlace, regla y fila oculta; un valor de cada tipo; y combinadas. Su banco es `excel_sorting.json` (2026-12-24) |
+| `protected.xlsx` | Las mismas celdas, libres y bloqueadas, en 20 hojas: con clave nueva y antigua, un permiso por hoja, sin poder elegir y con rangos editables. Las claves son de prueba y están en `protected_book.py`; su banco es `excel_protection.json` (2026-12-24) |
 | `notes.xlsx` | Cuatro notas (con formatos, larga, en una combinada y siempre a la vista), enlaces de ocho clases y una hoja sin notas |
 | `validated.xlsx` | Validación de datos: 130 reglas de todos los tipos contra 30 valores, avisos, mensajes y listas desplegables; su banco es `excel_validation.json` (2026-12-24) |
 

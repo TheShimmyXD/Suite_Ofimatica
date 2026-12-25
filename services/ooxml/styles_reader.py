@@ -60,6 +60,8 @@ def read_styles(root: Element) -> tuple[CellStyle, ...]:
     styles = []
     for item in root.iterfind(f"{MAIN}cellXfs/{MAIN}xf"):
         number = int(item.get("numFmtId", "0"))
+        protection = item.find(f"{MAIN}protection")
+        marks = {} if protection is None else protection.attrib
         styles.append(
             CellStyle(
                 font=_at(fonts, item.get("fontId"), Font()),
@@ -69,6 +71,8 @@ def read_styles(root: Element) -> tuple[CellStyle, ...]:
                 number_format_id=number,
                 number_format=formats.get(number, "General"),
                 number_format_is_builtin=number not in own_formats,
+                is_locked=is_true(marks.get("locked"), default=True),
+                is_hidden=is_true(marks.get("hidden")),
             )
         )
     return tuple(styles) or (CellStyle(),)

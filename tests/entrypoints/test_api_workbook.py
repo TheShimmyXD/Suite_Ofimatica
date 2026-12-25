@@ -69,7 +69,10 @@ def test_edit_undo_and_save_by_http(client, tmp_path):
     assert edited["area"] == {"top": 9, "left": 6, "bottom": 9, "right": 6}
     assert edited["state"] == {"unsaved": True, "can_undo": True, "can_redo": False}
     entry = client.get("/api/workbook/sheets/0/entry", params={"cell": "F9"}).json()
-    assert entry == {"text": "=SUM(1;2)", "style": 0, "note": None, "rule": None}
+    assert entry == {
+        "text": "=SUM(1;2)", "style": 0, "note": None, "locked": None, "is_hidden": False,
+        "rule": None,
+    }  # fmt: skip
     params = {"cell": "F1", "down": 1}
     edge = client.get("/api/workbook/sheets/0/edge", params=params).json()
     assert edge == {"row": 9, "column": 6}

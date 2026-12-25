@@ -200,6 +200,10 @@ class OpenWorkbook:
         """Posición de un estilo igual a ese, con ajuste de texto."""
         return self._content.style_with_wrap(style)
 
+    def style_with_lock(self, style: int, is_locked: bool) -> int:
+        """Posición de un estilo igual a ese, bloqueado o libre."""
+        return self._content.style_with_lock(style, is_locked)
+
     def load_formulas(self) -> Calculation:
         """El motor de fórmulas con las ediciones puestas. La primera vez lee todas las hojas."""
         try:
